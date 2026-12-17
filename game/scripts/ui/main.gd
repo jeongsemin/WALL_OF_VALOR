@@ -224,7 +224,8 @@ func _refresh_status() -> void:
 	var wall_pct: float = 100.0 * s.wall_hp / s.wall_max()
 	var lines: Array = [
 		"[b]%s[/b] · 난이도 %s" % [s.date_text(), Difficulty.label(s.balance, s.difficulty)],
-		"골드 %d  (하루 세금 %.1f)" % [s.gold, s.daily_tax()],
+		"골드 %d  (하루: 세금 +%.1f · 유지비 -%.1f = %s%.1f)" % [
+			s.gold, s.daily_tax(), s.daily_upkeep(), "+" if s.daily_net() >= 0 else "", s.daily_net()],
 		"명성 %d · 승리한 전투 %d" % [s.fame, s.battles_won],
 		"성벽 %d / %d  (%d%%)" % [s.wall_hp, s.wall_max(), wall_pct],
 		"병력 %d / %d — 보병 %d · 궁수 %d · 기병 %d" % [s.troop_total(), s.troop_cap(), s.troops.infantry, s.troops.archer, s.troops.cavalry],
@@ -232,6 +233,8 @@ func _refresh_status() -> void:
 		"건설: %s" % _job_text(s.jobs.build),
 		"병력 준비: %s" % _job_text(s.jobs.troop),
 	]
+	if s.unpaid_days > 0:
+		lines.append("[color=#e06c6c]급료 미지급 %d일째 — 매일 병사가 탈영합니다[/color]" % s.unpaid_days)
 	if s.game_over:
 		lines.append("[color=#e06c6c][b]패배 — 새 게임을 시작하세요[/b][/color]")
 	elif s.victory:

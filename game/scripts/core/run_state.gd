@@ -49,6 +49,7 @@ var pending_battle: Dictionary = {}  # the invasion arriving today
 var battle_mods: Dictionary = {}  # active-card effects waiting for the next battle
 var pending_pack: Array = []  # card ids offered after a battle
 var battles_won: int = 0
+var unpaid_days: int = 0  # consecutive days the troops went unpaid
 var game_over := false
 var victory := false
 var _event_count := 0
@@ -122,6 +123,53 @@ func daily_tax() -> float:
 	return residents * float(balance.tax_per_resident_per_day) * (1.0 + field_mod("tax_pct"))
 
 
+## Gold the troops cost per day. With extra_unit, as if 1 more of that unit were hired.
+func daily_upkeep(extra_unit: String = "", extra_count: int = 0) -> float:
+	var rates: Dictionary = balance.upkeep.per_unit_per_day
+	var total := 0.0
+	for k in troops:
+		total += troops[k] * float(rates[k])
+	if extra_unit != "":
+		total += extra_count * float(rates[extra_unit])
+	return total
+
+
+func daily_net() -> float:
+	return daily_tax() - daily_upkeep()
+
+
+func _pay_upkeep() -> void:
+	var cost := daily_upkeep()
+	if gold >= cost:
+		gold -= cost
+		if unpaid_days > 0:
+			_log("병사들의 급료를 다시 지급했습니다.")
+		unpaid_days = 0
+		return
+	gold = 0.0
+	unpaid_days += 1
+	var total := troop_total()
+	if total == 0:
+		return
+	var leaving: int = max(1, ceili(total * float(balance.upkeep.desertion_pct)))
+	var left := {"infantry": 0, "archer": 0, "cavalry": 0}
+	for i in leaving:
+		var biggest := "infantry"
+		for k in troops:
+			if troops[k] > troops[biggest]:
+				biggest = k
+		if troops[biggest] == 0:
+			break
+		troops[biggest] -= 1
+		left[biggest] += 1
+	var text := "급료를 주지 못해 병사 %d명이 탈영했습니다 (보병 %d · 궁수 %d · 기병 %d)." % [
+		leaving, left.infantry, left.archer, left.cavalry]
+	if unpaid_days == 1:
+		_event("[color=#e06c6c][b]국고가 바닥났습니다.[/b][/color] " + text + " 세금보다 유지비가 많으면 매일 탈영이 이어집니다.")
+	else:
+		_log("[color=#e0b36c]%s[/color]" % text)
+
+
 func tax_days(n: float) -> float:
 	return round(daily_tax() * n)
 
@@ -152,6 +200,7 @@ func advance_day() -> bool:
 		return false
 	day += 1
 	gold += daily_tax()
+	_pay_upkeep()
 	if day % int(balance.days_per_season) == 0 and scouts.size() < int(lodge_row().scouts):
 		# Lost scouts are replaced by level 1 recruits at the start of each season.
 		_sync_scout_count()

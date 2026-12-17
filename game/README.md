@@ -53,7 +53,7 @@ godot --headless --path game -s tests/ui_smoke_test.gd
 godot --headless --path game -s tests/balance_sim.gd -- 50
 ```
 
-`test_runner`는 데이터 표, 침공 일정, 정찰, 카드팩 규칙, 난이도 설정과 단순 봇의 30년 플레이를 검사합니다. `balance_sim`은 봇이 난이도마다 50판을 해서 승률을 보여줍니다. 수치를 시험할 때는 `-- 50 hard '{"battle": {"enemy_unit_power": 13}}'`처럼 한 난이도의 값을 바꿔 돌릴 수 있습니다. `ui_smoke_test`는 화면 버튼을 자동으로 눌러 전투 8번까지 진행합니다.
+`test_runner`는 데이터 표, 침공 일정, 정찰, 카드팩 규칙, 난이도 설정과 단순 봇의 30년 플레이를 검사합니다. `balance_sim`은 봇이 난이도마다 정한 판 수만큼 플레이해서 승률을 보여줍니다. 수치를 시험할 때는 `-- 50 hard '{"battle": {"enemy_unit_power": 13}}'`처럼 한 난이도의 값을 바꿔 돌릴 수 있습니다. `ui_smoke_test`는 화면 버튼을 자동으로 눌러 전투 8번까지 진행합니다.
 
 ## 아직 없는 것
 

@@ -32,7 +32,14 @@ static func turn(s) -> void:
 		s.start_repair()
 	elif s.lodge_level < 3:
 		s.start_lodge_upgrade()
-	if s.troop_total() + 5 <= s.troop_cap():
-		s.start_hire(["infantry", "archer", "cavalry"][s.day % 3])
+	# Hire only if the treasury can pay the upkeep until the end of the term, plus a month's reserve.
+	var unit: String = ["infantry", "archer", "cavalry"][s.day % 3]
+	var batch := int(s.balance.prep.hire_batch)
+	var upkeep_after: float = s.daily_upkeep(unit, batch)
+	var cost: float = float(s.balance.prep.hire_cost_per_unit[unit]) * batch
+	var days_left: int = int(s.balance.term_years) * s.days_per_year() - s.day
+	var deficit: float = max(0.0, upkeep_after - s.daily_tax())
+	if s.troop_total() + batch <= s.troop_cap() and s.gold >= cost + deficit * days_left + upkeep_after * 30:
+		s.start_hire(unit)
 	else:
 		s.start_train()

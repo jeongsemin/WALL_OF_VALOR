@@ -25,6 +25,7 @@ func _init() -> void:
 	test_scouting_rules()
 	test_card_pack()
 	test_scout_mission_flow()
+	test_upkeep()
 	test_difficulty_presets()
 	test_full_run_simulation()
 	print("\n%d checks, %d failures" % [checks, failures])
@@ -154,6 +155,31 @@ func test_scout_mission_flow() -> void:
 
 
 ## Plays whole terms with a simple bot to make sure nothing breaks and to print balance numbers.
+func test_upkeep() -> void:
+	print("troop upkeep")
+	var s := RunState.new()
+	s.setup(data.balance, data.cards, data.enemies, 5)
+	var rates: Dictionary = s.balance.upkeep.per_unit_per_day
+	s.troops = {"infantry": 10, "archer": 10, "cavalry": 10}
+	var expected: float = 10 * (float(rates.infantry) + float(rates.archer) + float(rates.cavalry))
+	check(is_equal_approx(s.daily_upkeep(), expected), "upkeep adds up per unit")
+	check(is_equal_approx(s.daily_upkeep("cavalry", 5), expected + 5 * float(rates.cavalry)), "upkeep preview for a hire")
+	var before: float = s.gold
+	s.advance_day()
+	check(is_equal_approx(s.gold, before + s.daily_tax() - expected), "a day adds tax and pays upkeep")
+	check(s.troop_total() == 30 and s.unpaid_days == 0, "paid troops stay")
+
+	s.troops = {"infantry": 200, "archer": 0, "cavalry": 0}
+	s.gold = 0.0
+	s.advance_day()
+	var deserters: int = ceili(200 * float(s.balance.upkeep.desertion_pct))
+	check(s.gold == 0.0 and s.unpaid_days == 1, "an empty treasury stays at 0 and counts unpaid days")
+	check(s.troop_total() == 200 - deserters, "unpaid troops desert (%d left)" % s.troop_total())
+	s.troops = {"infantry": 0, "archer": 0, "cavalry": 0}
+	s.advance_day()
+	check(s.unpaid_days == 0, "unpaid days reset once the upkeep is paid")
+
+
 func test_difficulty_presets() -> void:
 	print("difficulty presets")
 	var b: Dictionary = data.balance

@@ -18,7 +18,7 @@
     "hard": {
       "label": "고급",
       "summary": "적이 강하고 정예가 자주 나오며 세금이 빠듯합니다. 소문은 1일 전에야 들립니다.",
-      "overrides": {"start": {"gold": 200}, "tax_per_resident_per_day": 0.04, "rumor_days": 1, "epic_chance": 0.6, "battle": {"enemy_unit_power": 12}}
+      "overrides": {"start": {"gold": 200}, "tax_per_resident_per_day": 0.04, "rumor_days": 1, "epic_chance": 0.6, "battle": {"enemy_unit_power": 11.5}}
     }
   },
 
@@ -31,6 +31,11 @@
   },
   "tax_per_resident_per_day": 0.05,
   "troop_cap": { "base": 30, "per_year": 4 },
+  "upkeep": {
+    "_note": "Daily gold per soldier. If the treasury cannot pay, gold drops to 0 and desertion_pct of the troops leave that day.",
+    "per_unit_per_day": { "infantry": 0.08, "archer": 0.1, "cavalry": 0.12 },
+    "desertion_pct": 0.05
+  },
 
   "invasion_periods": [
     { "from": 1,  "to": 5,  "count": 3, "factions": ["monster"] },
