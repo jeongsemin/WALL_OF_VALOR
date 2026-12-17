@@ -8,6 +8,10 @@
 2. Godot에서 **가져오기** → 이 `game/` 폴더의 `project.godot`를 엽니다.
 3. F5로 실행합니다.
 
+## 난이도
+
+오른쪽 아래에서 초급·중급·고급을 고르고 **새 게임**을 누릅니다. 처음 켜면 중급입니다. 난이도별 수치는 `data/balance.json`의 `difficulties`에 있으며, 각 난이도는 중급과 다른 값만 적습니다.
+
 ## 조작
 
 | 영역 | 버튼 | 하는 일 |
@@ -28,8 +32,9 @@ scripts/core 게임 규칙 (UI와 분리, 화면 없이 실행 가능)
   scouting.gd          합동 정찰 규칙
   battle.gd            전투 계산
   card_pack.gd         카드팩 뽑기, 카드 풀 검사
+  difficulty.gd        난이도 수치 적용
 scripts/ui/main.gd     화면 (코드로 만든 임시 UI)
-tests/                 자동 테스트
+tests/                 자동 테스트, 봇, 승률 시뮬레이션
 ```
 
 수치는 모두 `data/balance.json`에 있어 코드를 고치지 않고 조정할 수 있습니다.
@@ -44,7 +49,11 @@ godot --headless --path game -s tests/test_runner.gd
 godot --headless --path game -s tests/ui_smoke_test.gd
 ```
 
-`test_runner`는 데이터 표, 침공 일정, 정찰, 카드팩 규칙과 단순 봇의 30년 플레이를 검사합니다. `ui_smoke_test`는 화면 버튼을 자동으로 눌러 전투 8번까지 진행합니다.
+```bash
+godot --headless --path game -s tests/balance_sim.gd -- 50
+```
+
+`test_runner`는 데이터 표, 침공 일정, 정찰, 카드팩 규칙, 난이도 설정과 단순 봇의 30년 플레이를 검사합니다. `balance_sim`은 봇이 난이도마다 50판을 해서 승률을 보여줍니다. 수치를 시험할 때는 `-- 50 hard '{"battle": {"enemy_unit_power": 13}}'`처럼 한 난이도의 값을 바꿔 돌릴 수 있습니다. `ui_smoke_test`는 화면 버튼을 자동으로 눌러 전투 8번까지 진행합니다.
 
 ## 아직 없는 것
 

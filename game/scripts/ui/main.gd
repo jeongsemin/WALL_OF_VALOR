@@ -5,6 +5,7 @@ extends Control
 const DataLoader = preload("res://scripts/core/data_loader.gd")
 const RunState = preload("res://scripts/core/run_state.gd")
 const Scouting = preload("res://scripts/core/scouting.gd")
+const Difficulty = preload("res://scripts/core/difficulty.gd")
 
 const RARITY_NAMES := {"common": "일반", "rare": "희귀", "hero": "영웅", "legend": "전설"}
 const RARITY_COLORS := {
@@ -25,6 +26,7 @@ var hand_box: HBoxContainer
 var field_box: HBoxContainer
 var message_label: Label
 var dir_select: OptionButton
+var difficulty_select: OptionButton
 var buttons := {}
 
 
@@ -40,9 +42,13 @@ func new_run(seed_value: int = -1) -> void:
 	log_label.clear()
 	if seed_value < 0:
 		seed_value = randi()
-	state.setup(data.balance, data.cards, data.enemies, seed_value)
+	state.setup(data.balance, data.cards, data.enemies, seed_value, [], selected_difficulty())
 	_set_message("")
 	refresh()
+
+
+func selected_difficulty() -> String:
+	return Difficulty.ORDER[max(difficulty_select.selected, 0)]
 
 
 # ---------------------------------------------------------------- layout
@@ -131,6 +137,13 @@ func _build_ui() -> void:
 	var spacer := Control.new()
 	spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	right.add_child(spacer)
+	_heading(right, "새 게임 난이도")
+	difficulty_select = OptionButton.new()
+	for key in Difficulty.ORDER:
+		difficulty_select.add_item(Difficulty.label(data.balance, key))
+		difficulty_select.set_item_tooltip(difficulty_select.item_count - 1, Difficulty.summary(data.balance, key))
+	difficulty_select.select(Difficulty.ORDER.find(Difficulty.DEFAULT))
+	right.add_child(difficulty_select)
 	_button(right, "new", "새 게임", func(): new_run())
 
 
@@ -210,7 +223,7 @@ func _refresh_status() -> void:
 	var s = state
 	var wall_pct: float = 100.0 * s.wall_hp / s.wall_max()
 	var lines: Array = [
-		"[b]%s[/b]" % s.date_text(),
+		"[b]%s[/b] · 난이도 %s" % [s.date_text(), Difficulty.label(s.balance, s.difficulty)],
 		"골드 %d  (하루 세금 %.1f)" % [s.gold, s.daily_tax()],
 		"명성 %d · 승리한 전투 %d" % [s.fame, s.battles_won],
 		"성벽 %d / %d  (%d%%)" % [s.wall_hp, s.wall_max(), wall_pct],
@@ -253,7 +266,7 @@ func _refresh_threats() -> void:
 	for inv in s.known_threats():
 		lines.append("· [b]%s[/b]: %s" % [RunState.DIR_NAMES[inv.dir], s.describe_invasion(inv)])
 	if lines.is_empty():
-		lines.append("알려진 위협 없음. 정찰병이 없는 방향은 공격 2일 전에야 소문으로 알 수 있습니다.")
+		lines.append("알려진 위협 없음. 정찰병이 없는 방향은 공격 %d일 전에야 소문으로 알 수 있습니다." % int(s.balance.rumor_days))
 	threats_label.text = "\n".join(lines)
 
 

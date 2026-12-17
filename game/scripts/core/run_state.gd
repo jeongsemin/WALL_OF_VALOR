@@ -8,6 +8,7 @@ const Planner = preload("res://scripts/core/invasion_planner.gd")
 const Scouting = preload("res://scripts/core/scouting.gd")
 const Battle = preload("res://scripts/core/battle.gd")
 const CardPack = preload("res://scripts/core/card_pack.gd")
+const Difficulty = preload("res://scripts/core/difficulty.gd")
 
 const DIRS := ["N", "E", "S", "W"]
 const DIR_NAMES := {"N": "북쪽", "E": "동쪽", "S": "남쪽", "W": "서쪽"}
@@ -19,7 +20,8 @@ const TRAIT_NAMES := {
 	"commander": "지휘관", "climber": "성벽 오름", "anti_cavalry": "대기병",
 }
 
-var balance: Dictionary
+var balance: Dictionary  # the balance table with the difficulty preset applied
+var difficulty: String = Difficulty.DEFAULT
 var cards_by_id: Dictionary = {}
 var enemies_by_id: Dictionary = {}
 var rng := RandomNumberGenerator.new()
@@ -53,8 +55,10 @@ var _event_count := 0
 var _next_scout_id := 0
 
 
-func setup(p_balance: Dictionary, cards: Array, enemies: Array, seed_value: int, pool_ids: Array = []) -> void:
-	balance = p_balance
+func setup(p_balance: Dictionary, cards: Array, enemies: Array, seed_value: int, pool_ids: Array = [],
+		p_difficulty: String = Difficulty.DEFAULT) -> void:
+	difficulty = p_difficulty
+	balance = Difficulty.apply(p_balance, difficulty)
 	for c in cards:
 		cards_by_id[c.id] = c
 	for e in enemies:
@@ -73,7 +77,8 @@ func setup(p_balance: Dictionary, cards: Array, enemies: Array, seed_value: int,
 
 	pool = pool_ids if not pool_ids.is_empty() else balance.cards.default_pool.duplicate()
 	invasions = Planner.plan(balance, enemies, rng)
-	_log("[b]%s의 성주로 부임했습니다.[/b] 임기는 %d년입니다." % ["요새", int(balance.term_years)])
+	_log("[b]%s의 성주로 부임했습니다.[/b] 임기는 %d년입니다. 난이도: %s" % [
+		"요새", int(balance.term_years), Difficulty.label(balance, difficulty)])
 
 
 # ---------------------------------------------------------------- calendar

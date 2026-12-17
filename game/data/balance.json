@@ -4,6 +4,24 @@
   "seasons_per_year": 4,
   "term_years": 30,
 
+  "difficulties": {
+    "easy": {
+      "label": "초급",
+      "summary": "적이 약하고 세금이 넉넉합니다. 정찰병이 덜 죽고 소문은 3일 전에 들립니다.",
+      "overrides": {"start": {"gold": 400}, "tax_per_resident_per_day": 0.06, "rumor_days": 3, "scout_levels": {"1": {"death": 0.15}, "2": {"death": 0.08}, "3": {"death": 0.03}}, "battle": {"enemy_unit_power": 9, "boss_power": 250}}
+    },
+    "normal": {
+      "label": "중급",
+      "summary": "기획서 기준 수치입니다.",
+      "overrides": {}
+    },
+    "hard": {
+      "label": "고급",
+      "summary": "적이 강하고 정예가 자주 나오며 세금이 빠듯합니다. 소문은 1일 전에야 들립니다.",
+      "overrides": {"start": {"gold": 200}, "tax_per_resident_per_day": 0.04, "rumor_days": 1, "epic_chance": 0.6, "battle": {"enemy_unit_power": 12}}
+    }
+  },
+
   "start": {
     "gold": 300,
     "residents": 200,
@@ -55,7 +73,7 @@
 
   "battle": {
     "unit_power": { "infantry": 10, "archer": 10, "cavalry": 12 },
-    "enemy_unit_power": 8,
+    "enemy_unit_power": 11,
     "epic_power": 60,
     "boss_power": 300,
     "wall_damage_scale": 0.6,

@@ -9,6 +9,8 @@ const RunState = preload("res://scripts/core/run_state.gd")
 const Scouting = preload("res://scripts/core/scouting.gd")
 const CardPack = preload("res://scripts/core/card_pack.gd")
 const Planner = preload("res://scripts/core/invasion_planner.gd")
+const Difficulty = preload("res://scripts/core/difficulty.gd")
+const BalanceSim = preload("res://tests/balance_sim.gd")
 
 var data: Dictionary
 var failures := 0
@@ -23,6 +25,7 @@ func _init() -> void:
 	test_scouting_rules()
 	test_card_pack()
 	test_scout_mission_flow()
+	test_difficulty_presets()
 	test_full_run_simulation()
 	print("\n%d checks, %d failures" % [checks, failures])
 	quit(1 if failures > 0 else 0)
@@ -151,49 +154,30 @@ func test_scout_mission_flow() -> void:
 
 
 ## Plays whole terms with a simple bot to make sure nothing breaks and to print balance numbers.
+func test_difficulty_presets() -> void:
+	print("difficulty presets")
+	var b: Dictionary = data.balance
+	check(Difficulty.ORDER.all(func(k): return b.difficulties.has(k)), "easy, normal and hard presets exist")
+	var normal := Difficulty.apply(b, "normal")
+	check(normal.battle.enemy_unit_power == b.battle.enemy_unit_power, "normal keeps the base values")
+	var easy := Difficulty.apply(b, "easy")
+	var hard := Difficulty.apply(b, "hard")
+	check(easy.battle.enemy_unit_power < normal.battle.enemy_unit_power, "easy enemies are weaker")
+	check(hard.battle.enemy_unit_power > normal.battle.enemy_unit_power, "hard enemies are stronger")
+	check(easy.battle.unit_power == normal.battle.unit_power, "a preset keeps the keys it does not list")
+	check(b.battle.enemy_unit_power == normal.battle.enemy_unit_power and b.difficulties.easy.overrides.battle.enemy_unit_power == easy.battle.enemy_unit_power,
+		"applying a preset leaves the base table unchanged")
+	var s := RunState.new()
+	s.setup(b, data.cards, data.enemies, 1, [], "hard")
+	check(s.difficulty == "hard" and s.gold == float(hard.start.gold), "a run starts with its preset's values")
+
+
 func test_full_run_simulation() -> void:
-	print("full run simulation (simple bot)")
-	var years_survived: Array = []
-	for seed_value in range(1, 21):
-		var s := RunState.new()
-		s.setup(data.balance, data.cards, data.enemies, seed_value)
-		var guard := 0
-		while not s.game_over and not s.victory and guard < 20000:
-			guard += 1
-			_bot_turn(s)
-			if not s.is_blocked():
-				s.advance_day()
-		check(guard < 20000, "run %d finishes" % seed_value)
-		years_survived.append(s.year() if s.game_over else 31)
-	var wins := years_survived.filter(func(y): return y > 30).size()
-	var total := 0
-	for y in years_survived:
-		total += y
-	print("  bot result over 20 runs: %d wins, average year reached %.1f" % [wins, float(total) / years_survived.size()])
-	print("  years reached: ", years_survived)
-
-
-func _bot_turn(s) -> void:
-	if not s.pending_pack.is_empty():
-		s.choose_pack_card(s.pending_pack[0])
-	while s.hand.size() > int(s.balance.cards.hand_max):
-		s.sell_card(s.hand[0])
-	# Use every usable card: passives during preparation, actives right before a fight.
-	for id in s.hand.duplicate():
-		var c: Dictionary = s.cards_by_id[id]
-		if c.kind == "passive" or not s.pending_battle.is_empty():
-			s.use_card(id)
-	if not s.pending_battle.is_empty():
-		s.fight()
-		return
-	# Keep scouts moving, one per direction in turn.
-	for sc in s.idle_scouts():
-		s.send_scouts(["N", "E", "S", "W"][(s.day / 7 + sc.id) % 4], [sc.id])
-	if s.wall_hp < s.wall_max() * 0.95:
-		s.start_repair()
-	elif s.lodge_level < 3:
-		s.start_lodge_upgrade()
-	if s.troop_total() + 5 <= s.troop_cap():
-		s.start_hire(["infantry", "archer", "cavalry"][s.day % 3])
-	else:
-		s.start_train()
+	print("full run simulation (simple bot, 20 runs per difficulty)")
+	var rates := {}
+	for key in Difficulty.ORDER:
+		var r := BalanceSim.simulate(data, key, 20)
+		rates[key] = r.wins
+		print("  %s: %d/20 wins, average year reached %.1f" % [key, r.wins, r.avg_year])
+	check(rates.easy >= rates.normal and rates.normal >= rates.hard, "easy >= normal >= hard in wins")
+	check(rates.easy > rates.hard, "easy is clearly easier than hard")

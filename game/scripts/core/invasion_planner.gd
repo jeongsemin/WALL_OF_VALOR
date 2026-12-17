@@ -76,7 +76,7 @@ static func _make_invasion(balance: Dictionary, enemies: Array, rng: RandomNumbe
 		"year": year,
 		"dir": DIRS[rng.randi_range(0, DIRS.size() - 1)],
 		"faction": faction,
-		"count": int(balance.enemy_size.base) + int(balance.enemy_size.per_year) * year,
+		"count": int(round(float(balance.enemy_size.base) + float(balance.enemy_size.per_year) * year)),
 		"units": units,
 		"epic": epic,
 		"boss": boss,

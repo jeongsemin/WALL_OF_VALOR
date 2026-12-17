@@ -1,0 +1,47 @@
+extends SceneTree
+## Balance simulation: the simple bot plays many runs on each difficulty.
+##   godot --headless --path game -s tests/balance_sim.gd [-- runs [difficulty overrides_json]]
+## overrides_json replaces the "overrides" of that preset, for trying numbers, e.g.
+##   -- 50 hard '{"battle": {"enemy_unit_power": 13}}'
+
+const DataLoader = preload("res://scripts/core/data_loader.gd")
+const RunState = preload("res://scripts/core/run_state.gd")
+const Difficulty = preload("res://scripts/core/difficulty.gd")
+const Bot = preload("res://tests/bot.gd")
+
+
+func _init() -> void:
+	var runs := 100
+	var args := OS.get_cmdline_user_args()
+	if not args.is_empty():
+		runs = int(args[0])
+	var data := DataLoader.load_all()
+	var only := ""
+	if args.size() > 2:
+		only = args[1]
+		data.balance.difficulties[only].overrides = JSON.parse_string(args[2])
+		print("trying %s overrides: %s" % [only, args[2]])
+	for key in Difficulty.ORDER:
+		if only != "" and key != only:
+			continue
+		var r := simulate(data, key, runs)
+		print("%s (%s): wins %d/%d (%.0f%%), average year reached %.1f, earliest defeat year %d" % [
+			Difficulty.label(data.balance, key), key, r.wins, runs, 100.0 * r.wins / runs, r.avg_year, r.earliest])
+	quit(0)
+
+
+static func simulate(data: Dictionary, key: String, runs: int) -> Dictionary:
+	var wins := 0
+	var total := 0
+	var earliest := 31
+	for seed_value in range(1, runs + 1):
+		var s := RunState.new()
+		s.setup(data.balance, data.cards, data.enemies, seed_value, [], key)
+		Bot.play_run(s)
+		var reached: int = 31 if s.victory else s.year()
+		if s.victory:
+			wins += 1
+		else:
+			earliest = min(earliest, reached)
+		total += reached
+	return {"wins": wins, "avg_year": float(total) / runs, "earliest": earliest}
