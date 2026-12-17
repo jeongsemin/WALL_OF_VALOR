@@ -1,0 +1,614 @@
+extends RefCounted
+## One run: a lord's 30-year term. Pure game logic with no UI, so tests and the
+## headless balance simulation can drive it directly.
+
+signal logged(text: String)
+
+const Planner = preload("res://scripts/core/invasion_planner.gd")
+const Scouting = preload("res://scripts/core/scouting.gd")
+const Battle = preload("res://scripts/core/battle.gd")
+const CardPack = preload("res://scripts/core/card_pack.gd")
+
+const DIRS := ["N", "E", "S", "W"]
+const DIR_NAMES := {"N": "북쪽", "E": "동쪽", "S": "남쪽", "W": "서쪽"}
+const UNIT_NAMES := {"infantry": "보병", "archer": "궁수", "cavalry": "기병"}
+const FACTION_NAMES := {"monster": "몬스터", "invader": "침략군"}
+const TRAIT_NAMES := {
+	"swarm": "물량", "fast": "빠름", "flying": "비행", "heavy": "중장갑", "siege": "공성",
+	"undead": "언데드", "magic": "마법", "large": "대형", "ranged": "원거리",
+	"commander": "지휘관", "climber": "성벽 오름", "anti_cavalry": "대기병",
+}
+
+var balance: Dictionary
+var cards_by_id: Dictionary = {}
+var enemies_by_id: Dictionary = {}
+var rng := RandomNumberGenerator.new()
+
+var day: int = 0  # days since the term began
+var gold: float = 0.0
+var residents: int = 0
+var fame: int = 0
+var wall_hp: float = 0.0
+var wall_base_max: float = 0.0
+var troops := {"infantry": 0, "archer": 0, "cavalry": 0}
+var train_level: int = 0
+var lodge_level: int = 1
+var built_facilities: Array = []  # special facilities; none can be built in this prototype
+
+var scouts: Array = []  # {id, level, xp, busy}
+var missions: Array = []  # {scouts, dir, eff, phase, timer, found, report, lost}
+var invasions: Array = []
+var pool: Array = []  # card ids in this run's pool
+var hand: Array = []  # card ids
+var field: Array = []  # {id, enhanced}
+var jobs := {"build": {}, "troop": {}}  # {kind, days_left, data}
+
+var pending_battle: Dictionary = {}  # the invasion arriving today
+var battle_mods: Dictionary = {}  # active-card effects waiting for the next battle
+var pending_pack: Array = []  # card ids offered after a battle
+var battles_won: int = 0
+var game_over := false
+var victory := false
+var _event_count := 0
+var _next_scout_id := 0
+
+
+func setup(p_balance: Dictionary, cards: Array, enemies: Array, seed_value: int, pool_ids: Array = []) -> void:
+	balance = p_balance
+	for c in cards:
+		cards_by_id[c.id] = c
+	for e in enemies:
+		enemies_by_id[e.id] = e
+	rng.seed = seed_value
+
+	var start: Dictionary = balance.start
+	gold = float(start.gold)
+	residents = int(start.residents)
+	wall_base_max = float(start.wall_max_hp)
+	wall_hp = wall_base_max
+	for k in troops:
+		troops[k] = int(start.troops[k])
+	lodge_level = int(start.scout_lodge_level)
+	_sync_scout_count()
+
+	pool = pool_ids if not pool_ids.is_empty() else balance.cards.default_pool.duplicate()
+	invasions = Planner.plan(balance, enemies, rng)
+	_log("[b]%s의 성주로 부임했습니다.[/b] 임기는 %d년입니다." % ["요새", int(balance.term_years)])
+
+
+# ---------------------------------------------------------------- calendar
+
+func days_per_year() -> int:
+	return int(balance.days_per_season) * int(balance.seasons_per_year)
+
+
+func year() -> int:
+	return day / days_per_year() + 1
+
+
+func season_index() -> int:
+	return (day % days_per_year()) / int(balance.days_per_season)
+
+
+func day_in_season() -> int:
+	return day % int(balance.days_per_season) + 1
+
+
+func season_name() -> String:
+	return ["봄", "여름", "가을", "겨울"][season_index()]
+
+
+func date_text() -> String:
+	return "%d년 차 %s %d일" % [year(), season_name(), day_in_season()]
+
+
+# ---------------------------------------------------------------- economy
+
+func field_mod(key: String) -> float:
+	var total := 0.0
+	for f in field:
+		var effect = cards_by_id[f.id].effect
+		if effect is Dictionary and effect.has(key):
+			total += float(effect[key]) * (float(balance.cards.enhance_mult) if f.enhanced else 1.0)
+	return total
+
+
+func daily_tax() -> float:
+	return residents * float(balance.tax_per_resident_per_day) * (1.0 + field_mod("tax_pct"))
+
+
+func tax_days(n: float) -> float:
+	return round(daily_tax() * n)
+
+
+func wall_max() -> float:
+	return wall_base_max * (1.0 + field_mod("wall_max_pct"))
+
+
+func troop_cap() -> int:
+	var cap: Dictionary = balance.troop_cap
+	return int(cap.base) + int(cap.per_year) * year() + int(field_mod("troop_cap"))
+
+
+func troop_total() -> int:
+	return troops.infantry + troops.archer + troops.cavalry
+
+
+# ---------------------------------------------------------------- time
+
+## True when the player must act (battle, card pack, full hand) before time can pass.
+func is_blocked() -> bool:
+	return game_over or victory or not pending_battle.is_empty() or not pending_pack.is_empty() \
+		or hand.size() > int(balance.cards.hand_max)
+
+
+func advance_day() -> bool:
+	if is_blocked():
+		return false
+	day += 1
+	gold += daily_tax()
+	if day % int(balance.days_per_season) == 0 and scouts.size() < int(lodge_row().scouts):
+		# Lost scouts are replaced by level 1 recruits at the start of each season.
+		_sync_scout_count()
+		_log("새 정찰병이 합류했습니다 (Lv1).")
+	_progress_jobs()
+	_progress_missions()
+	_check_rumors()
+	for inv in invasions:
+		if not inv.fought and inv.day == day:
+			pending_battle = inv
+			_event("[color=#e06c6c][b]%s에서 적이 쳐들어왔습니다![/b][/color] 액티브 카드를 쓰고 전투를 시작하세요." % DIR_NAMES[inv.dir])
+			break
+	if day >= int(balance.term_years) * days_per_year() and pending_battle.is_empty():
+		victory = true
+		_event("[b]30년 임기를 무사히 마쳤습니다. 승리![/b]")
+	return true
+
+
+## Advances until something happens (report, rumor, job done, battle) or max_days pass.
+func advance_until_event(max_days: int = 30) -> int:
+	var start := _event_count
+	var n := 0
+	while n < max_days and _event_count == start and advance_day():
+		n += 1
+	return n
+
+
+## Skips to the start of the next season unless something happens first.
+func skip_season() -> int:
+	var start := _event_count
+	var target := (day / int(balance.days_per_season) + 1) * int(balance.days_per_season)
+	var n := 0
+	while day < target and _event_count == start and advance_day():
+		n += 1
+	return n
+
+
+# ---------------------------------------------------------------- scouting
+
+func lodge_row() -> Dictionary:
+	return balance.scout_lodge[str(lodge_level)]
+
+
+func _sync_scout_count() -> void:
+	while scouts.size() < int(lodge_row().scouts):
+		scouts.append({"id": _next_scout_id, "level": 1, "xp": 0, "busy": false})
+		_next_scout_id += 1
+
+
+func idle_scouts() -> Array:
+	return scouts.filter(func(s): return not s.busy)
+
+
+func send_scouts(dir: String, scout_ids: Array) -> String:
+	if scout_ids.is_empty() or scout_ids.size() > 2:
+		return "정찰병은 한 방향에 1~2명 보낼 수 있습니다."
+	var team: Array = []
+	for sid in scout_ids:
+		var s := _scout(sid)
+		if s.is_empty() or s.busy:
+			return "보낼 수 있는 정찰병이 아닙니다."
+		team.append(s)
+	var levels := team.map(func(s): return s.level)
+	var eff := Scouting.combined_level(levels)
+	var row: Dictionary = balance.scout_levels[str(eff)]
+	for s in team:
+		s.busy = true
+	missions.append({
+		"scouts": scout_ids.duplicate(), "levels": levels, "dir": dir, "eff": eff,
+		"phase": "out", "timer": int(row.out), "found": -1, "report_level": 0, "lost": false,
+	})
+	var who := "정찰병 %d명(합동 Lv%d)" % [team.size(), eff] if team.size() == 2 else "Lv%d 정찰병" % eff
+	_log("%s을 %s으로 보냈습니다. 돌아오기까지 %d일." % [who, DIR_NAMES[dir], int(row.out) + int(row.back)])
+	return ""
+
+
+func _scout(sid: int) -> Dictionary:
+	for s in scouts:
+		if s.id == sid:
+			return s
+	return {}
+
+
+func _progress_missions() -> void:
+	for m in missions.duplicate():
+		m.timer -= 1
+		if m.phase == "out" and m.timer <= 0:
+			_explore(m)
+		elif m.phase == "back" and m.timer <= 0:
+			_return_mission(m)
+
+
+func _explore(m: Dictionary) -> void:
+	var row: Dictionary = balance.scout_levels[str(m.eff)]
+	var reach := int(row.range) + int(field_mod("scout_range_plus"))
+	var target := {}
+	for inv in invasions:
+		if inv.fought or inv.dir != m.dir:
+			continue
+		var eta: int = inv.day - day
+		if eta > 0 and eta <= reach and (target.is_empty() or inv.day < target.day):
+			target = inv
+	m.phase = "back"
+	m.timer = int(row.back)
+	if target.is_empty():
+		return
+	m.found = target.id
+	m.report_level = m.eff
+	var death: float = float(row.death) * Scouting.death_multiplier(m.levels) * (1.0 - field_mod("scout_death_reduce"))
+	if rng.randf() < death:
+		if m.scouts.size() == 1:
+			m.lost = true
+		else:
+			var dead_index := rng.randi_range(0, 1)
+			var dead_id: int = m.scouts[dead_index]
+			m.scouts.remove_at(dead_index)
+			m.levels.remove_at(dead_index)
+			scouts = scouts.filter(func(s): return s.id != dead_id)
+			m.report_level = int(m.levels[0])
+			m["dead_partner"] = true
+	if field_mod("scout_instant_report") > 0.0 and not m.lost:
+		_deliver_report(m)
+		m["delivered"] = true
+
+
+func _return_mission(m: Dictionary) -> void:
+	missions.erase(m)
+	if m.lost:
+		scouts = scouts.filter(func(s): return not s.id in m.scouts)
+		_event("[color=#e06c6c]%s으로 간 정찰병이 돌아오지 않았습니다.[/color]" % DIR_NAMES[m.dir])
+		return
+	for sid in m.scouts:
+		var s := _scout(sid)
+		if s.is_empty():
+			continue
+		s.busy = false
+		if m.found >= 0:
+			s.xp += 1
+			_level_up(s)
+	if m.get("dead_partner", false):
+		_log("[color=#e06c6c]합동 정찰 중 정찰병 1명이 전사했습니다.[/color]")
+	if m.found < 0:
+		_event("정찰병 귀환: %s은 이상 없습니다." % DIR_NAMES[m.dir])
+	elif not m.get("delivered", false):
+		_deliver_report(m)
+	else:
+		_event("정찰병이 %s에서 돌아왔습니다." % DIR_NAMES[m.dir])
+
+
+func _level_up(s: Dictionary) -> void:
+	var cap := int(lodge_row().level_cap)
+	var thresholds: Array = balance.scout_xp_for_level
+	var lv := 1
+	for i in thresholds.size():
+		if s.xp >= int(thresholds[i]):
+			lv = i + 1
+	lv = min(lv, cap)
+	if lv > s.level:
+		s.level = lv
+		_log("정찰병이 Lv%d로 성장했습니다." % lv)
+
+
+func _deliver_report(m: Dictionary) -> void:
+	var inv: Dictionary = invasions[m.found]
+	var lv: int = m.report_level
+	if Scouting.reveals_commander(m.levels):
+		inv["commander_known"] = true
+	inv.known = max(inv.known, lv)
+	_event("[b]정찰 보고 (%s):[/b] %s" % [DIR_NAMES[inv.dir], describe_invasion(inv)])
+
+
+func _check_rumors() -> void:
+	for inv in invasions:
+		if not inv.fought and inv.known < 0 and inv.day - day == int(balance.rumor_days):
+			inv.known = 0
+			_event("[color=#e0b36c]피난민 소문: %s에서 적이 온다고 합니다. %d일 뒤입니다.[/color]" % [DIR_NAMES[inv.dir], int(balance.rumor_days)])
+
+
+func describe_invasion(inv: Dictionary) -> String:
+	if inv.known < 0:
+		return "정보 없음"
+	var parts: Array = []
+	var eta: int = inv.day - day
+	if inv.known == 0:
+		return "%s에서 적 접근 중 (%d일 뒤)" % [DIR_NAMES[inv.dir], eta]
+	parts.append(Scouting.size_class(inv.count))
+	if inv.known >= 2:
+		var t: Array = inv.traits.map(func(x): return TRAIT_NAMES.get(x, x))
+		parts.append(FACTION_NAMES[inv.faction])
+		parts.append("특성: " + ", ".join(t))
+	if inv.known >= 3:
+		parts.append("약 %d명" % inv.count)
+		parts.append("%d일 뒤 도착" % eta)
+	else:
+		parts.append("도착 시기 불명확")
+	if inv.get("commander_known", false):
+		var names: Array = []
+		for key in ["epic", "boss"]:
+			if inv[key] != "":
+				names.append(enemies_by_id[inv[key]].name)
+		parts.append("지휘관: " + (", ".join(names) if not names.is_empty() else "없음"))
+	return " · ".join(parts)
+
+
+func known_threats() -> Array:
+	return invasions.filter(func(inv): return not inv.fought and inv.known >= 0 and inv.day >= day)
+
+
+# ---------------------------------------------------------------- preparation
+
+func start_repair() -> String:
+	if not jobs.build.is_empty():
+		return "건설 작업이 이미 진행 중입니다."
+	var dmg_pct := 1.0 - wall_hp / wall_max()
+	if dmg_pct <= 0.0:
+		return "성벽이 멀쩡합니다."
+	var p: Dictionary = balance.prep
+	var days := int(ceil(dmg_pct * 100.0 / float(p.repair_pct_per_day)))
+	days = clamp(days - int(field_mod("repair_days_minus")), 1, int(p.repair_max_days))
+	var cost := tax_days(ceil(dmg_pct * 10.0) * float(p.repair_cost_tax_days_per_10pct))
+	if gold < cost:
+		return "골드가 부족합니다 (%d 필요)." % cost
+	gold -= cost
+	jobs.build = {"kind": "repair", "days_left": days}
+	_log("성벽 보수 시작: %d일, %d골드." % [days, cost])
+	return ""
+
+
+func start_lodge_upgrade() -> String:
+	if not jobs.build.is_empty():
+		return "건설 작업이 이미 진행 중입니다."
+	var next := str(lodge_level + 1)
+	if not balance.scout_lodge.has(next):
+		return "정찰 막사가 최고 레벨입니다."
+	var cost := tax_days(float(balance.scout_lodge[next].cost_tax_days))
+	if gold < cost:
+		return "골드가 부족합니다 (%d 필요)." % cost
+	gold -= cost
+	jobs.build = {"kind": "lodge", "days_left": int(balance.prep.build_days)}
+	_log("정찰 막사 Lv%s 공사 시작: %d일, %d골드." % [next, int(balance.prep.build_days), cost])
+	return ""
+
+
+func start_hire(unit: String) -> String:
+	if not jobs.troop.is_empty():
+		return "병력 준비가 이미 진행 중입니다."
+	var p: Dictionary = balance.prep
+	var n := int(p.hire_batch)
+	if troop_total() + n > troop_cap():
+		return "병력 상한(%d)을 넘습니다." % troop_cap()
+	var cost := float(p.hire_cost_per_unit[unit]) * n
+	if gold < cost:
+		return "골드가 부족합니다 (%d 필요)." % cost
+	gold -= cost
+	var days: int = max(1, int(p.hire_days) - int(field_mod("troop_days_minus")))
+	jobs.troop = {"kind": "hire", "days_left": days, "unit": unit, "count": n}
+	_log("%s %d명 고용 시작: %d일, %d골드." % [UNIT_NAMES[unit], n, days, cost])
+	return ""
+
+
+func start_train() -> String:
+	if not jobs.troop.is_empty():
+		return "병력 준비가 이미 진행 중입니다."
+	var p: Dictionary = balance.prep
+	if train_level >= int(p.train_max_level):
+		return "훈련이 최고 단계입니다."
+	var cost := tax_days(float(p.train_cost_tax_days))
+	if gold < cost:
+		return "골드가 부족합니다 (%d 필요)." % cost
+	gold -= cost
+	var days: int = max(1, int(p.train_days) - int(field_mod("troop_days_minus")))
+	jobs.troop = {"kind": "train", "days_left": days}
+	_log("병력 훈련 시작: %d일, %d골드." % [days, cost])
+	return ""
+
+
+func _progress_jobs() -> void:
+	for track in ["build", "troop"]:
+		var job: Dictionary = jobs[track]
+		if job.is_empty():
+			continue
+		job.days_left -= 1
+		if job.days_left > 0:
+			continue
+		jobs[track] = {}
+		match job.kind:
+			"repair":
+				wall_hp = wall_max()
+				_event("성벽 보수가 끝났습니다.")
+			"lodge":
+				lodge_level += 1
+				_sync_scout_count()
+				_event("정찰 막사가 Lv%d가 되었습니다. 정찰병 %d명, 레벨 상한 %d." % [lodge_level, scouts.size(), int(lodge_row().level_cap)])
+			"hire":
+				troops[job.unit] += int(job.count)
+				_event("%s %d명이 합류했습니다." % [UNIT_NAMES[job.unit], int(job.count)])
+			"train":
+				train_level += 1
+				_event("훈련 완료: 병력 공격력 +%d%%." % int(train_level * float(balance.prep.train_atk_per_level) * 100))
+
+
+# ---------------------------------------------------------------- cards
+
+func can_use(card_id: String) -> String:
+	var c: Dictionary = cards_by_id[card_id]
+	if c.facility != null and not c.facility in built_facilities:
+		return "특수 시설이 필요합니다."
+	if c.effect == null:
+		return "시제품에서 아직 구현되지 않은 카드입니다."
+	if c.kind == "passive":
+		if not pending_battle.is_empty():
+			return "비액티브 카드는 준비 단계에서만 쓸 수 있습니다."
+		var in_field := field.any(func(f): return f.id == card_id)
+		if not in_field and field.size() >= int(balance.cards.field_max):
+			return "필드가 가득 찼습니다. 필드 효과를 하나 없애세요."
+	return ""
+
+
+func use_card(card_id: String) -> String:
+	if not card_id in hand:
+		return "손에 없는 카드입니다."
+	var why := can_use(card_id)
+	if why != "":
+		return why
+	var c: Dictionary = cards_by_id[card_id]
+	hand.erase(card_id)
+	if c.kind == "passive":
+		_add_to_field(card_id)
+		return ""
+	var e: Dictionary = c.effect
+	for key in e:
+		match key:
+			"wall_heal_pct":
+				wall_hp = min(wall_max(), wall_hp + wall_max() * float(e[key]))
+			"gold_tax_days":
+				gold += tax_days(float(e[key]))
+			"reveal_next":
+				_reveal_next(int(e[key]))
+			_:
+				battle_mods[key] = float(battle_mods.get(key, 0.0)) + float(e[key])
+	_log("카드 사용: [b]%s[/b] — %s" % [c.name, c.text])
+	return ""
+
+
+func _add_to_field(card_id: String) -> void:
+	var c: Dictionary = cards_by_id[card_id]
+	var before := wall_max()
+	for f in field:
+		if f.id == card_id:
+			if not f.enhanced:
+				f.enhanced = true
+				_log("필드 효과 강화: [b]%s[/b] (1.5배)" % c.name)
+			_rescale_wall(before)
+			return
+	field.append({"id": card_id, "enhanced": false})
+	_rescale_wall(before)
+	_log("필드 효과 추가: [b]%s[/b] — %s" % [c.name, c.text])
+
+
+func _rescale_wall(before: float) -> void:
+	wall_hp += max(0.0, wall_max() - before)
+
+
+func remove_field(index: int) -> void:
+	if index < 0 or index >= field.size():
+		return
+	var removed: Dictionary = field[index]
+	field.remove_at(index)
+	wall_hp = min(wall_hp, wall_max())
+	_log("필드 효과 제거: %s" % cards_by_id[removed.id].name)
+
+
+func sell_card(card_id: String) -> void:
+	if not card_id in hand:
+		return
+	var c: Dictionary = cards_by_id[card_id]
+	var price := tax_days(float(balance.cards.sell_tax_days[c.rarity]))
+	hand.erase(card_id)
+	gold += price
+	_log("카드 판매: %s (+%d골드)" % [c.name, price])
+
+
+func choose_pack_card(card_id: String) -> void:
+	if not card_id in pending_pack:
+		return
+	pending_pack = []
+	hand.append(card_id)
+	_log("카드 획득: [b]%s[/b]" % cards_by_id[card_id].name)
+	if hand.size() > int(balance.cards.hand_max):
+		_log("[color=#e0b36c]손에 든 카드가 %d장을 넘습니다. 1장을 판매하세요.[/color]" % int(balance.cards.hand_max))
+
+
+func _reveal_next(level: int) -> void:
+	var next := {}
+	for inv in invasions:
+		if not inv.fought and inv.day > day and (next.is_empty() or inv.day < next.day):
+			next = inv
+	if next.is_empty():
+		_log("다가오는 적이 없습니다.")
+		return
+	next.known = max(next.known, level)
+	_event("[b]긴급 정찰 (%s):[/b] %s" % [DIR_NAMES[next.dir], describe_invasion(next)])
+
+
+# ---------------------------------------------------------------- battle
+
+func fight() -> Dictionary:
+	if pending_battle.is_empty():
+		return {}
+	var inv := pending_battle
+	var r := Battle.resolve(self, inv, battle_mods)
+	inv.fought = true
+	pending_battle = {}
+	battle_mods = {}
+
+	wall_hp -= r.wall_damage
+	for k in r.losses:
+		troops[k] = max(0, troops[k] - int(r.losses[k]))
+	var f: Dictionary = balance.fame
+	var bounty: float = r.kills * float(balance.battle.bounty_gold_per_kill) * (1.0 + field_mod("bounty_pct"))
+	gold += bounty
+	fame += r.kills * int(f.kill)
+	if inv.epic != "":
+		fame += int(f.epic)
+	if inv.boss != "":
+		fame += int(f.boss)
+
+	var names: Array = inv.units.map(func(id): return enemies_by_id[id].name)
+	for key in ["epic", "boss"]:
+		if inv[key] != "":
+			names.append(enemies_by_id[inv[key]].name)
+	var lost: int = r.losses.infantry + r.losses.archer + r.losses.cavalry
+	_log("[b]전투 결과[/b] (%s, %s): 아군 전력 %d vs 적 %d · 성벽 피해 %d · 병력 손실 %d · 현상금 +%d" % [
+		FACTION_NAMES[inv.faction], ", ".join(names), r.my_power, r.enemy_power, r.wall_damage, lost, bounty])
+
+	if wall_hp <= 0.0:
+		wall_hp = 0.0
+		game_over = true
+		_event("[color=#e06c6c][b]성벽이 무너졌습니다.[/b][/color] 참모장: \"성주님… %s\"" % _defeat_line())
+		return r
+
+	battles_won += 1
+	var pool_cards: Array = pool.map(func(id): return cards_by_id[id])
+	pending_pack = CardPack.draw(pool_cards, balance, year(), rng)
+	_event("카드팩이 도착했습니다. 3장 중 1장을 고르세요.")
+	return r
+
+
+func _defeat_line() -> String:
+	if year() <= 10:
+		return "너무 이른 결말입니다. 후임 성주께서는 더 단단한 성을 쌓으시기를."
+	if year() >= 21:
+		return "임기를 고작 몇 해 남기고… 그래도 이 성이 버틴 세월은 헛되지 않았습니다."
+	return "여기까지인가 봅니다."
+
+
+# ---------------------------------------------------------------- log
+
+func _log(text: String) -> void:
+	logged.emit("[%s] %s" % [date_text(), text])
+
+
+func _event(text: String) -> void:
+	_event_count += 1
+	_log(text)

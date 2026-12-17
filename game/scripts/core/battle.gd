@@ -1,0 +1,57 @@
+extends RefCounted
+## Auto-resolved battle for the prototype.
+## The real game will have unit placement on the walls; this stands in for it so the
+## loop (scout → prepare → fight → card pack) can be played and balanced.
+
+
+## state: the RunState. inv: the invasion. mods: effects from active cards used for this battle.
+static func resolve(state, inv: Dictionary, mods: Dictionary) -> Dictionary:
+	var b: Dictionary = state.balance.battle
+	var traits: Array = inv.traits
+	var unit_power: Dictionary = b.unit_power
+
+	var inf_mult := 0.5 if "flying" in traits else 1.0
+	var arc_mult := 1.0
+	if "heavy" in traits:
+		arc_mult *= 0.5
+	if "flying" in traits:
+		arc_mult *= 1.5
+	var cav_mult := 0.5 if "anti_cavalry" in traits else 1.0
+
+	var infantry: float = state.troops.infantry + float(mods.get("temp_troops", 0))
+	var my_power: float = infantry * float(unit_power.infantry) * inf_mult \
+		+ state.troops.archer * float(unit_power.archer) * arc_mult \
+		+ state.troops.cavalry * float(unit_power.cavalry) * cav_mult
+	var atk: float = 1.0 + state.train_level * float(state.balance.prep.train_atk_per_level) \
+		+ state.field_mod("atk_pct") + float(mods.get("atk_buff", 0.0))
+	my_power *= atk
+
+	var enemy_power: float = inv.count * float(b.enemy_unit_power)
+	if inv.epic != "":
+		enemy_power += float(b.epic_power)
+	if inv.boss != "":
+		enemy_power += float(b.boss_power)
+	var enemy_cut: float = float(mods.get("enemy_dmg", 0.0)) + state.field_mod("enemy_dmg_auto")
+	enemy_power *= max(0.3, 1.0 - enemy_cut)
+
+	var ratio: float = my_power / max(enemy_power, 1.0)
+	var dmg: float = enemy_power * float(b.wall_damage_scale) / pow(max(ratio, 0.2), float(b.wall_damage_exponent))
+	if "siege" in traits:
+		dmg *= float(b.siege_wall_mult_with_cavalry) if state.troops.cavalry > 0 else float(b.siege_wall_mult)
+	var reduce: float = state.field_mod("def_pct") + state.field_mod("wall_reduce") + float(mods.get("wall_reduce", 0.0))
+	dmg *= max(0.2, 1.0 - reduce)
+	dmg = min(dmg, enemy_power * 4.0)
+
+	var loss_frac: float = clamp(0.25 / max(ratio, 0.1), 0.02, 0.6)
+	var losses := {}
+	for k in ["infantry", "archer", "cavalry"]:
+		losses[k] = int(round(state.troops[k] * loss_frac))
+
+	return {
+		"my_power": my_power,
+		"enemy_power": enemy_power,
+		"ratio": ratio,
+		"wall_damage": dmg,
+		"losses": losses,
+		"kills": int(inv.count),
+	}

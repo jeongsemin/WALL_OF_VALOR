@@ -1,0 +1,325 @@
+extends Control
+## Prototype screen. Plain Godot controls built in code: status on the left, log and cards
+## in the middle, actions on the right. Art and the real battlefield come later.
+
+const DataLoader = preload("res://scripts/core/data_loader.gd")
+const RunState = preload("res://scripts/core/run_state.gd")
+const Scouting = preload("res://scripts/core/scouting.gd")
+
+const RARITY_NAMES := {"common": "일반", "rare": "희귀", "hero": "영웅", "legend": "전설"}
+const RARITY_COLORS := {
+	"common": Color("b8b8b8"), "rare": Color("6ca6e0"), "hero": Color("b07ce0"), "legend": Color("e0b36c"),
+}
+const FACILITY_NAMES := {"cathedral": "성당", "mage_tower": "마법사의 탑", "alchemy": "연금술 공방", "dragon": "용 사육장"}
+
+var data: Dictionary
+var state
+
+var status_label: RichTextLabel
+var scouts_label: RichTextLabel
+var threats_label: RichTextLabel
+var log_label: RichTextLabel
+var pack_box: HBoxContainer
+var pack_panel: VBoxContainer
+var hand_box: HBoxContainer
+var field_box: HBoxContainer
+var message_label: Label
+var dir_select: OptionButton
+var buttons := {}
+
+
+func _ready() -> void:
+	data = DataLoader.load_all()
+	_build_ui()
+	new_run()
+
+
+func new_run(seed_value: int = -1) -> void:
+	state = RunState.new()
+	state.logged.connect(_on_logged)
+	log_label.clear()
+	if seed_value < 0:
+		seed_value = randi()
+	state.setup(data.balance, data.cards, data.enemies, seed_value)
+	_set_message("")
+	refresh()
+
+
+# ---------------------------------------------------------------- layout
+
+func _build_ui() -> void:
+	var bg := ColorRect.new()
+	bg.color = Color("1e2126")
+	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(bg)
+
+	var margin := MarginContainer.new()
+	margin.set_anchors_preset(Control.PRESET_FULL_RECT)
+	for side in ["left", "right", "top", "bottom"]:
+		margin.add_theme_constant_override("margin_" + side, 16)
+	add_child(margin)
+
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 16)
+	margin.add_child(row)
+
+	# Left: status
+	var left := _column(row, 360)
+	var title := Label.new()
+	title.text = "WALL OF VALOR · 시제품"
+	title.add_theme_font_size_override("font_size", 22)
+	left.add_child(title)
+	status_label = _rich(left, false)
+	_heading(left, "정찰병")
+	scouts_label = _rich(left, false)
+	_heading(left, "알려진 위협")
+	threats_label = _rich(left, true)
+
+	# Middle: log, card pack, hand, field
+	var mid := VBoxContainer.new()
+	mid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	mid.add_theme_constant_override("separation", 8)
+	row.add_child(mid)
+	_heading(mid, "기록")
+	log_label = _rich(mid, true)
+	log_label.scroll_following = true
+
+	pack_panel = VBoxContainer.new()
+	mid.add_child(pack_panel)
+	_heading(pack_panel, "카드팩 · 1장을 고르세요")
+	pack_box = HBoxContainer.new()
+	pack_panel.add_child(pack_box)
+
+	_heading(mid, "손패 (최대 5장) · 클릭해서 사용")
+	hand_box = HBoxContainer.new()
+	hand_box.custom_minimum_size.y = 150
+	mid.add_child(hand_box)
+	_heading(mid, "필드 효과 (최대 8개)")
+	field_box = HBoxContainer.new()
+	field_box.custom_minimum_size.y = 40
+	mid.add_child(field_box)
+	message_label = Label.new()
+	message_label.add_theme_color_override("font_color", Color("e0b36c"))
+	mid.add_child(message_label)
+
+	# Right: actions
+	var right := _column(row, 300)
+	_heading(right, "시간")
+	_button(right, "day", "하루 진행", func(): _act(func(): state.advance_day()))
+	_button(right, "event", "다음 사건까지 진행", func(): _act(func(): state.advance_until_event(90)))
+	_button(right, "season", "다음 계절까지 건너뛰기", func(): _act(func(): state.skip_season()))
+
+	_heading(right, "정찰")
+	dir_select = OptionButton.new()
+	for d in RunState.DIRS:
+		dir_select.add_item(RunState.DIR_NAMES[d])
+	right.add_child(dir_select)
+	_button(right, "scout1", "정찰병 1명 보내기", func(): _send_scouts(1))
+	_button(right, "scout2", "정찰병 2명 합동 정찰", func(): _send_scouts(2))
+	_button(right, "lodge", "정찰 막사 업그레이드", func(): _act(func(): return state.start_lodge_upgrade()))
+
+	_heading(right, "준비 (건설 / 병력 동시 진행)")
+	_button(right, "repair", "성벽 보수", func(): _act(func(): return state.start_repair()))
+	_button(right, "infantry", "보병 5명 고용", func(): _act(func(): return state.start_hire("infantry")))
+	_button(right, "archer", "궁수 5명 고용", func(): _act(func(): return state.start_hire("archer")))
+	_button(right, "cavalry", "기병 5명 고용", func(): _act(func(): return state.start_hire("cavalry")))
+	_button(right, "train", "병력 훈련", func(): _act(func(): return state.start_train()))
+
+	_heading(right, "전투")
+	_button(right, "fight", "전투 시작", func(): _act(func(): state.fight()))
+
+	var spacer := Control.new()
+	spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	right.add_child(spacer)
+	_button(right, "new", "새 게임", func(): new_run())
+
+
+func _column(parent: Control, width: int) -> VBoxContainer:
+	var col := VBoxContainer.new()
+	col.custom_minimum_size.x = width
+	col.add_theme_constant_override("separation", 8)
+	parent.add_child(col)
+	return col
+
+
+func _heading(parent: Control, text: String) -> void:
+	var l := Label.new()
+	l.text = text
+	l.add_theme_color_override("font_color", Color("8a919c"))
+	parent.add_child(l)
+
+
+func _rich(parent: Control, expand: bool) -> RichTextLabel:
+	var r := RichTextLabel.new()
+	r.bbcode_enabled = true
+	r.fit_content = not expand
+	r.scroll_active = expand
+	if expand:
+		r.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	parent.add_child(r)
+	return r
+
+
+func _button(parent: Control, key: String, text: String, cb: Callable) -> Button:
+	var b := Button.new()
+	b.text = text
+	b.pressed.connect(cb)
+	parent.add_child(b)
+	buttons[key] = b
+	return b
+
+
+# ---------------------------------------------------------------- actions
+
+## Runs an action; a returned non-empty String is shown as a message.
+func _act(action: Callable) -> void:
+	var result = action.call()
+	_set_message(result if result is String else "")
+	refresh()
+
+
+func _send_scouts(n: int) -> void:
+	var idle: Array = state.idle_scouts()
+	if idle.size() < n:
+		_set_message("쉬고 있는 정찰병이 %d명 필요합니다." % n)
+		return
+	idle.sort_custom(func(a, b): return a.level > b.level)
+	var ids: Array = idle.slice(0, n).map(func(s): return s.id)
+	_act(func(): return state.send_scouts(RunState.DIRS[dir_select.selected], ids))
+
+
+func _on_logged(text: String) -> void:
+	log_label.append_text(text + "\n")
+
+
+func _set_message(text: String) -> void:
+	message_label.text = text
+
+
+# ---------------------------------------------------------------- refresh
+
+func refresh() -> void:
+	_refresh_status()
+	_refresh_scouts()
+	_refresh_threats()
+	_refresh_cards()
+	_refresh_buttons()
+
+
+func _refresh_status() -> void:
+	var s = state
+	var wall_pct: float = 100.0 * s.wall_hp / s.wall_max()
+	var lines: Array = [
+		"[b]%s[/b]" % s.date_text(),
+		"골드 %d  (하루 세금 %.1f)" % [s.gold, s.daily_tax()],
+		"명성 %d · 승리한 전투 %d" % [s.fame, s.battles_won],
+		"성벽 %d / %d  (%d%%)" % [s.wall_hp, s.wall_max(), wall_pct],
+		"병력 %d / %d — 보병 %d · 궁수 %d · 기병 %d" % [s.troop_total(), s.troop_cap(), s.troops.infantry, s.troops.archer, s.troops.cavalry],
+		"훈련 단계 %d (공격력 +%d%%)" % [s.train_level, int(s.train_level * float(s.balance.prep.train_atk_per_level) * 100)],
+		"건설: %s" % _job_text(s.jobs.build),
+		"병력 준비: %s" % _job_text(s.jobs.troop),
+	]
+	if s.game_over:
+		lines.append("[color=#e06c6c][b]패배 — 새 게임을 시작하세요[/b][/color]")
+	elif s.victory:
+		lines.append("[color=#8fd18f][b]임기 완료 — 승리![/b][/color]")
+	status_label.text = "\n".join(lines)
+
+
+func _job_text(job: Dictionary) -> String:
+	if job.is_empty():
+		return "없음"
+	var names := {"repair": "성벽 보수", "lodge": "정찰 막사", "hire": "고용", "train": "훈련"}
+	return "%s (%d일 남음)" % [names[job.kind], job.days_left]
+
+
+func _refresh_scouts() -> void:
+	var s = state
+	var lines: Array = ["정찰 막사 Lv%d · 레벨 상한 %d" % [s.lodge_level, int(s.lodge_row().level_cap)]]
+	for sc in s.scouts:
+		var where := "대기"
+		for m in s.missions:
+			if sc.id in m.scouts:
+				where = "%s %s (%d일)" % [RunState.DIR_NAMES[m.dir], "탐색 중" if m.phase == "out" else "귀환 중", m.timer]
+		lines.append("· Lv%d 정찰병 (경험 %d) — %s" % [sc.level, sc.xp, where])
+	if s.scouts.is_empty():
+		lines.append("· 정찰병 없음 (다음 계절에 충원)")
+	scouts_label.text = "\n".join(lines)
+
+
+func _refresh_threats() -> void:
+	var s = state
+	var lines: Array = []
+	for inv in s.known_threats():
+		lines.append("· [b]%s[/b]: %s" % [RunState.DIR_NAMES[inv.dir], s.describe_invasion(inv)])
+	if lines.is_empty():
+		lines.append("알려진 위협 없음. 정찰병이 없는 방향은 공격 2일 전에야 소문으로 알 수 있습니다.")
+	threats_label.text = "\n".join(lines)
+
+
+func _refresh_cards() -> void:
+	var s = state
+	for box in [pack_box, hand_box, field_box]:
+		for c in box.get_children():
+			c.queue_free()
+
+	pack_panel.visible = not s.pending_pack.is_empty()
+	for id in s.pending_pack:
+		var b := _card_button(id)
+		b.pressed.connect(func(): _act(func(): s.choose_pack_card(id)))
+		pack_box.add_child(b)
+
+	var must_sell: bool = s.hand.size() > int(s.balance.cards.hand_max)
+	for id in s.hand:
+		var col := VBoxContainer.new()
+		var b := _card_button(id)
+		var why: String = s.can_use(id)
+		if why != "":
+			b.tooltip_text += "\n\n사용 불가: " + why
+			b.modulate = Color(1, 1, 1, 0.55)
+		b.pressed.connect(func(): _act(func(): return s.use_card(id)))
+		col.add_child(b)
+		var sell := Button.new()
+		var price: float = s.tax_days(float(s.balance.cards.sell_tax_days[s.cards_by_id[id].rarity]))
+		sell.text = ("판매해야 함 · " if must_sell else "판매 · ") + "%d골드" % price
+		sell.pressed.connect(func(): _act(func(): s.sell_card(id)))
+		col.add_child(sell)
+		hand_box.add_child(col)
+
+	for i in s.field.size():
+		var f: Dictionary = s.field[i]
+		var c: Dictionary = s.cards_by_id[f.id]
+		var b := Button.new()
+		b.text = "%s%s  ✕" % [c.name, " (강화)" if f.enhanced else ""]
+		b.tooltip_text = c.text + "\n클릭하면 필드에서 제거합니다."
+		var index: int = i
+		b.pressed.connect(func(): _act(func(): s.remove_field(index)))
+		field_box.add_child(b)
+
+
+func _card_button(id: String) -> Button:
+	var c: Dictionary = state.cards_by_id[id]
+	var b := Button.new()
+	b.custom_minimum_size = Vector2(190, 110)
+	b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	var kind := "액티브" if c.kind == "active" else "비액티브"
+	var lock := ""
+	if c.facility != null:
+		lock = "\n[%s 필요]" % FACILITY_NAMES[c.facility]
+	b.text = "%s\n%s · %s\n%s%s" % [c.name, RARITY_NAMES[c.rarity], kind, c.text, lock]
+	b.tooltip_text = "%s (%s %s)\n%s" % [c.name, RARITY_NAMES[c.rarity], kind, c.text]
+	b.add_theme_color_override("font_color", RARITY_COLORS[c.rarity])
+	return b
+
+
+func _refresh_buttons() -> void:
+	var s = state
+	var blocked: bool = s.is_blocked()
+	var battle: bool = not s.pending_battle.is_empty()
+	var ended: bool = s.game_over or s.victory
+	for key in ["day", "event", "season"]:
+		buttons[key].disabled = blocked
+	for key in ["scout1", "scout2", "lodge", "repair", "infantry", "archer", "cavalry", "train"]:
+		buttons[key].disabled = ended or battle
+	buttons.fight.disabled = not battle
+	buttons.fight.text = "전투 시작 (%s)" % RunState.DIR_NAMES[s.pending_battle.dir] if battle else "전투 시작"

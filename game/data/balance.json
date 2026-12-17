@@ -1,0 +1,90 @@
+{
+  "_note": "Prototype balance values from docs/design.md. All numbers are first drafts for play testing.",
+  "days_per_season": 90,
+  "seasons_per_year": 4,
+  "term_years": 30,
+
+  "start": {
+    "gold": 300,
+    "residents": 200,
+    "wall_max_hp": 1000,
+    "troops": { "infantry": 20, "archer": 0, "cavalry": 0 },
+    "scout_lodge_level": 1
+  },
+  "tax_per_resident_per_day": 0.05,
+  "troop_cap": { "base": 30, "per_year": 4 },
+
+  "invasion_periods": [
+    { "from": 1,  "to": 5,  "count": 3, "factions": ["monster"] },
+    { "from": 6,  "to": 10, "count": 3, "factions": ["monster", "invader"] },
+    { "from": 11, "to": 15, "count": 3, "factions": ["monster", "invader"], "boss_year": 15 },
+    { "from": 16, "to": 20, "count": 4, "factions": ["monster", "invader"] },
+    { "from": 21, "to": 25, "count": 3, "factions": ["monster", "invader"] },
+    { "from": 26, "to": 30, "count": 4, "factions": ["monster", "invader"], "boss_year": 30 }
+  ],
+  "first_invasion_min_day": 20,
+  "enemy_size": { "base": 20, "per_year": 4 },
+  "epic_chance": 0.4,
+
+  "scout_levels": {
+    "1": { "out": 5, "back": 5, "range": 10, "death": 0.30 },
+    "2": { "out": 4, "back": 4, "range": 14, "death": 0.15 },
+    "3": { "out": 3, "back": 3, "range": 18, "death": 0.05 }
+  },
+  "scout_xp_for_level": [0, 2, 5],
+  "scout_lodge": {
+    "1": { "scouts": 2, "level_cap": 1 },
+    "2": { "scouts": 3, "level_cap": 2, "cost_tax_days": 45 },
+    "3": { "scouts": 3, "level_cap": 3, "cost_tax_days": 90 }
+  },
+  "rumor_days": 2,
+
+  "prep": {
+    "build_days": 5,
+    "repair_pct_per_day": 20,
+    "repair_max_days": 5,
+    "repair_cost_tax_days_per_10pct": 1,
+    "hire_days": 2,
+    "hire_batch": 5,
+    "hire_cost_per_unit": { "infantry": 8, "archer": 12, "cavalry": 15 },
+    "train_days": 3,
+    "train_cost_tax_days": 10,
+    "train_atk_per_level": 0.05,
+    "train_max_level": 4
+  },
+
+  "battle": {
+    "unit_power": { "infantry": 10, "archer": 10, "cavalry": 12 },
+    "enemy_unit_power": 8,
+    "epic_power": 60,
+    "boss_power": 300,
+    "wall_damage_scale": 0.6,
+    "wall_damage_exponent": 1.5,
+    "siege_wall_mult": 1.5,
+    "siege_wall_mult_with_cavalry": 1.2,
+    "bounty_gold_per_kill": 2
+  },
+
+  "fame": { "kill": 1, "epic": 30, "boss": 100 },
+
+  "cards": {
+    "hand_max": 5,
+    "field_max": 8,
+    "pack_size": 3,
+    "enhance_mult": 1.5,
+    "sell_tax_days": { "common": 3, "rare": 7, "hero": 15, "legend": 30 },
+    "rarity_rates": [
+      { "from": 1,  "to": 10, "common": 70, "rare": 25, "hero": 5,  "legend": 0 },
+      { "from": 11, "to": 20, "common": 55, "rare": 30, "hero": 13, "legend": 2 },
+      { "from": 21, "to": 30, "common": 40, "rare": 35, "hero": 20, "legend": 5 }
+    ],
+    "pool_rules": { "size": 25, "min_active": 10, "min_passive": 10, "max_hero": 5, "max_legend": 2 },
+    "default_pool": [
+      "arrow_rain", "boiling_oil", "emergency_repair", "war_cry", "rapid_levy", "emergency_treasury",
+      "catapult_volley", "shield_wall", "mercenary_band", "emergency_scout", "last_stand", "gunpowder_blast",
+      "blacksmith", "shield_supply", "granary", "bounty_board", "masons_guild", "militia_drill",
+      "carrier_pigeon", "veteran_scouts", "supply_line", "moat",
+      "wall_extension", "war_hero_statue", "repeating_ballista"
+    ]
+  }
+}

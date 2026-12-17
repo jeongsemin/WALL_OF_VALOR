@@ -1,0 +1,5 @@
+# Godot 4 cache and imports
+.godot/
+/android/
+*.translation
+export_presets.cfg
