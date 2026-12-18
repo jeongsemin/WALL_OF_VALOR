@@ -53,6 +53,7 @@ var outer_hold_used := false  # 불굴의 요새 holds the outer wall once a run
 var outer_built_year: int = 0
 var support_trips: Array = []  # {scout, timer, phase}: phase "trip" (to the rear and back) or "injured"
 var support_since_fall: int = 0  # support requests since the outer wall last fell
+var cavalry_away: Dictionary = {}  # cavalry sent to a clash: {count, inv, mode, arrive, back, looted}
 
 var scouts: Array = []  # {id, level, xp, busy}
 var missions: Array = []  # {scouts, dir, eff, phase, timer, found, report, lost}
@@ -172,6 +173,7 @@ func daily_upkeep(extra_unit: String = "", extra_count: int = 0) -> float:
 	var total := 0.0
 	for k in troops:
 		total += troops[k] * float(rates[k])
+	total += int(cavalry_away.get("count", 0)) * float(rates.cavalry)
 	if extra_unit != "":
 		total += extra_count * float(rates[extra_unit])
 	return total
@@ -269,8 +271,9 @@ func troop_cap() -> int:
 	return int(cap.base) + int(cap.per_year) * year() + int(mod("troop_cap")) + from_expansions
 
 
+## Every soldier on the payroll, cavalry away at a clash included.
 func troop_total() -> int:
-	return troops.infantry + troops.archer + troops.cavalry
+	return troops.infantry + troops.archer + troops.cavalry + int(cavalry_away.get("count", 0))
 
 
 # ---------------------------------------------------------------- time
@@ -294,6 +297,7 @@ func advance_day() -> bool:
 	_progress_missions()
 	_progress_support()
 	_check_rumors()
+	_progress_clashes()
 	for inv in invasions:
 		if not inv.fought and inv.day == day:
 			pending_battle = inv
@@ -387,17 +391,25 @@ func _explore(m: Dictionary) -> void:
 	var row: Dictionary = balance.scout_levels[str(m.eff)]
 	var reach := int(row.range) + int(mod("scout_range_plus"))
 	var target := {}
+	var side := "main"
 	for inv in invasions:
-		if inv.fought or inv.dir != m.dir:
+		if inv.fought:
+			continue
+		var here := "main" if inv.dir == m.dir else ""
+		if here == "" and inv.get("event", "") == "pincer" and inv.pincer.dir == m.dir:
+			here = "pincer"
+		if here == "":
 			continue
 		var eta: int = inv.day - day
 		if eta > 0 and eta <= reach and (target.is_empty() or inv.day < target.day):
 			target = inv
+			side = here
 	m.phase = "back"
 	m.timer = int(row.back)
 	if target.is_empty():
 		return
 	m.found = target.id
+	m.side = side
 	m.report_level = m.eff
 	var death: float = float(row.death) * Scouting.death_multiplier(m.levels) * (1.0 - mod("scout_death_reduce"))
 	if rng.randf() < death:
@@ -456,6 +468,10 @@ func _level_up(s: Dictionary) -> void:
 func _deliver_report(m: Dictionary) -> void:
 	var inv: Dictionary = invasions[m.found]
 	var lv: int = m.report_level
+	if m.get("side", "main") == "pincer":
+		inv.pincer.known = max(int(inv.pincer.known), lv)
+		_event("[b]정찰 보고 (%s):[/b] %s" % [DIR_NAMES[inv.pincer.dir], describe_pincer(inv)])
+		return
 	if Scouting.reveals_commander(m.levels):
 		inv["commander_known"] = true
 	inv.known = max(inv.known, lv)
@@ -467,36 +483,75 @@ func _check_rumors() -> void:
 		if not inv.fought and inv.known < 0 and inv.day - day == int(balance.rumor_days):
 			inv.known = 0
 			_event("[color=#e0b36c]피난민 소문: %s에서 적이 온다고 합니다. %d일 뒤입니다.[/color]" % [DIR_NAMES[inv.dir], int(balance.rumor_days)])
+		if not inv.fought and inv.get("event", "") == "pincer" and int(inv.pincer.known) < 0 and inv.day - day == int(balance.rumor_days):
+			inv.pincer.known = 0
+			_event("[color=#e0b36c]피난민 소문: %s에서도 적이 온다고 합니다. %d일 뒤입니다.[/color]" % [DIR_NAMES[inv.pincer.dir], int(balance.rumor_days)])
 
 
 func describe_invasion(inv: Dictionary) -> String:
-	if inv.known < 0:
+	if inv.get("event", "") == "clash" and not inv.get("clash_done", false) and inv.known >= 1:
+		return _describe_clash(inv)
+	var text := _describe(inv, inv.known, inv.day - day, inv.dir, inv.get("commander_known", false))
+	if inv.get("event", "") == "clash" and inv.known >= 1:
+		text = "충돌의 승자 · " + text
+	if inv.get("event", "") == "pincer" and inv.known >= 1 and int(inv.pincer.known) >= 1:
+		text = "협공 (%s에서도 옴) · " % DIR_NAMES[inv.pincer.dir] + text
+	return text
+
+
+## The other half of a pincer, from its own direction.
+func describe_pincer(inv: Dictionary) -> String:
+	var p: Dictionary = inv.pincer
+	var text := _describe(p, int(p.known), inv.day - day, p.dir, false)
+	if inv.known >= 1 and int(p.known) >= 1:
+		text = "협공 (%s에서도 옴) · " % DIR_NAMES[inv.dir] + text
+	return text
+
+
+func _describe(src: Dictionary, known: int, eta: int, dir: String, commander_known: bool) -> String:
+	if known < 0:
 		return "정보 없음"
 	var parts: Array = []
-	var eta: int = inv.day - day
-	if inv.known == 0:
-		return "%s에서 적 접근 중 (%d일 뒤)" % [DIR_NAMES[inv.dir], eta]
-	parts.append(Scouting.size_class(inv.count))
-	if inv.known >= 2:
-		var t: Array = inv.traits.map(func(x): return TRAIT_NAMES.get(x, x))
-		parts.append(FACTION_NAMES[inv.faction])
+	if known == 0:
+		return "%s에서 적 접근 중 (%d일 뒤)" % [DIR_NAMES[dir], eta]
+	parts.append(Scouting.size_class(src.count))
+	if known >= 2:
+		var t: Array = src.traits.map(func(x): return TRAIT_NAMES.get(x, x))
+		parts.append(FACTION_NAMES[src.faction])
 		parts.append("특성: " + ", ".join(t))
-	if inv.known >= 3:
-		parts.append("약 %d명" % inv.count)
+	if known >= 3:
+		parts.append("약 %d명" % src.count)
 		parts.append("%d일 뒤 도착" % eta)
 	else:
 		parts.append("도착 시기 불명확")
-	if inv.get("commander_known", false):
+	if commander_known:
 		var names: Array = []
 		for key in ["epic", "boss"]:
-			if inv[key] != "":
-				names.append(enemies_by_id[inv[key]].name)
+			if src.get(key, "") != "":
+				names.append(enemies_by_id[src[key]].name)
 		parts.append("지휘관: " + (", ".join(names) if not names.is_empty() else "없음"))
 	return " · ".join(parts)
 
 
+## Scout Lv1: there is a fight. Lv2: both sides roughly. Lv3: their strength and the likely winner.
+func _describe_clash(inv: Dictionary) -> String:
+	var a: Dictionary = inv.sides[0]
+	var b: Dictionary = inv.sides[1]
+	if inv.known == 1:
+		return "충돌: 성 밖에서 두 세력이 서로 싸우려 합니다 · 도착 시기 불명확"
+	if inv.known == 2:
+		return "충돌: %s(%s) vs %s(%s) · 도착 시기 불명확" % [FACTION_NAMES[a.faction], Scouting.size_class(a.count),
+			FACTION_NAMES[b.faction], Scouting.size_class(b.count)]
+	var out := clash_outcome(inv, false)
+	var guess := "공멸 예상 (침공 취소)" if out.draw else "예상 승자 %s (약 %d명 남음)" % [FACTION_NAMES[out.winner.faction], out.count]
+	return "충돌: %s 약 %d명 (전력 %d) vs %s 약 %d명 (전력 %d) · %s · 충돌 %d일 뒤, 공격 %d일 뒤" % [
+		FACTION_NAMES[a.faction], a.count, side_power(a), FACTION_NAMES[b.faction], b.count, side_power(b),
+		guess, inv.clash_day - day, inv.day - day]
+
+
 func known_threats() -> Array:
-	return invasions.filter(func(inv): return not inv.fought and inv.known >= 0 and inv.day >= day)
+	return invasions.filter(func(inv): return not inv.fought and inv.day >= day and (inv.known >= 0 \
+		or (inv.get("event", "") == "pincer" and int(inv.pincer.known) >= 0)))
 
 
 # ---------------------------------------------------------------- preparation
@@ -1165,6 +1220,195 @@ func _season_start() -> void:
 			_event("[color=#e0b36c]%s 유지비 %d골드를 내지 못했습니다. 이번 계절에는 %s 카드를 쓸 수 없습니다.[/color]" % [d.name, cost, d.school])
 
 
+# ---------------------------------------------------------------- clash and pincer
+
+func double_rules() -> Dictionary:
+	return balance.double_events
+
+
+func side_power(sd: Dictionary) -> float:
+	var b: Dictionary = balance.battle
+	return float(sd.count) * float(b.enemy_unit_power) + (float(b.epic_power) if sd.get("epic", "") != "" else 0.0)
+
+
+## Who wins the clash and with how many. intervened: our cavalry joined the fight.
+func clash_outcome(inv: Dictionary, intervened: bool) -> Dictionary:
+	var de := double_rules()
+	var a: Dictionary = inv.sides[0]
+	var b: Dictionary = inv.sides[1]
+	var w: Dictionary = a if side_power(a) >= side_power(b) else b
+	var l: Dictionary = b if w == a else a
+	var wp := side_power(w)
+	var lp := side_power(l)
+	var within := float(de.intervene_draw_within) if intervened else float(de.draw_within)
+	var left := wp - lp * float(de.winner_left_mult)
+	if intervened:
+		left *= 1.0 - float(de.intervene.winner_extra_cut)
+	var frac: float = clamp(left / max(wp, 1.0), 0.0, 1.0)
+	return {"winner": w, "loser": l, "draw": (wp - lp) / max(wp, 1.0) <= within,
+		"frac": frac, "count": max(1, int(round(float(w.count) * frac)))}
+
+
+## The scouted clash the cavalry can still ride to.
+func clash_target() -> Dictionary:
+	for inv in invasions:
+		if inv.get("event", "") == "clash" and inv.known >= 1 and inv.day > day and not inv.get("cavalry_sent", false) \
+				and not inv.get("clash_draw", false):
+			return inv
+	return {}
+
+
+## mode: "intervene" (join the fight: heavy losses, double loot, the winner weaker) or "salvage" (after it).
+func cavalry_check(mode: String) -> String:
+	if not pending_battle.is_empty():
+		return "전투 중에는 기병을 보낼 수 없습니다."
+	if not cavalry_away.is_empty():
+		return "기병이 이미 나가 있습니다."
+	var inv := clash_target()
+	if inv.is_empty():
+		return "정찰로 알아낸 충돌이 없습니다."
+	if troops.cavalry <= 0:
+		return "보낼 기병이 없습니다."
+	var arrive := day + int(double_rules().cavalry_out_days)
+	if mode == "intervene" and (inv.get("clash_done", false) or arrive > int(inv.clash_day)):
+		return "혼전에 닿기에는 늦었습니다. 전장 수습은 아직 할 수 있습니다." if arrive <= int(inv.day) else "혼전에 닿기에는 늦었습니다."
+	if mode == "salvage" and arrive > int(inv.day):
+		return "기병이 전장에 닿기 전에 승자가 성에 도착합니다."
+	return ""
+
+
+func send_cavalry(mode: String) -> String:
+	var why := cavalry_check(mode)
+	if why != "":
+		return why
+	var de := double_rules()
+	var inv := clash_target()
+	inv.cavalry_sent = true
+	cavalry_away = {"count": troops.cavalry, "inv": inv.id, "mode": mode, "looted": false,
+		"arrive": day + int(de.cavalry_out_days), "back": day + int(de.cavalry_trip_days)}
+	troops.cavalry = 0
+	_log("기병 %d명을 %s으로 보냈습니다 (%s). 돌아오기까지 %d일 — 그동안 성에는 기병이 없습니다." % [
+		cavalry_away.count, DIR_NAMES[inv.dir], "혼전 개입" if mode == "intervene" else "전장 수습", int(de.cavalry_trip_days)])
+	return ""
+
+
+func _progress_clashes() -> void:
+	for inv in invasions:
+		if inv.get("event", "") == "clash" and not inv.get("clash_done", false) and day >= int(inv.clash_day):
+			_resolve_clash(inv)
+	if cavalry_away.is_empty():
+		return
+	var inv: Dictionary = invasions[int(cavalry_away.inv)]
+	if cavalry_away.mode == "salvage" and not cavalry_away.looted and day >= int(cavalry_away.arrive) and inv.get("clash_done", false):
+		_clash_loot(inv, "salvage")
+	if day >= int(cavalry_away.back):
+		troops.cavalry += int(cavalry_away.count)
+		_event("기병 %d명이 돌아왔습니다." % int(cavalry_away.count))
+		cavalry_away = {}
+
+
+func _resolve_clash(inv: Dictionary) -> void:
+	inv.clash_done = true
+	var intervened: bool = not cavalry_away.is_empty() and int(cavalry_away.inv) == int(inv.id) \
+		and cavalry_away.mode == "intervene" and day >= int(cavalry_away.arrive)
+	var out := clash_outcome(inv, intervened)
+	var w: Dictionary = out.winner
+	var l: Dictionary = out.loser
+	inv.clash_loser = l.faction
+	add_stat("clashes")
+	var where: String = DIR_NAMES[inv.dir]
+	if out.draw:
+		inv.fought = true
+		inv.clash_draw = true
+		add_stat("clash_draws")
+		_event("[color=#e0b36c][b]충돌:[/b][/color] %s에서 %s와 %s가 싸우다 함께 무너져 물러났습니다. 이번 침공은 취소되었습니다." % [
+			where, FACTION_NAMES[w.faction], FACTION_NAMES[l.faction]])
+		if intervened:
+			add_stat("clash_flawless")
+	else:
+		var before: int = w.count
+		inv.faction = w.faction
+		inv.count = out.count
+		inv.units = w.units.duplicate()
+		inv.epic = w.epic
+		inv.traits = w.traits.duplicate()
+		var text := "[color=#e0b36c][b]충돌:[/b][/color] %s에서 %s가 %s를 꺾었지만 병력이 줄었습니다 (약 %d명 → %d명). %d일 뒤 성을 공격합니다." % [
+			where, FACTION_NAMES[w.faction], FACTION_NAMES[l.faction], before, inv.count, inv.day - day]
+		if inv.known >= 1:
+			_event(text)
+		else:
+			_log("성 밖 어딘가에서 큰 싸움이 있었다는 소문이 돕니다.")
+	if intervened:
+		_clash_loot(inv, "intervene")
+
+
+## Loot for the cavalry: gold, a special prize by the losing side, sometimes a card, and fame.
+func _clash_loot(inv: Dictionary, mode: String) -> void:
+	var de := double_rules()
+	var m: Dictionary = de[mode]
+	var mult := float(m.loot_mult)
+	cavalry_away.looted = true
+	var lost := int(round(float(cavalry_away.count) * rng.randf_range(float(m.loss[0]), float(m.loss[1]))))
+	cavalry_away.count = max(0, int(cavalry_away.count) - lost)
+	var loser: String = inv.clash_loser
+	var r: Array = de.loot_tax_days[loser]
+	var g := tax_days(rng.randf_range(float(r[0]), float(r[1]))) * mult
+	gold += g
+	var parts: Array = ["%d골드" % g]
+	if loser == "monster" and facility_level("alchemy") > 0:
+		var potion := "strength_potion" if facility_level("alchemy") >= 2 else "firebomb"
+		hand.append(potion)
+		parts.append("몬스터 소재로 만든 [b]%s[/b] 카드" % cards_by_id[potion].name)
+	elif loser == "invader":
+		battle_mods["enemy_dmg"] = float(battle_mods.get("enemy_dmg", 0.0)) + float(de.catapult_enemy_dmg)
+		parts.append("노획한 투석기 (다음 전투 적 전력 -%d%%)" % int(float(de.catapult_enemy_dmg) * 100))
+	if rng.randf() < float(de.card_chance) * mult:
+		var rare: Array = pool.filter(func(id): return cards_by_id[id].rarity != "common")
+		CardPack._shuffle_ids(rare, rng)
+		if not rare.is_empty():
+			pending_pack = rare.slice(0, min(3, rare.size()))
+			parts.append("희귀 이상 카드 1장 (고르세요)")
+	add_fame("loot", int(de.fame))
+	parts.append("명성 +%d" % int(de.fame))
+	add_stat("clash_loot")
+	_event("[color=#e0b36c][b]전리품 (%s):[/b][/color] %s. 기병 %d명을 잃었습니다." % [
+		"혼전 개입" if mode == "intervene" else "전장 수습", ", ".join(parts), lost])
+
+
+## The scouted pincer 몬스터 미끼 can still turn into a clash.
+func bait_target() -> Dictionary:
+	for inv in invasions:
+		if inv.get("event", "") == "pincer" and not inv.fought and inv.day - day >= 2 \
+				and (inv.known >= 1 or int(inv.pincer.known) >= 1):
+			return inv
+	return {}
+
+
+func _pincer_to_clash(inv: Dictionary) -> void:
+	var p: Dictionary = inv.pincer
+	var other := {"faction": p.faction, "count": p.count, "units": p.units, "epic": p.epic, "traits": p.traits}
+	inv.sides = [Planner.side_of(inv), other]
+	inv.known = max(1, max(inv.known, int(p.known)))
+	inv.erase("pincer")
+	inv.event = "clash"
+	inv.clash_day = max(day + 1, int(inv.day) - int(double_rules().lead_days))
+	_event("몬스터 미끼에 끌려 두 세력이 %s에서 맞붙게 되었습니다. 충돌은 %d일 뒤입니다." % [DIR_NAMES[inv.dir], int(inv.clash_day) - day])
+
+
+## A pincer is fought as one battle with both forces.
+func _battle_view(inv: Dictionary) -> Dictionary:
+	if inv.get("event", "") != "pincer":
+		return inv
+	var p: Dictionary = inv.pincer
+	var v := inv.duplicate(true)
+	v.count = int(inv.count) + int(p.count)
+	for t in p.traits:
+		if not t in v.traits:
+			v.traits.append(t)
+	v.extra_power = float(balance.battle.epic_power) if p.epic != "" else 0.0
+	return v
+
+
 # ---------------------------------------------------------------- cards
 
 func can_use(card_id: String) -> String:
@@ -1184,6 +1428,8 @@ func can_use(card_id: String) -> String:
 		var why := support_check(false)
 		if why != "":
 			return why
+	if c.effect.has("pincer_to_clash") and bait_target().is_empty():
+		return "정찰로 알아낸 협공이 없습니다 (공격 2일 전까지 쓸 수 있습니다)."
 	if c.kind == "passive":
 		if not pending_battle.is_empty():
 			return "비액티브 카드는 준비 단계에서만 쓸 수 있습니다."
@@ -1219,6 +1465,10 @@ func use_card(card_id: String) -> String:
 				_log("카드 사용: [b]%s[/b] — %s" % [c.name, c.text])
 				_begin_request()
 				_apply_support(_support_result(int(e[key])), {})
+				return ""
+			"pincer_to_clash":
+				_log("카드 사용: [b]%s[/b] — %s" % [c.name, c.text])
+				_pincer_to_clash(bait_target())
 				return ""
 			_:
 				battle_mods[key] = float(battle_mods.get(key, 0.0)) + float(e[key])
@@ -1292,7 +1542,8 @@ func fight() -> Dictionary:
 	if pending_battle.is_empty():
 		return {}
 	var inv := pending_battle
-	var r := Battle.resolve(self, inv, battle_mods)
+	var view := _battle_view(inv)
+	var r := Battle.resolve(self, view, battle_mods)
 	inv.fought = true
 	pending_battle = {}
 	battle_mods = {}
@@ -1313,11 +1564,20 @@ func fight() -> Dictionary:
 		add_fame("epic", int(f.epic))
 	if inv.boss != "":
 		add_fame("boss", int(f.boss))
+	var pincer: Dictionary = inv.get("pincer", {})
+	if pincer.get("epic", "") != "":
+		add_fame("epic", int(f.epic))
 
 	var names: Array = inv.units.map(func(id): return enemies_by_id[id].name)
 	for key in ["epic", "boss"]:
 		if inv[key] != "":
 			names.append(enemies_by_id[inv[key]].name)
+	if not pincer.is_empty():
+		names.append("협공: " + FACTION_NAMES[pincer.faction])
+		for id in pincer.units:
+			names.append(enemies_by_id[id].name)
+		if pincer.epic != "":
+			names.append(enemies_by_id[pincer.epic].name)
 	var lost: int = r.losses.infantry + r.losses.archer + r.losses.cavalry
 	_log("[b]전투 결과[/b] (%s, %s): 아군 전력 %d vs 적 %d · 성벽 피해 %d · 병력 손실 %d · 현상금 +%d" % [
 		FACTION_NAMES[inv.faction], ", ".join(names), r.my_power, r.enemy_power, r.wall_damage, lost, bounty])
@@ -1341,6 +1601,10 @@ func fight() -> Dictionary:
 	add_stat("kills", int(r.kills))
 	if inv.epic != "":
 		add_stat("epic_kills")
+	if pincer.get("epic", "") != "":
+		add_stat("epic_kills")
+	if inv.get("event", "") != "":
+		add_stat(inv.event + "_wins")
 	if inv.faction == "invader":
 		add_stat("invader_wins")
 	if "flying" in inv.traits:

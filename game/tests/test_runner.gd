@@ -37,6 +37,7 @@ func _init() -> void:
 	test_festival()
 	test_outer_wall()
 	test_support()
+	test_clash()
 	test_upkeep()
 	test_difficulty_presets()
 	test_full_run_simulation()
@@ -522,14 +523,14 @@ func test_festival() -> void:
 
 func _monster(s) -> Dictionary:
 	for inv in s.invasions:
-		if inv.faction == "monster" and not inv.fought and not "flying" in inv.traits and not "siege" in inv.traits:
+		if inv.faction == "monster" and not inv.fought and inv.event == "" and not "flying" in inv.traits and not "siege" in inv.traits:
 			return inv
 	return {}
 
 
 func _invader(s) -> Dictionary:
 	for inv in s.invasions:
-		if inv.faction == "invader" and not inv.fought and not "flying" in inv.traits and not "siege" in inv.traits:
+		if inv.faction == "invader" and not inv.fought and inv.event == "" and not "flying" in inv.traits and not "siege" in inv.traits:
 			return inv
 	return {}
 
@@ -806,6 +807,179 @@ func test_support() -> void:
 	check(not "hard_clear_no_support" in Unlocks.met(u), "asking for support breaks 자급자족's condition")
 	u.stats.support_requests = 0
 	check("hard_clear_no_support" in Unlocks.met(u), "a hard clear after a fall, never asking, meets it")
+
+
+## A plain invasion from year 16 or later turned into a clash with sides of the given sizes.
+func _make_clash(s, monsters: int, invaders: int) -> Dictionary:
+	var inv := {}
+	for i in s.invasions:
+		if i.event == "" and i.boss == "" and int(i.year) >= 16 and i.faction == "monster":
+			inv = i
+			break
+	inv.event = "clash"
+	inv.clash_day = int(inv.day) - int(s.double_rules().lead_days)
+	inv.sides = [
+		{"faction": "monster", "count": monsters, "units": inv.units.duplicate(), "epic": "", "traits": inv.traits.duplicate()},
+		{"faction": "invader", "count": invaders, "units": ["conscript"], "epic": "", "traits": []},
+	]
+	return inv
+
+
+func _clash_run(seed_value: int, monsters: int, invaders: int) -> Array:
+	var s := RunState.new()
+	s.setup(data.balance, data.cards, data.enemies, seed_value)
+	var inv := _make_clash(s, monsters, invaders)
+	# Skip the battles before it.
+	for i in s.invasions:
+		if int(i.day) < int(inv.day):
+			i.fought = true
+	s.gold = 1000000.0
+	return [s, inv]
+
+
+func _advance_to(s, d: int) -> void:
+	while s.day < d:
+		if not s.pending_pack.is_empty():
+			s.choose_pack_card(s.pending_pack[0])
+		while s.hand.size() > int(s.balance.cards.hand_max):
+			s.sell_card(s.hand[0])
+		if not s.pending_battle.is_empty():
+			return
+		s.advance_day()
+
+
+func test_clash() -> void:
+	print("clash and pincer")
+	var de: Dictionary = data.balance.double_events
+	# The schedule: from year 16, never a boss, two factions; a clash fights lead_days before the attack.
+	var clashes := 0
+	var pincers := 0
+	var runs := 40
+	for seed_value in runs:
+		var s := RunState.new()
+		s.setup(data.balance, data.cards, data.enemies, 900 + seed_value)
+		for inv in s.invasions:
+			if inv.event == "":
+				continue
+			check(int(inv.year) >= int(de.from_year) and inv.boss == "", "double events from year 16, never with a boss")
+			if inv.event == "clash":
+				clashes += 1
+				check(inv.sides[0].faction != inv.sides[1].faction, "a clash is monsters against invaders")
+				check(int(inv.clash_day) == int(inv.day) - int(de.lead_days), "the clash is %d days before the attack" % int(de.lead_days))
+			else:
+				pincers += 1
+				check(inv.pincer.faction != inv.faction and inv.pincer.dir != inv.dir, "a pincer comes from another direction")
+	var per_run := float(clashes + pincers) / runs
+	print("  double events per run %.2f (clash %d, pincer %d)" % [per_run, clashes, pincers])
+	check(per_run > 0.8 and per_run < 3.5, "double events are rare: about 2 a run")
+	check(clashes > pincers, "clashes are more common than pincers")
+
+	# The stronger side wins and attacks with what is left: 100 vs 50 monsters win with 70.
+	var r := _clash_run(31, 100, 50)
+	var s: RunState = r[0]
+	var inv: Dictionary = r[1]
+	inv.known = 3
+	check(s.describe_invasion(inv).contains("예상 승자 몬스터"), "scout Lv3 shows the likely winner")
+	inv.known = 1
+	check(s.describe_invasion(inv).begins_with("충돌"), "scout Lv1 shows a clash")
+	_advance_to(s, int(inv.clash_day))
+	check(inv.clash_done and inv.faction == "monster" and int(inv.count) == 70 and not inv.fought, "monsters win the clash and come with 70")
+	_advance_to(s, int(inv.day))
+	check(s.pending_battle == inv, "the winner attacks on the day")
+
+	# Within 10%, both sides fall back and the attack is off.
+	r = _clash_run(32, 100, 95)
+	s = r[0]
+	inv = r[1]
+	_advance_to(s, int(inv.day))
+	check(inv.fought and inv.get("clash_draw", false) and s.pending_battle.is_empty(), "a close clash ends in a draw: no attack")
+	check(int(s.stats.get("clash_flawless", 0)) == 0, "a draw without our cavalry is not flawless")
+
+	# Cavalry: none to send, not scouted, then intervene widens the draw to 20% and doubles the loot.
+	r = _clash_run(33, 100, 85)
+	s = r[0]
+	inv = r[1]
+	s.troops.cavalry = 0
+	_advance_to(s, int(inv.clash_day) - 4)
+	check(s.cavalry_check("intervene") != "", "an unscouted clash: no cavalry")
+	inv.known = 1
+	check(s.cavalry_check("intervene") == "보낼 기병이 없습니다.", "no cavalry to send")
+	s.troops.cavalry = 20
+	var gold0 := s.gold
+	var fame0 := s.fame
+	check(s.send_cavalry("intervene") == "", "cavalry sent to the fight")
+	check(s.troops.cavalry == 0 and s.troop_total() >= 20 and s.cavalry_check("salvage") != "", "the cavalry leave the castle (still paid)")
+	_advance_to(s, int(inv.clash_day))
+	check(inv.get("clash_draw", false) and inv.fought, "our cavalry turns 100 vs 85 into a draw")
+	check(int(s.unlock_stats().get("clash_flawless", 0)) == 1, "a draw with our cavalry in it counts as flawless")
+	check(s.gold > gold0 and s.fame - fame0 == int(de.fame), "loot: gold and fame +%d" % int(de.fame))
+	check(int(s.cavalry_away.count) >= 12 and int(s.cavalry_away.count) <= 16, "intervening loses 20-40%% of the cavalry (%d left)" % int(s.cavalry_away.count))
+	check(float(s.battle_mods.get("enemy_dmg", 0.0)) == float(de.catapult_enemy_dmg), "invaders lost: a captured catapult for the next battle")
+	var back := int(s.cavalry_away.back)
+	_advance_to(s, back)
+	check(s.cavalry_away.is_empty() and s.troops.cavalry >= 12, "the cavalry come home")
+
+	# Too late to join the fight, but in time to salvage; the winner then attacks while they are away.
+	r = _clash_run(34, 50, 100)
+	s = r[0]
+	inv = r[1]
+	inv.known = 2
+	s.troops.cavalry = 10
+	s.facilities.append({"id": "alchemy", "level": 1})
+	_advance_to(s, int(inv.clash_day) - 1)
+	check(s.cavalry_check("intervene") != "" and s.cavalry_check("salvage") == "", "too late to intervene, salvage is fine")
+	s.send_cavalry("salvage")
+	_advance_to(s, int(inv.clash_day) + int(de.cavalry_out_days) - 1)
+	check(s.cavalry_away.looted and "firebomb" in s.hand, "salvage loot after the fight: monster parts make a potion card with an alchemy workshop")
+	check(int(s.cavalry_away.count) >= 9, "salvage loses 5-10%% of the cavalry")
+	_advance_to(s, int(inv.day))
+	check(s.pending_battle == inv and s.troops.cavalry == 0, "the winner arrives before the cavalry are back")
+
+	# Pincer: scouted side by side, fought as one battle with both forces; 몬스터 미끼 turns it into a clash.
+	var p := RunState.new()
+	p.setup(data.balance, data.cards, data.enemies, 35)
+	var pin := _make_clash(p, 40, 30)
+	pin.erase("sides")
+	pin.erase("clash_day")
+	pin.event = "pincer"
+	pin.count = 40
+	var other_dir: String = ["N", "E", "S", "W"].filter(func(d): return d != pin.dir)[0]
+	pin.pincer = {"faction": "invader", "count": 30, "units": ["conscript"], "epic": "", "traits": [], "dir": other_dir, "known": -1}
+	for i in p.invasions:
+		if int(i.day) < int(pin.day):
+			i.fought = true
+	_give_lodge(p)
+	p.gold = 1000000.0
+	_advance_to(p, int(pin.day) - 13)
+	p.send_scouts(other_dir, [p.scouts[0].id])
+	_advance_to(p, int(pin.day) - 3)
+	check(p.scouts.size() < 2 or int(pin.pincer.known) == 1, "a scout in the other direction finds the second force")
+	check(p.known_threats().has(pin), "the second force shows as a threat")
+	var view: Dictionary = p._battle_view(pin)
+	check(int(view.count) == 70, "the pincer battle has both forces (70)")
+	p.hand.append("monster_bait")
+	if int(pin.pincer.known) >= 1:
+		check(p.can_use("monster_bait") == "", "몬스터 미끼 works on a scouted pincer")
+		p.use_card("monster_bait")
+		check(pin.event == "clash" and int(pin.clash_day) == p.day + 1 and pin.sides.size() == 2, "몬스터 미끼 turns the pincer into a clash")
+	var q := RunState.new()
+	q.setup(data.balance, data.cards, data.enemies, 36)
+	q.hand.append("monster_bait")
+	check(q.can_use("monster_bait") != "", "몬스터 미끼 needs a scouted pincer")
+	var q_inv := _make_clash(q, 40, 30)
+	q_inv.erase("sides")
+	q_inv.event = "pincer"
+	q_inv.pincer = {"faction": "invader", "count": 30, "units": ["conscript"], "epic": "", "traits": [], "dir": other_dir if other_dir != q_inv.dir else "N", "known": -1}
+	for i in q.invasions:
+		if int(i.day) < int(q_inv.day):
+			i.fought = true
+	_advance_to(q, int(q_inv.day) - 1)
+	q.gold = 1000000.0
+	q.troops.infantry = _infantry_for(q, q._battle_view(q_inv), 3.0)
+	_advance_to(q, int(q_inv.day))
+	check(q.pending_battle == q_inv, "the pincer attacks")
+	q.fight()
+	check(int(q.stats.get("pincer_wins", 0)) == 1, "a pincer win is counted")
 
 
 func test_upkeep() -> void:

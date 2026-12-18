@@ -156,6 +156,12 @@ func _build_ui() -> void:
 	_button(right, "scout1", "정찰병 1명 보내기", func(): _send_scouts(1))
 	_button(right, "scout2", "정찰병 2명 합동 정찰", func(): _send_scouts(2))
 	_button(right, "support", "후방 지원 요청", func(): _act(func(): return state.request_support()))
+	var clash_row := HBoxContainer.new()
+	right.add_child(clash_row)
+	for mode in ["intervene", "salvage"]:
+		var cb := _button(clash_row, "cav_" + mode, "기병 혼전 개입" if mode == "intervene" else "기병 전장 수습",
+			func(): _act(func(): return state.send_cavalry(mode)))
+		cb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 
 	_heading(right, "준비 (건설 / 병력 동시 진행)")
 	_button(right, "repair", "성벽 보수", func(): _act(func(): return state.start_repair()))
@@ -312,7 +318,9 @@ func _refresh_status() -> void:
 		("성벽 %d / %d  (%d%%)" % [s.wall_hp, s.wall_max(), wall_pct]) + (
 			"  [color=#e0b36c]손상 -%d%%[/color]" % int(round(s.wall_scar_pct() * 100)) if s.wall_scar > 0 else ""),
 		_outer_text(),
-		"병력 %d / %d — 보병 %d · 궁수 %d · 기병 %d" % [s.troop_total(), s.troop_cap(), s.troops.infantry, s.troops.archer, s.troops.cavalry],
+		"병력 %d / %d — 보병 %d · 궁수 %d · 기병 %d" % [s.troop_total(), s.troop_cap(), s.troops.infantry, s.troops.archer, s.troops.cavalry] + (
+			"  [color=#e0b36c](충돌에 나간 기병 %d명, %d일 뒤 귀환)[/color]" % [int(s.cavalry_away.count), int(s.cavalry_away.back) - s.day]
+			if not s.cavalry_away.is_empty() else ""),
 		"훈련 단계 %d (공격력 +%d%%)" % [s.train_level, int(s.train_level * float(s.balance.prep.train_atk_per_level) * 100)],
 		"건설: %s" % _job_text(s.jobs.build),
 		"병력 준비: %s" % _job_text(s.jobs.troop),
@@ -450,6 +458,18 @@ func _refresh_facilities() -> void:
 	buttons.support.tooltip_text = why_support if why_support != "" else \
 		"정찰병 1명이 %d일 동안 후방에 다녀옵니다. 난수 %d~%d에 보정을 더해 지원금이 정해지며, 낮으면 정찰병이 다치거나 돌아오지 않습니다." % [
 			int(s.support_rules().trip_days), int(s.support_rules().roll_min), int(s.support_rules().roll_max)]
+	var de: Dictionary = s.double_rules()
+	for mode in ["intervene", "salvage"]:
+		var why_cav: String = s.cavalry_check(mode)
+		var b: Button = buttons["cav_" + mode]
+		b.disabled = why_cav != ""
+		var m: Dictionary = de[mode]
+		b.tooltip_text = (why_cav + "\n\n" if why_cav != "" else "") + (
+			"두 세력이 싸우는 도중에 기병을 모두 보냅니다. 기병 손실 %d~%d%%, 전리품 %d배, 승자 병력 추가 -%d%%, 공멸 범위가 넓어집니다." % [
+				int(float(m.loss[0]) * 100), int(float(m.loss[1]) * 100), int(m.loot_mult), int(float(m.winner_extra_cut) * 100)]
+			if mode == "intervene" else
+			"싸움이 끝난 뒤 기병을 모두 보내 전리품을 챙깁니다. 기병 손실 %d~%d%%." % [int(float(m.loss[0]) * 100), int(float(m.loss[1]) * 100)]) + \
+			" 기병은 %d일 동안 성을 비웁니다." % int(de.cavalry_trip_days)
 	buttons.outer.tooltip_text = "외성이 서 있는 동안 전투 피해를 먼저 받습니다. 함락되면 외성 시설이 파손되고, 몬스터면 주민이 피난하고 침략군이면 국고를 약탈당합니다. 계절마다 유지비 세금 %d일치." % int(s.outer_rules().upkeep_tax_days_per_season)
 	if s.facility_mod("festival") <= 0:
 		buttons.festival.text = "축제 열기 (광장 필요)"
@@ -497,7 +517,10 @@ func _refresh_threats() -> void:
 	var s = state
 	var lines: Array = []
 	for inv in s.known_threats():
-		lines.append("· [b]%s[/b]: %s" % [RunState.DIR_NAMES[inv.dir], s.describe_invasion(inv)])
+		if inv.known >= 0:
+			lines.append("· [b]%s[/b]: %s" % [RunState.DIR_NAMES[inv.dir], s.describe_invasion(inv)])
+		if inv.get("event", "") == "pincer" and int(inv.pincer.known) >= 0:
+			lines.append("· [b]%s[/b]: %s" % [RunState.DIR_NAMES[inv.pincer.dir], s.describe_pincer(inv)])
 	if lines.is_empty():
 		lines.append("알려진 위협 없음. 정찰병이 없는 방향은 공격 %d일 전에야 소문으로 알 수 있습니다." % int(s.balance.rumor_days))
 	threats_label.text = "\n".join(lines)

@@ -207,8 +207,13 @@
   },
   {
    "id": "clash_flawless",
-   "text": "충돌 이벤트를 무피해로 승리",
-   "waiting": "충돌 이벤트가 생기면 달성할 수 있습니다"
+   "text": "충돌 이벤트를 무피해로 승리 (기병이 혼전에 개입해 두 세력이 공멸)",
+   "requires": [
+    {
+     "stat": "clash_flawless",
+     "min": 1
+    }
+   ]
   },
   {
    "id": "cathedral_master",

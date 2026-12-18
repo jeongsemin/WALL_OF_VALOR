@@ -33,6 +33,8 @@ func _init() -> void:
 			Difficulty.label(data.balance, key), key, r.wins, runs, 100.0 * r.wins / runs, r.avg_year, r.earliest])
 		print("  fame of a clear: average %d, %d-%d · clears with 2,500+: %d · festivals per run %.1f" % [
 			r.win_fame_avg, r.win_fame_min, r.win_fame_max, r.fame_2500, r.festivals])
+		print("  clash and pincer: clashes %.2f a run (draws %d, winner beaten %d, defeats %d) · pincers %.2f a run (won %d, defeats %d)" % [
+			float(r.clashes) / runs, r.clash_draws, r.clash_wins, r.clash_defeats, float(r.pincers) / runs, r.pincer_wins, r.pincer_defeats])
 		if Bot.build_outer:
 			print("  outer wall built in %d runs (average year %.1f) · falls per run %.2f · runs with no fall after building %d" % [
 				r.outer_built, r.outer_year, r.outer_falls, r.outer_safe])
@@ -55,6 +57,7 @@ static func simulate(data: Dictionary, key: String, runs: int) -> Dictionary:
 	var outer_battles := 0
 	var outer_fall_total := 0
 	var support_received := 0
+	var ev := {"clashes": 0, "clash_draws": 0, "clash_wins": 0, "clash_defeats": 0, "pincers": 0, "pincer_wins": 0, "pincer_defeats": 0}
 	for seed_value in range(1, runs + 1):
 		var s := RunState.new()
 		s.setup(data.balance, data.cards, data.enemies, seed_value, [], key)
@@ -71,6 +74,15 @@ static func simulate(data: Dictionary, key: String, runs: int) -> Dictionary:
 		outer_battles += int(s.stats.get("outer_battles", 0))
 		outer_fall_total += int(s.stats.get("outer_falls", 0))
 		support_received += int(s.stats.get("support_received", 0))
+		for inv in s.invasions:
+			if inv.event == "pincer" and int(inv.day) <= s.day:
+				ev.pincers += 1
+			elif inv.event == "clash" and int(inv.clash_day) <= s.day:
+				ev.clashes += 1
+			if s.game_over and inv.fought and int(inv.day) == s.day and inv.event != "":
+				ev[inv.event + "_defeats"] += 1
+		for k in ["clash_draws", "clash_wins", "pincer_wins"]:
+			ev[k] += int(s.stats.get(k, 0))
 		if int(s.stats.get("outer_built", 0)) > 0:
 			outer_built += 1
 			outer_year += s.outer_built_year
@@ -91,4 +103,4 @@ static func simulate(data: Dictionary, key: String, runs: int) -> Dictionary:
 		"outer_falls": float(outer_falls) / max(1, outer_built), "outer_safe": outer_safe,
 		"support_requests": support_requests, "support_received": support_received,
 		"outer_battles": outer_battles, "outer_fall_total": outer_fall_total,
-	}
+	}.merged(ev)

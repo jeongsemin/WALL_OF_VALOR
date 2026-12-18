@@ -67,7 +67,7 @@
     {"id": "impregnable", "name": "난공불락", "rarity": "legend", "kind": "passive", "facility": null, "unlock": "hard_clear_outer_safe", "text": "성벽이 받는 피해 -25%", "effect": {"wall_reduce": 0.25}},
     {"id": "legendary_bard", "name": "전설의 음유시인", "rarity": "hero", "kind": "passive", "facility": null, "unlock": "fame_2500", "text": "음유시인의 추가 곡 모두 무료", "effect": null},
     {"id": "peoples_hero", "name": "백성의 영웅", "rarity": "legend", "kind": "passive", "facility": null, "unlock": "hard_clear_fame3000", "text": "적 처치 명성 2배, 세금 +20%", "effect": {"tax_pct": 0.2}},
-    {"id": "monster_bait", "name": "몬스터 미끼", "rarity": "hero", "kind": "active", "facility": null, "unlock": "clash_flawless", "text": "몬스터가 침략군을 공격 (협공을 충돌로 바꿈)", "effect": null},
+    {"id": "monster_bait", "name": "몬스터 미끼", "rarity": "hero", "kind": "active", "facility": null, "unlock": "clash_flawless", "text": "몬스터가 침략군을 공격 (협공을 충돌로 바꿈)", "effect": {"pincer_to_clash": 1}},
     {"id": "self_reliance", "name": "자급자족", "rarity": "legend", "kind": "passive", "facility": null, "unlock": "hard_clear_no_support", "text": "세금 +30%, 대신 지원 요청 불가", "effect": {"tax_pct": 0.3, "no_support": 1}}
   ]
 }

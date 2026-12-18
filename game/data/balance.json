@@ -49,6 +49,17 @@
     { "from": 21, "to": 25, "count": 3, "factions": ["monster", "invader"] },
     { "from": 26, "to": 30, "count": 4, "factions": ["monster", "invader"], "boss_year": 30 }
   ],
+  "_double_events": "충돌·협공: 16년 차부터 보스가 아닌 침공마다 chance 확률로 다른 세력이 함께 온다. clash_share는 충돌, 나머지는 협공. 충돌은 침공 lead_days일 전에 성 밖에서 두 세력이 싸우고 (전력 = 수 x 적 병사 힘 + 에픽), 승자는 패자 전력 x winner_left_mult만큼 잃은 채 성을 공격한다. 차이가 draw_within 이내면 공멸 (기병이 혼전에 끼어들면 intervene_draw_within). 기병은 편도 cavalry_out_days, 왕복 cavalry_trip_days. 협공은 두 방향에서 동시에 공격한다 (각 세력 수 x pincer_side_scale).",
+  "double_events": {
+    "from_year": 16, "chance": 0.2, "clash_share": 0.7, "lead_days": 4,
+    "clash_side_scale": [0.6, 1.4], "pincer_side_scale": [0.5, 0.7],
+    "winner_left_mult": 0.6, "draw_within": 0.1, "intervene_draw_within": 0.2,
+    "cavalry_out_days": 3, "cavalry_trip_days": 6,
+    "intervene": {"loss": [0.2, 0.4], "loot_mult": 2, "winner_extra_cut": 0.15},
+    "salvage": {"loss": [0.05, 0.1], "loot_mult": 1},
+    "loot_tax_days": {"monster": [10, 30], "invader": [20, 45]},
+    "card_chance": 0.15, "catapult_enemy_dmg": 0.1, "fame": 20
+  },
   "first_invasion_min_day": 20,
   "enemy_size": { "base": 12, "per_year": 4.3 },
   "epic_chance": 0.4,

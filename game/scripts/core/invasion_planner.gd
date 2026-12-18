@@ -40,7 +40,46 @@ static func plan(balance: Dictionary, enemies: Array, rng: RandomNumberGenerator
 	invasions.sort_custom(func(a, b): return a.day < b.day)
 	for i in invasions.size():
 		invasions[i].id = i
+	_add_double_events(balance, enemies, rng, invasions)
 	return invasions
+
+
+## From year 16, some invasions bring the other faction along: a clash (the two fight outside
+## the walls first) or a pincer (both attack at once from two directions).
+static func _add_double_events(balance: Dictionary, enemies: Array, rng: RandomNumberGenerator, invasions: Array) -> void:
+	var de: Dictionary = balance.get("double_events", {})
+	if de.is_empty():
+		return
+	for inv in invasions:
+		if int(inv.year) < int(de.from_year) or inv.boss != "" or rng.randf() >= float(de.chance):
+			continue
+		var other_faction := "invader" if inv.faction == "monster" else "monster"
+		var other := _make_invasion(balance, enemies, rng, inv.day, inv.year, [other_faction], false)
+		if other.units.is_empty():
+			continue
+		var base: int = inv.count
+		if rng.randf() < float(de.clash_share):
+			var sc: Array = de.clash_side_scale
+			inv.count = max(1, int(round(base * rng.randf_range(float(sc[0]), float(sc[1])))))
+			other.count = max(1, int(round(base * rng.randf_range(float(sc[0]), float(sc[1])))))
+			inv.event = "clash"
+			inv.clash_day = int(inv.day) - int(de.lead_days)
+			inv.sides = [side_of(inv), side_of(other)]
+		else:
+			var ps: Array = de.pincer_side_scale
+			inv.count = max(1, int(round(base * rng.randf_range(float(ps[0]), float(ps[1])))))
+			other.count = max(1, int(round(base * rng.randf_range(float(ps[0]), float(ps[1])))))
+			var dirs: Array = DIRS.filter(func(d): return d != inv.dir)
+			inv.event = "pincer"
+			inv.pincer = side_of(other)
+			inv.pincer.dir = dirs[rng.randi_range(0, dirs.size() - 1)]
+			inv.pincer.known = -1
+
+
+## The fighting force of an invasion, without its schedule.
+static func side_of(inv: Dictionary) -> Dictionary:
+	return {"faction": inv.faction, "count": inv.count, "units": inv.units.duplicate(),
+		"epic": inv.epic, "traits": inv.traits.duplicate()}
 
 
 static func _make_invasion(balance: Dictionary, enemies: Array, rng: RandomNumberGenerator,
@@ -83,6 +122,7 @@ static func _make_invasion(balance: Dictionary, enemies: Array, rng: RandomNumbe
 		"traits": traits,
 		"known": -1,  # -1 unknown, 0 rumor, 1-3 scout report level
 		"fought": false,
+		"event": "",  # "", "clash" or "pincer" (see _add_double_events)
 	}
 
 

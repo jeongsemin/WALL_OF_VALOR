@@ -82,3 +82,11 @@ static func validate_pool(pool: Array, balance: Dictionary) -> Array:
 	if legends > int(rules.max_legend):
 		problems.append("전설 카드는 %d장까지입니다" % int(rules.max_legend))
 	return problems
+
+
+static func _shuffle_ids(arr: Array, rng: RandomNumberGenerator) -> void:
+	for i in range(arr.size() - 1, 0, -1):
+		var j := rng.randi_range(0, i)
+		var tmp = arr[i]
+		arr[i] = arr[j]
+		arr[j] = tmp
