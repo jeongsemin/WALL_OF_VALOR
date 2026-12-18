@@ -80,7 +80,7 @@
     { "id": "infirmary", "name": "의무소", "category": "지원", "levels": [
       { "text": "전투 후 전사자 10% 회복", "effect": { "heal_losses_pct": 0.10 } },
       { "text": "전투 후 전사자 20% 회복", "effect": { "heal_losses_pct": 0.20 } },
-      { "text": "전투 후 전사자 30% 회복, 참모 중상 회복 5일", "effect": { "heal_losses_pct": 0.30 }, "note": "참모" } ] }
+      { "text": "전투 후 전사자 30% 회복, 참모 중상 회복 5일", "effect": { "heal_losses_pct": 0.30, "staff_injury_days_minus": 5 } } ] }
   ],
 
   "special": [

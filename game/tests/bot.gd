@@ -1,7 +1,7 @@
 extends RefCounted
 ## A simple rule-based player used by the headless tests and the balance simulation.
 ## It is not clever: it keeps scouts moving, repairs, builds down a fixed list, hires,
-## trains, uses every card and holds a festival each year once the town is settled.
+## trains, uses every card, holds a festival each year once the town is settled and replaces fallen advisors.
 
 ## Build order: [facility id, level] or "expand". Skipped when it cannot be done.
 const BUILD_ORDER := [
@@ -65,7 +65,15 @@ static func turn(s) -> void:
 	else:
 		_build_next(s)
 	_hold_festival(s)
+	_appoint(s)
 	_hire_or_train(s)
+
+
+## Replaces a fallen advisor once a month's upkeep is still left afterwards.
+static func _appoint(s) -> void:
+	var dead: String = s.dead_staff()
+	if dead != "" and s.gold >= s.successor_cost() + s.daily_upkeep() * 30:
+		s.appoint_successor(dead)
 
 
 static func _hold_festival(s) -> void:

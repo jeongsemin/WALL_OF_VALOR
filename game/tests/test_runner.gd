@@ -38,6 +38,7 @@ func _init() -> void:
 	test_outer_wall()
 	test_support()
 	test_clash()
+	test_staff()
 	test_upkeep()
 	test_difficulty_presets()
 	test_full_run_simulation()
@@ -379,7 +380,7 @@ func test_facilities() -> void:
 
 	var tax: float = s.daily_tax()
 	check(_build(s, "market") == "", "build a market")
-	check(is_equal_approx(s.daily_tax(), tax * 1.1), "market Lv1 adds 10% tax")
+	check(is_equal_approx(s.daily_tax(), tax * (1.15 / 1.05)), "market Lv1 adds 10% tax (on top of the treasurer's 5%)")
 	check(_build(s, "market") != "", "a second market is refused")
 	var market := s.facilities.find(s.facilities.filter(func(f): return f.id == "market")[0])
 	check(_build(s, "market", market) == "" and s.facility_level("market") == 2, "upgrade the market to Lv2")
@@ -980,6 +981,107 @@ func test_clash() -> void:
 	check(q.pending_battle == q_inv, "the pincer attacks")
 	q.fight()
 	check(int(q.stats.get("pincer_wins", 0)) == 1, "a pincer win is counted")
+
+
+func test_staff() -> void:
+	print("staff")
+	var r: Dictionary = data.balance.staff
+	var s := RunState.new()
+	s.setup(data.balance, data.cards, data.enemies, 61)
+	check(s.staff.size() == 4 and s.staff.all(func(m): return m.state == "ok" and int(m.level) == 1), "the four basic advisors start at level 1")
+	check(is_equal_approx(s.staff_mod("tax_pct"), 0.05) and is_equal_approx(s.staff_mod("atk_pct"), 0.05), "treasurer +5% tax, knight +5% attack")
+	var tax_with := s.daily_tax()
+	var treasurer := s.staff_member("treasurer")
+	treasurer.state = "dead"
+	check(s.daily_tax() < tax_with, "without the treasurer the tax drops")
+	check(s.dead_staff() == "treasurer" and s.appoint_check("treasurer") != "" or s.gold >= s.successor_cost(), "appointing costs gold")
+	s.gold = 100000.0
+	var gold0 := s.gold
+	check(s.appoint_successor("treasurer") == "" and s.gold < gold0 and treasurer.state == "appointing", "a successor is on the way")
+	for i in int(r.successor_days):
+		s.advance_day()
+	check(treasurer.state == "ok" and treasurer.rookie and is_equal_approx(s.staff_mod("tax_pct"), 0.025), "the successor works at half strength")
+
+	# Experience: every 5 battles survived, up to level 3 (x1.5, x2); a rookie is full strength from level 2.
+	for i in int(r.battles_per_level):
+		s._staff_after_battle(0.0, false)
+	check(int(treasurer.level) == 2 and not treasurer.rookie and is_equal_approx(s.staff_mod("tax_pct"), 0.075), "level 2: x1.5, no longer a rookie")
+	for i in int(r.battles_per_level) * 3:
+		s._staff_after_battle(0.0, false)
+	check(int(s.staff_member("knight").level) == 3 and is_equal_approx(s.staff_mod("atk_pct"), 0.10), "level 3 at most: x2")
+
+	# Deaths: none under 30% wall damage, 5% and 15% above; 40% when the outer wall falls; engineer twice as likely then.
+	var t := RunState.new()
+	t.setup(data.balance, data.cards, data.enemies, 62)
+	var deaths := 0
+	for i in 400:
+		t._staff_after_battle(0.2, false)
+	check(int(t.stats.get("staff_deaths", 0)) == 0, "no deaths under 30% wall damage")
+	var counts := {"mid": 0, "high": 0, "outer": 0}
+	var engineer := 0
+	var others := 0
+	for i in 2000:
+		for key in counts:
+			var u := RunState.new()
+			u.setup(data.balance, data.cards, data.enemies, 5000 + i)
+			u._staff_after_battle({"mid": 0.45, "high": 0.8, "outer": 0.2}[key], key == "outer")
+			if int(u.stats.get("staff_deaths", 0)) > 0:
+				counts[key] += 1
+				if key == "outer":
+					if u.staff_member("engineer").state == "dead":
+						engineer += 1
+					elif u.staff_member("knight").state == "dead":
+						others += 1
+	print("  death rolls in 2000 battles: 30-60%% %d, 60%%+ %d, outer fall %d (engineer %d, knight %d)" % [counts.mid, counts.high, counts.outer, engineer, others])
+	check(counts.mid > 60 and counts.mid < 150, "about 5% at 30-60% wall damage")
+	check(counts.high > 220 and counts.high < 380, "about 15% at 60%+ wall damage")
+	check(counts.outer > 700 and counts.outer < 900, "about 40% when the outer wall falls")
+	check(engineer > others * 1.5, "the engineer is twice as likely to die when the outer wall falls")
+	var dead_one := RunState.new()
+	dead_one.setup(data.balance, data.cards, data.enemies, 63)
+	var fame0 := dead_one.fame
+	dead_one._staff_casualty(false)
+	check(dead_one.staff.filter(func(m): return m.state == "dead").size() == 1 and dead_one.fame - fame0 == int(r.funeral_fame), "a death brings a funeral: fame +%d" % int(r.funeral_fame))
+
+	# Special advisors join with their facility; the high priest turns deaths into injuries; infirmary Lv3 halves them.
+	var p := RunState.new()
+	p.setup(data.balance, data.cards, data.enemies, 64)
+	p._finish_facility({"id": "cathedral", "index": -1, "level": 1})
+	check(not p.staff_member("high_priest").is_empty(), "the high priest joins when the cathedral is built")
+	p.facilities.append({"id": "infirmary", "level": 3})
+	var injured := 0
+	for i in 200:
+		for m in p.staff:
+			m.state = "ok"
+		p._staff_casualty(false)
+		if p.staff.any(func(m): return m.state == "injured"):
+			injured += 1
+			var hurt: Dictionary = p.staff.filter(func(m): return m.state == "injured")[0]
+			check(int(hurt.timer) == int(r.injury_days) - 5, "infirmary Lv3: injured for 5 days")
+	check(injured > 70 and injured < 130, "the high priest saves about half (%d/200)" % injured)
+	var a := RunState.new()
+	a.setup(data.balance, data.cards, data.enemies, 65)
+	a.hand = ["iron_wall"]
+	var base_price := a.sell_price("iron_wall")
+	a._join_special("alchemy")
+	check(a.sell_price("iron_wall") > base_price, "the alchemist raises card prices")
+
+	# Advice: only from advisors who are alive, at most 3 lines.
+	var b := RunState.new()
+	b.setup(data.balance, data.cards, data.enemies, 66)
+	var inv: Dictionary = b.invasions[0]
+	check(b.advice(inv, true).size() == 1 and String(b.advice(inv, true)[0]).contains("정체를 모르니"), "no scouting: the chief cannot advise")
+	inv.known = 3
+	inv.traits = ["flying", "siege", "swarm"]
+	b.troops = {"infantry": 30, "archer": 0, "cavalry": 0}
+	var lines: Array = b.advice(inv, true)
+	check(lines.size() == 3 and String(lines[0]).contains("기사단장"), "flying with no archers: the knight warns first")
+	b.staff_member("knight").state = "dead"
+	lines = b.advice(inv, true)
+	check(lines.all(func(l): return not String(l).contains("기사단장")), "a dead knight gives no advice")
+	check(b._defeat_line({"event": "pincer"}).contains("양쪽"), "a pincer defeat has its own line")
+	b.staff_member("engineer").state = "dead"
+	check(b._defeat_line().contains("기사단장도"), "losing many advisors has its own defeat line")
 
 
 func test_upkeep() -> void:

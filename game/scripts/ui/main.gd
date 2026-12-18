@@ -22,6 +22,7 @@ var state
 var status_label: RichTextLabel
 var scouts_label: RichTextLabel
 var threats_label: RichTextLabel
+var staff_label: RichTextLabel
 var log_label: RichTextLabel
 var pack_box: HBoxContainer
 var pack_panel: VBoxContainer
@@ -109,6 +110,8 @@ func _build_ui() -> void:
 	status_label = _rich(left, false)
 	_heading(left, "정찰병")
 	scouts_label = _rich(left, false)
+	_heading(left, "참모")
+	staff_label = _rich(left, false)
 	_heading(left, "시설")
 	facilities_label = _rich(left, false)
 	_heading(left, "알려진 위협")
@@ -186,6 +189,7 @@ func _build_ui() -> void:
 	_button(right, "expand", "마을 확장", func(): _act(func(): return state.start_expansion()))
 	_button(right, "outer", "외성 건설", func(): _act(func(): return state.start_outer()))
 	_button(right, "festival", "축제 열기", func(): _act(func(): return state.hold_festival()))
+	_button(right, "appoint", "후임 임명", func(): _act(func(): return state.appoint_successor(state.dead_staff())))
 
 	_heading(right, "전투")
 	_button(right, "fight", "전투 시작", func(): _act(func(): state.fight()))
@@ -301,6 +305,7 @@ func refresh() -> void:
 	_refresh_status()
 	_refresh_scouts()
 	_refresh_threats()
+	_refresh_staff()
 	_refresh_facilities()
 	_refresh_cards()
 	_refresh_buttons()
@@ -513,6 +518,30 @@ func _add_facility_option(d: Dictionary, index: int, outer: bool = false) -> voi
 	facility_options.append({"id": d.id, "index": index, "outer": outer, "repair": false})
 
 
+func _refresh_staff() -> void:
+	var s = state
+	var lines: Array = []
+	for m in s.staff:
+		var role: Dictionary = s.staff_role(m.id)
+		var state_text := ""
+		match String(m.state):
+			"ok":
+				state_text = "%d단계%s · %s" % [m.level, " (후임, 효과 절반)" if m.rookie else "", role.effect_text]
+			"injured":
+				state_text = "[color=#e0b36c]중상 — %d일 뒤 복귀[/color]" % int(m.timer)
+			"appointing":
+				state_text = "[color=#e0b36c]후임 부임까지 %d일[/color]" % int(m.timer)
+			"dead":
+				state_text = "[color=#e06c6c]전사 — 효과와 조언 없음[/color]"
+		lines.append("· [b]%s[/b]: %s" % [role.name, state_text])
+	staff_label.text = "\n".join(lines)
+	var dead: String = s.dead_staff()
+	buttons.appoint.disabled = dead == "" or s.appoint_check(dead) != ""
+	buttons.appoint.text = "후임 임명 (%s, %d골드, %d일)" % [s.staff_role(dead).name, s.successor_cost(), int(s.staff_rules().successor_days)] \
+		if dead != "" else "후임 임명 (전사한 참모 없음)"
+	buttons.appoint.tooltip_text = s.appoint_check(dead) if dead != "" else "참모가 전사하면 세금 %d일치로 후임을 부를 수 있습니다." % int(s.staff_rules().successor_tax_days)
+
+
 func _refresh_threats() -> void:
 	var s = state
 	var lines: Array = []
@@ -549,7 +578,7 @@ func _refresh_cards() -> void:
 		b.pressed.connect(func(): _act(func(): return s.use_card(id)))
 		col.add_child(b)
 		var sell := Button.new()
-		var price: float = s.tax_days(float(s.balance.cards.sell_tax_days[s.cards_by_id[id].rarity]))
+		var price: float = s.sell_price(id)
 		sell.text = ("판매해야 함 · " if must_sell else "판매 · ") + "%d골드" % price
 		sell.pressed.connect(func(): _act(func(): s.sell_card(id)))
 		col.add_child(sell)

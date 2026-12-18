@@ -35,6 +35,8 @@ func _init() -> void:
 			r.win_fame_avg, r.win_fame_min, r.win_fame_max, r.fame_2500, r.festivals])
 		print("  clash and pincer: clashes %.2f a run (draws %d, winner beaten %d, defeats %d) · pincers %.2f a run (won %d, defeats %d)" % [
 			float(r.clashes) / runs, r.clash_draws, r.clash_wins, r.clash_defeats, float(r.pincers) / runs, r.pincer_wins, r.pincer_defeats])
+		print("  staff: deaths %.2f a run, injuries %.2f a run, successors %.2f a run" % [
+			float(r.staff_deaths) / runs, float(r.staff_injuries) / runs, float(r.successors) / runs])
 		if Bot.build_outer:
 			print("  outer wall built in %d runs (average year %.1f) · falls per run %.2f · runs with no fall after building %d" % [
 				r.outer_built, r.outer_year, r.outer_falls, r.outer_safe])
@@ -57,7 +59,7 @@ static func simulate(data: Dictionary, key: String, runs: int) -> Dictionary:
 	var outer_battles := 0
 	var outer_fall_total := 0
 	var support_received := 0
-	var ev := {"clashes": 0, "clash_draws": 0, "clash_wins": 0, "clash_defeats": 0, "pincers": 0, "pincer_wins": 0, "pincer_defeats": 0}
+	var ev := {"staff_deaths": 0, "staff_injuries": 0, "successors": 0, "clashes": 0, "clash_draws": 0, "clash_wins": 0, "clash_defeats": 0, "pincers": 0, "pincer_wins": 0, "pincer_defeats": 0}
 	for seed_value in range(1, runs + 1):
 		var s := RunState.new()
 		s.setup(data.balance, data.cards, data.enemies, seed_value, [], key)
@@ -81,7 +83,8 @@ static func simulate(data: Dictionary, key: String, runs: int) -> Dictionary:
 				ev.clashes += 1
 			if s.game_over and inv.fought and int(inv.day) == s.day and inv.event != "":
 				ev[inv.event + "_defeats"] += 1
-		for k in ["clash_draws", "clash_wins", "pincer_wins"]:
+		ev.successors += int(s.stats.get("staff_appointed", 0))
+		for k in ["clash_draws", "clash_wins", "pincer_wins", "staff_deaths", "staff_injuries"]:
 			ev[k] += int(s.stats.get(k, 0))
 		if int(s.stats.get("outer_built", 0)) > 0:
 			outer_built += 1

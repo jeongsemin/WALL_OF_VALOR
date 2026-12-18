@@ -53,6 +53,7 @@ var outer_hold_used := false  # 불굴의 요새 holds the outer wall once a run
 var outer_built_year: int = 0
 var support_trips: Array = []  # {scout, timer, phase}: phase "trip" (to the rear and back) or "injured"
 var support_since_fall: int = 0  # support requests since the outer wall last fell
+var staff: Array = []  # {id, level, battles, rookie, state ("ok", "injured", "dead", "appointing"), timer}
 var cavalry_away: Dictionary = {}  # cavalry sent to a clash: {count, inv, mode, arrive, back, looted}
 
 var scouts: Array = []  # {id, level, xp, busy}
@@ -92,6 +93,9 @@ func setup(p_balance: Dictionary, cards: Array, enemies: Array, seed_value: int,
 		troops[k] = int(start.troops[k])
 	for entry in balance.facilities.rules.start:
 		facilities.append({"id": entry.id, "level": int(entry.level)})
+	for role in balance.staff.roles:
+		if not role.has("facility"):
+			staff.append(_new_staff(role.id, false))
 	_refresh_residents()
 	_sync_scout_count()
 
@@ -158,9 +162,9 @@ func field_mod(key: String) -> float:
 	return total
 
 
-## Card field effects plus facility effects.
+## Card field effects plus facility and staff effects.
 func mod(key: String) -> float:
-	return field_mod(key) + facility_mod(key)
+	return field_mod(key) + facility_mod(key) + staff_mod(key)
 
 
 func daily_tax() -> float:
@@ -296,12 +300,14 @@ func advance_day() -> bool:
 	_progress_jobs()
 	_progress_missions()
 	_progress_support()
+	_progress_staff()
 	_check_rumors()
 	_progress_clashes()
 	for inv in invasions:
 		if not inv.fought and inv.day == day:
 			pending_battle = inv
 			_event("[color=#e06c6c][b]%s에서 적이 쳐들어왔습니다![/b][/color] 액티브 카드를 쓰고 전투를 시작하세요." % DIR_NAMES[inv.dir])
+			_chief_says(advice(inv, true))
 			break
 	if day >= int(balance.term_years) * days_per_year() and pending_battle.is_empty():
 		victory = true
@@ -471,11 +477,13 @@ func _deliver_report(m: Dictionary) -> void:
 	if m.get("side", "main") == "pincer":
 		inv.pincer.known = max(int(inv.pincer.known), lv)
 		_event("[b]정찰 보고 (%s):[/b] %s" % [DIR_NAMES[inv.pincer.dir], describe_pincer(inv)])
+		_chief_says(advice(inv, false))
 		return
 	if Scouting.reveals_commander(m.levels):
 		inv["commander_known"] = true
 	inv.known = max(inv.known, lv)
 	_event("[b]정찰 보고 (%s):[/b] %s" % [DIR_NAMES[inv.dir], describe_invasion(inv)])
+	_chief_says(advice(inv, false))
 
 
 func _check_rumors() -> void:
@@ -824,6 +832,7 @@ func _finish_facility(job: Dictionary) -> void:
 	if id == "scout_lodge":
 		_sync_scout_count()
 	if is_special(id) and int(job.level) == 1:
+		_join_special(id)
 		var in_pool := pool.filter(func(cid): return cards_by_id[cid].facility == id).size()
 		_event("[b]%s 완공.[/b] 풀에 넣은 %s 카드 %d장을 쓸 수 있습니다. 계절마다 유지비 세금 %d일치." % [
 			d.name, d.school, in_pool, int(d.upkeep_tax_days_per_season)])
@@ -1135,6 +1144,11 @@ func _apply_support(res: Dictionary, trip: Dictionary) -> void:
 				support_trips.erase(trip)
 				scouts = scouts.filter(func(x): return x.id != int(trip.scout))
 				scout_text = " 정찰병은 돌아오지 않았습니다."
+				var cap := staff_member("scout_captain")
+				if not cap.is_empty() and cap.state == "ok" and rng.randf() < float(staff_role("scout_captain").support_lost_missing):
+					cap.state = "dead"
+					add_stat("staff_deaths")
+					scout_text += " [color=#e06c6c]함께 갔던 정찰대장도 실종되었습니다.[/color]"
 			"injured":
 				trip.phase = "injured"
 				trip.timer = int(support_rules().injured_days)
@@ -1409,6 +1423,215 @@ func _battle_view(inv: Dictionary) -> Dictionary:
 	return v
 
 
+# ---------------------------------------------------------------- staff
+
+func staff_rules() -> Dictionary:
+	return balance.staff
+
+
+func staff_role(id: String) -> Dictionary:
+	for role in staff_rules().roles:
+		if role.id == id:
+			return role
+	return {}
+
+
+func staff_member(id: String) -> Dictionary:
+	for m in staff:
+		if m.id == id:
+			return m
+	return {}
+
+
+func _new_staff(id: String, rookie: bool) -> Dictionary:
+	return {"id": id, "level": 1, "battles": 0, "rookie": rookie, "state": "ok", "timer": 0}
+
+
+## How strong one advisor's effect is now (0 while injured, dead or not yet appointed).
+func staff_mult(m: Dictionary) -> float:
+	if m.state != "ok":
+		return 0.0
+	var r := staff_rules()
+	var mult := float(r.level_mult[int(m.level) - 1])
+	if m.rookie:
+		mult *= float(r.successor_mult)
+	return mult
+
+
+func staff_mod(key: String) -> float:
+	var total := 0.0
+	for m in staff:
+		var e: Dictionary = staff_role(m.id).effect
+		if e.has(key):
+			total += float(e[key]) * staff_mult(m)
+	return total
+
+
+func _join_special(facility: String) -> void:
+	for role in staff_rules().roles:
+		if role.get("facility", "") == facility and staff_member(role.id).is_empty():
+			staff.append(_new_staff(role.id, false))
+			_log("[b]%s[/b]이(가) 참모로 합류했습니다: %s." % [role.name, role.effect_text])
+
+
+func _progress_staff() -> void:
+	for m in staff:
+		if m.state == "injured" or m.state == "appointing":
+			m.timer -= 1
+			if m.timer <= 0:
+				var was: String = m.state
+				m.state = "ok"
+				_event("%s이(가) %s." % [staff_role(m.id).name, "회복해 업무에 복귀했습니다" if was == "injured" else "후임으로 부임했습니다"])
+
+
+## One roll a battle: the wall damage share sets the chance, the outer wall falling sets 40%.
+func _staff_after_battle(share: float, outer_fell: bool) -> void:
+	var r := staff_rules()
+	var chance := 0.0
+	for row in r.death_chance:
+		if share < float(row.below_share):
+			chance = float(row.chance)
+			break
+	if outer_fell:
+		chance = max(chance, float(r.outer_fall_chance))
+	if chance > 0.0 and rng.randf() < chance:
+		_staff_casualty(outer_fell)
+	for m in staff:
+		if m.state == "dead" or m.state == "appointing":
+			continue
+		m.battles += 1
+		if m.battles % int(r.battles_per_level) == 0 and int(m.level) < r.level_mult.size():
+			m.level += 1
+			m.rookie = false
+			_log("%s의 경험이 쌓였습니다 (%d단계): 효과 %s배." % [staff_role(m.id).name, m.level, str(r.level_mult[m.level - 1])])
+
+
+func _staff_casualty(outer_fell: bool) -> void:
+	var r := staff_rules()
+	var pool_w: Array = []
+	var total := 0.0
+	for m in staff:
+		if m.state == "dead" or m.state == "appointing":
+			continue
+		var role := staff_role(m.id)
+		var w := float(role.risk)
+		if outer_fell:
+			w *= float(role.get("outer_fall_risk_mult", 1.0))
+		if role.has("facility") and facilities.any(func(f): return f.id == role.facility and f.get("damaged", false)):
+			w *= float(r.damaged_facility_risk_mult)
+		pool_w.append([m, w])
+		total += w
+	if pool_w.is_empty():
+		return
+	var x := rng.randf() * total
+	var victim: Dictionary = pool_w[-1][0]
+	for pair in pool_w:
+		x -= float(pair[1])
+		if x < 0.0:
+			victim = pair[0]
+			break
+	var name: String = staff_role(victim.id).name
+	if rng.randf() < mod("staff_injury_instead"):
+		victim.state = "injured"
+		victim.timer = max(1, int(r.injury_days) - int(mod("staff_injury_days_minus")))
+		add_stat("staff_injuries")
+		_event("[color=#e0b36c]%s이(가) 중상을 입었습니다.[/color] 대사제의 기도로 목숨은 건졌습니다. %d일 동안 효과가 멈춥니다." % [name, victim.timer])
+		return
+	victim.state = "dead"
+	add_stat("staff_deaths")
+	add_fame("funeral", int(r.funeral_fame))
+	_event("[color=#e06c6c][b]%s이(가) 전사했습니다.[/b][/color] 장례를 치렀습니다 (명성 +%d). 후임을 임명할 때까지 %s 효과와 조언이 사라집니다." % [
+		name, int(r.funeral_fame), staff_role(victim.id).effect_text])
+
+
+func successor_cost() -> float:
+	return tax_days(float(staff_rules().successor_tax_days))
+
+
+func appoint_check(id: String) -> String:
+	var m := staff_member(id)
+	if m.is_empty() or m.state != "dead":
+		return "후임이 필요한 참모가 아닙니다."
+	if not pending_battle.is_empty():
+		return "전투 중에는 임명할 수 없습니다."
+	if gold < successor_cost():
+		return "골드가 부족합니다 (%d 필요)." % successor_cost()
+	return ""
+
+
+func appoint_successor(id: String) -> String:
+	var why := appoint_check(id)
+	if why != "":
+		return why
+	var r := staff_rules()
+	gold -= successor_cost()
+	add_stat("staff_appointed")
+	var m := staff_member(id)
+	var fresh := _new_staff(id, true)
+	for k in fresh:
+		m[k] = fresh[k]
+	m.state = "appointing"
+	m.timer = int(r.successor_days)
+	_log("%s의 후임을 부릅니다: %d일 뒤 부임, 첫 단계가 오를 때까지 효과 절반." % [staff_role(id).name, int(r.successor_days)])
+	return ""
+
+
+## The first dead advisor (the one the appoint button names).
+func dead_staff() -> String:
+	for m in staff:
+		if m.state == "dead":
+			return m.id
+	return ""
+
+
+## Can this advisor speak? A rookie sometimes misses things.
+func _speaks(id: String) -> bool:
+	var m := staff_member(id)
+	if m.is_empty() or m.state != "ok":
+		return false
+	return not m.rookie or rng.randf() >= float(staff_rules().rookie_miss_chance)
+
+
+## The chief of staff's briefing: up to 3 lines, most important first, from what is known.
+func advice(inv: Dictionary, battle: bool) -> Array:
+	var lines: Array = []
+	var known: int = inv.known
+	var traits: Array = inv.traits if known >= 2 else []
+	if inv.get("event", "") == "pincer" and int(inv.pincer.known) >= 2:
+		for t in inv.pincer.traits:
+			if not t in traits:
+				traits.append(t)
+	if known < 2 and battle:
+		lines.append("적의 정체를 모르니 무엇을 대비해야 할지 말씀드릴 수 없습니다.")
+	var total: int = max(1, troops.infantry + troops.archer + troops.cavalry)
+	if inv.get("event", "") == "pincer" and known >= 1 and int(inv.pincer.known) >= 1 and _speaks("scout_captain"):
+		lines.append("정찰대장의 말로는 %s과 %s에서 같은 날 쳐들어온답니다. 협공입니다." % [DIR_NAMES[inv.dir], DIR_NAMES[inv.pincer.dir]])
+	if inv.get("event", "") == "clash" and not inv.get("clash_done", false) and known >= 1 and _speaks("scout_captain"):
+		lines.append("정찰대장의 말로는 두 세력이 성 밖에서 맞붙는답니다. 기병을 보내면 전리품을 챙길 수 있습니다.")
+	if "flying" in traits and troops.archer < total * 0.3 and _speaks("knight"):
+		lines.append("기사단장의 말로는 하늘을 나는 놈들이 섞여 있답니다. 보병은 닿지 않으니 궁수가 필요합니다.")
+	if "siege" in traits and troops.cavalry == 0 and _speaks("engineer"):
+		lines.append("공병대장이 공성 병기를 걱정합니다. 기병이 있으면 성벽 피해가 줄어듭니다.")
+	if "heavy" in traits and troops.archer > total * 0.5 and _speaks("knight"):
+		lines.append("기사단장의 말로는 중장갑이라 궁수가 잘 통하지 않는답니다.")
+	if "anti_cavalry" in traits and troops.cavalry > 0 and _speaks("knight"):
+		lines.append("기사단장의 말로는 창병이 있어 기병이 힘을 못 쓴답니다.")
+	if "swarm" in traits and _speaks("scout_captain"):
+		lines.append("정찰대장의 말로는 수가 많고 약한 무리랍니다. 투석기나 화염병이 잘 듭니다.")
+	if known >= 3 and _speaks("knight"):
+		var est := Battle.resolve(self, _battle_view(inv), battle_mods)
+		lines.append("기사단장의 판단으로는 우리 전력이 적의 %.1f배, 성벽 피해는 최대 HP의 약 %d%%입니다." % [
+			float(est.ratio), int(round(float(est.wall_share) * 100))])
+	if wall_hp < wall_max() * 0.5 and _speaks("engineer"):
+		lines.append("공병대장의 말로는 성벽이 절반도 남지 않았답니다. 보수를 서두르셔야 합니다.")
+	return lines.slice(0, 3)
+
+
+func _chief_says(lines: Array) -> void:
+	for line in lines:
+		_log("[color=#9fc5e8]참모장:[/color] \"%s\"" % line)
+
+
 # ---------------------------------------------------------------- cards
 
 func can_use(card_id: String) -> String:
@@ -1471,7 +1694,10 @@ func use_card(card_id: String) -> String:
 				_pincer_to_clash(bait_target())
 				return ""
 			_:
-				battle_mods[key] = float(battle_mods.get(key, 0.0)) + float(e[key])
+				var amount := float(e[key])
+				if c.facility == "mage_tower":
+					amount *= 1.0 + mod("arcane_active_pct")
+				battle_mods[key] = float(battle_mods.get(key, 0.0)) + amount
 	_log("카드 사용: [b]%s[/b] — %s" % [c.name, c.text])
 	return ""
 
@@ -1504,11 +1730,15 @@ func remove_field(index: int) -> void:
 	_log("필드 효과 제거: %s" % cards_by_id[removed.id].name)
 
 
+func sell_price(card_id: String) -> float:
+	return round(tax_days(float(balance.cards.sell_tax_days[cards_by_id[card_id].rarity])) * (1.0 + mod("sell_pct")))
+
+
 func sell_card(card_id: String) -> void:
 	if not card_id in hand:
 		return
 	var c: Dictionary = cards_by_id[card_id]
-	var price := tax_days(float(balance.cards.sell_tax_days[c.rarity]))
+	var price := sell_price(card_id)
 	hand.erase(card_id)
 	gold += price
 	_log("카드 판매: %s (+%d골드)" % [c.name, price])
@@ -1547,8 +1777,10 @@ func fight() -> Dictionary:
 	inv.fought = true
 	pending_battle = {}
 	battle_mods = {}
+	var outer_fell := false
 	if outer_state == "standing":
 		r.wall_damage = _hit_outer(inv, float(r.wall_share))
+		outer_fell = outer_state == "fallen"
 
 	wall_hp -= r.wall_damage
 	var healed := 0
@@ -1587,7 +1819,7 @@ func fight() -> Dictionary:
 	if wall_hp <= 0.0:
 		wall_hp = 0.0
 		game_over = true
-		_event("[color=#e06c6c][b]성벽이 무너졌습니다.[/b][/color] 참모장: \"성주님… %s\"" % _defeat_line())
+		_event("[color=#e06c6c][b]성벽이 무너졌습니다.[/b][/color] 참모장: \"성주님… %s\"" % _defeat_line(inv))
 		return r
 
 	var full := wall_full()
@@ -1598,6 +1830,7 @@ func fight() -> Dictionary:
 		_log("성벽에 오래 남는 손상: 최대 HP -%d (보수로는 복구되지 않음, 대보수 필요)." % int(wall_scar - scar_before))
 
 	battles_won += 1
+	_staff_after_battle(float(r.wall_share), outer_fell)
 	add_stat("kills", int(r.kills))
 	if inv.epic != "":
 		add_stat("epic_kills")
@@ -1627,7 +1860,12 @@ func fight() -> Dictionary:
 	return r
 
 
-func _defeat_line() -> String:
+func _defeat_line(inv: Dictionary = {}) -> String:
+	if inv.get("event", "") == "pincer":
+		return "양쪽에서 밀려드는 적을 막기에는 우리 힘이 부족했습니다."
+	var lost: Array = staff.filter(func(m): return m.state == "dead").map(func(m): return staff_role(m.id).name)
+	if lost.size() >= 2:
+		return "%s도, %s도 없이 여기까지 온 것만으로도 기적이었습니다." % [lost[0], lost[1]]
 	if year() <= 10:
 		return "너무 이른 결말입니다. 후임 성주께서는 더 단단한 성을 쌓으시기를."
 	if year() >= 21:

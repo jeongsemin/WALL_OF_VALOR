@@ -60,6 +60,24 @@
     "loot_tax_days": {"monster": [10, 30], "invader": [20, 45]},
     "card_chance": 0.15, "catapult_enemy_dmg": 0.1, "fame": 20
   },
+  "_staff": "참모: 기본 4명은 처음부터, 특수직은 그 특수 시설 Lv1이 지어지면 합류. 효과는 단계마다 level_mult배, 후임(rookie)은 첫 단계가 오를 때까지 successor_mult배. 전투가 끝나면 성벽 피해 비율(wall_share)로 death_chance를 한 번 굴리고 (외성이 함락된 전투는 outer_fall_chance), 걸리면 risk 가중치로 한 명을 고른다. 대사제가 있으면 staff_injury_instead 확률로 중상(injury_days일)이 된다. 후임 임명은 세금 successor_tax_days일치와 successor_days일.",
+  "staff": {
+    "roles": [
+      {"id": "knight", "name": "기사단장", "field": "군사", "effect": {"atk_pct": 0.05}, "effect_text": "병력 공격력 +5%", "risk": 3},
+      {"id": "engineer", "name": "공병대장", "field": "성벽", "effect": {"repair_days_minus": 1}, "effect_text": "보수 기간 -1일", "risk": 3, "outer_fall_risk_mult": 2},
+      {"id": "scout_captain", "name": "정찰대장", "field": "정보", "effect": {"scout_death_reduce": 0.1}, "effect_text": "정찰병 사망 확률 -10%", "risk": 2, "support_lost_missing": 0.3},
+      {"id": "treasurer", "name": "재무관", "field": "경제", "effect": {"tax_pct": 0.05}, "effect_text": "세금 +5%", "risk": 1},
+      {"id": "high_priest", "name": "대사제", "facility": "cathedral", "effect": {"staff_injury_instead": 0.5}, "effect_text": "참모 사망이 중상으로 바뀔 확률 50%", "risk": 2},
+      {"id": "court_mage", "name": "궁정 마법사", "facility": "mage_tower", "effect": {"arcane_active_pct": 0.15}, "effect_text": "비전 액티브 카드 효과 +15%", "risk": 2},
+      {"id": "alchemist", "name": "연금술사", "facility": "alchemy", "effect": {"sell_pct": 0.2}, "effect_text": "카드 판매가 +20%", "risk": 2},
+      {"id": "dragon_tamer", "name": "용 조련사", "facility": "dragon", "effect": {"egg_hatch_minus": 1}, "effect_text": "용의 알 부화 1전투 단축 (용의 알이 생기면)", "risk": 2}
+    ],
+    "death_chance": [{"below_share": 0.3, "chance": 0.0}, {"below_share": 0.6, "chance": 0.05}, {"below_share": 1000, "chance": 0.15}],
+    "outer_fall_chance": 0.4, "damaged_facility_risk_mult": 2,
+    "successor_tax_days": 15, "successor_days": 10, "successor_mult": 0.5, "rookie_miss_chance": 0.2,
+    "battles_per_level": 5, "level_mult": [1.0, 1.5, 2.0],
+    "injury_days": 10, "funeral_fame": 20
+  },
   "first_invasion_min_day": 20,
   "enemy_size": { "base": 12, "per_year": 4.3 },
   "epic_chance": 0.4,
