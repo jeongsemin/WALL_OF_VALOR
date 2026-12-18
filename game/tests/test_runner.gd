@@ -34,6 +34,7 @@ func _init() -> void:
 	test_wall_damage_curve()
 	test_wall_scar()
 	test_fame()
+	test_festival()
 	test_upkeep()
 	test_difficulty_presets()
 	test_full_run_simulation()
@@ -421,6 +422,39 @@ func test_fame() -> void:
 	var r2: Dictionary = t.fight()
 	check(float(r2.wall_share) > float(f.decisive_max_wall_share) and not t.fame_sources.has("decisive"),
 		"an even fight is no decisive win (share %.2f)" % float(r2.wall_share))
+
+
+func test_festival() -> void:
+	print("festival")
+	var rules: Dictionary = data.balance.facilities.rules.festival
+	var s := RunState.new()
+	s.setup(data.balance, data.cards, data.enemies, 41)
+	s.gold = 100000.0
+	check(s.hold_festival() != "", "no festival without a plaza")
+	s.facilities.append({"id": "plaza", "level": 1})
+	var base_cost := s.festival_cost()
+	check(is_equal_approx(base_cost, round(s.tax_days(float(rules.cost_tax_days)))), "festival costs its tax days")
+	check(s.hold_festival() == "", "a festival is held")
+	check(s.fame == int(rules.fame), "a festival gives its fame")
+	s.day += int(data.balance.days_per_season)
+	check(s.hold_festival() != "", "only one festival a year, even in a new season")
+	s.day = s.days_per_year() * 2
+	check(s.hold_festival() == "", "a new year allows the next festival")
+
+	s.facilities[-1].level = 3
+	s.field.append({"id": "festival_square", "enhanced": false})
+	check(is_equal_approx(s.festival_cost(), round(s.tax_days(float(rules.cost_tax_days)) * (1.0 - float(rules.max_cost_cut)))),
+		"plaza Lv3 and the card together are capped at the max cost cut")
+	check(s.festival_fame() == int(rules.fame) + 20, "plaza Lv3 and the card each add fame")
+
+	s.facilities.append({"id": "cathedral", "level": 1})
+	s.field.append({"id": "pilgrims_road", "enhanced": false})
+	var before: int = s.residents
+	s.day = s.days_per_year() * 3
+	check(s.hold_festival() == "", "festival with pilgrims")
+	check(s.residents == before + 10, "pilgrims settle after a festival (%d -> %d)" % [before, s.residents])
+	s._refresh_residents()
+	check(s.residents == before + 10, "settled pilgrims stay when residents are recounted")
 
 
 func test_upkeep() -> void:

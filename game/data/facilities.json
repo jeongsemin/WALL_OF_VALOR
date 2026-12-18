@@ -15,7 +15,7 @@
       { "days": 10, "cost_tax_days": 180, "residents": 50, "troop_cap": 5, "special_cap": 2 }
     ],
     "base_special_cap": 1,
-    "festival": { "cost_tax_days": 15, "fame": 20 }
+    "festival": { "cost_tax_days": 20, "fame": 20, "max_cost_cut": 0.75 }
   },
 
   "general": [

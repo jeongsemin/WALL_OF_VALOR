@@ -35,7 +35,7 @@
     { "id": "anti_air_ballista", "name": "대공 쇠뇌", "rarity": "rare", "kind": "passive", "facility": null, "unlock": null, "text": "비행하는 적에게 주는 피해 +30%", "effect": null },
     { "id": "supply_line", "name": "병참선", "rarity": "rare", "kind": "passive", "facility": null, "unlock": null, "text": "고용·훈련 기간 -1일", "effect": { "troop_days_minus": 1 } },
     { "id": "moat", "name": "해자", "rarity": "rare", "kind": "passive", "facility": null, "unlock": null, "text": "적 이동 속도 -20%", "effect": { "wall_reduce": 0.10 } },
-    { "id": "festival_square", "name": "축제 광장", "rarity": "rare", "kind": "passive", "facility": null, "unlock": null, "text": "축제 비용 절반, 축제 명성 +10", "effect": null },
+    { "id": "festival_square", "name": "축제 광장", "rarity": "rare", "kind": "passive", "facility": null, "unlock": null, "text": "축제 비용 절반, 축제 명성 +10", "effect": { "festival_cost_cut": 0.5, "festival_fame": 10 } },
     { "id": "diplomatic_envoy", "name": "외교 사절", "rarity": "hero", "kind": "passive", "facility": null, "unlock": null, "text": "지원 난수 +15", "effect": null },
     { "id": "wall_extension", "name": "성벽 증축", "rarity": "hero", "kind": "passive", "facility": null, "unlock": null, "text": "성벽 최대 HP +25%", "effect": { "wall_max_pct": 0.25 } },
     { "id": "war_hero_statue", "name": "전쟁 영웅 동상", "rarity": "hero", "kind": "passive", "facility": null, "unlock": null, "text": "전투가 시작될 때 \"함성\" 자동 발동", "effect": { "atk_pct": 0.10 } },
@@ -45,7 +45,7 @@
 
     { "id": "holy_water", "name": "성수 세례", "rarity": "common", "kind": "active", "facility": "cathedral", "unlock": null, "text": "범위 피해, 언데드에게 2배", "effect": { "enemy_dmg": 0.12 } },
     { "id": "blessing_prayer", "name": "축복의 기도", "rarity": "rare", "kind": "active", "facility": "cathedral", "unlock": null, "text": "15초 동안 아군이 받는 피해 50% 감소", "effect": { "wall_reduce": 0.50 } },
-    { "id": "pilgrims_road", "name": "순례자의 길", "rarity": "rare", "kind": "passive", "facility": "cathedral", "unlock": null, "text": "축제 명성 +10, 축제 때 주민 증가", "effect": null },
+    { "id": "pilgrims_road", "name": "순례자의 길", "rarity": "rare", "kind": "passive", "facility": "cathedral", "unlock": null, "text": "축제 명성 +10, 축제 때마다 주민 +10", "effect": { "festival_fame": 10, "festival_residents": 10 } },
     { "id": "saints_blessing", "name": "성녀의 축복", "rarity": "hero", "kind": "active", "facility": "cathedral", "unlock": null, "text": "성벽 HP 50% 회복 + 10초 무적", "effect": { "wall_heal_pct": 0.50, "wall_reduce": 0.20 } },
     { "id": "holy_barrier", "name": "신성 결계", "rarity": "legend", "kind": "passive", "facility": "cathedral", "unlock": null, "text": "성벽이 받는 피해 -20%", "effect": { "wall_reduce": 0.20 } },
     { "id": "fireball", "name": "화염구", "rarity": "common", "kind": "active", "facility": "mage_tower", "unlock": null, "text": "지정한 지점에 폭발 피해", "effect": { "enemy_dmg": 0.12 } },

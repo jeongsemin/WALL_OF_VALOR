@@ -39,7 +39,8 @@ var train_level: int = 0
 var facilities: Array = []  # {id, level}; one entry per building slot used
 var expansions: int = 0
 var special_unpaid := {}  # special facility ids whose upkeep was not paid this season
-var festival_season: int = -1  # season number of the last festival
+var festival_year: int = -1  # year of the last festival (one festival a year)
+var festival_residents: int = 0  # residents who settled after festivals (순례자의 길)
 
 var scouts: Array = []  # {id, level, xp, busy}
 var missions: Array = []  # {scouts, dir, eff, phase, timer, found, report, lost}
@@ -635,7 +636,7 @@ func max_expansions() -> int:
 
 func _refresh_residents() -> void:
 	var rules: Dictionary = balance.facilities.rules
-	var total := int(rules.base_residents) + int(facility_mod("residents"))
+	var total := int(rules.base_residents) + int(facility_mod("residents")) + festival_residents
 	for i in expansions:
 		total += int(rules.expansions[i].residents)
 	residents = total
@@ -739,25 +740,44 @@ func _finish_expansion() -> void:
 
 
 func festival_cost() -> float:
-	return round(tax_days(float(balance.facilities.rules.festival.cost_tax_days)) * (1.0 - facility_mod("festival_cost_cut")))
+	var rules: Dictionary = balance.facilities.rules.festival
+	var cut: float = min(mod("festival_cost_cut"), float(rules.max_cost_cut))
+	return round(tax_days(float(rules.cost_tax_days)) * (1.0 - cut))
+
+
+func festival_fame() -> int:
+	return int(balance.facilities.rules.festival.fame) + int(mod("festival_fame"))
+
+
+## Why a festival cannot be held now, or "" when it can.
+func festival_check() -> String:
+	if facility_mod("festival") <= 0.0:
+		return "축제를 열려면 광장이 필요합니다."
+	if festival_year == year():
+		return "축제는 한 해에 한 번 열 수 있습니다 (%d년 차에 다시)." % (year() + 1)
+	if not pending_battle.is_empty():
+		return "전투 중에는 축제를 열 수 없습니다."
+	if gold < festival_cost():
+		return "골드가 부족합니다 (%d 필요)." % festival_cost()
+	return ""
 
 
 func hold_festival() -> String:
-	if facility_mod("festival") <= 0.0:
-		return "축제를 열려면 광장이 필요합니다."
-	var season := day / int(balance.days_per_season)
-	if festival_season == season:
-		return "축제는 계절마다 한 번 열 수 있습니다."
-	if not pending_battle.is_empty():
-		return "전투 중에는 축제를 열 수 없습니다."
+	var why := festival_check()
+	if why != "":
+		return why
 	var cost := festival_cost()
-	if gold < cost:
-		return "골드가 부족합니다 (%d 필요)." % cost
 	gold -= cost
-	festival_season = season
-	var gained := int(balance.facilities.rules.festival.fame) + int(facility_mod("festival_fame"))
+	festival_year = year()
+	var gained := festival_fame()
 	add_fame("festival", gained)
-	_log("축제를 열었습니다. %d골드, 명성 +%d." % [cost, gained])
+	var settled := int(mod("festival_residents"))
+	var extra := ""
+	if settled > 0:
+		festival_residents += settled
+		_refresh_residents()
+		extra = " 축제를 보러 온 순례자 %d명이 마을에 정착했습니다." % settled
+	_log("축제를 열었습니다. %d골드, 명성 +%d.%s" % [cost, gained, extra])
 	return ""
 
 

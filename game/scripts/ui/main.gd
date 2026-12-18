@@ -381,7 +381,12 @@ func _refresh_facilities() -> void:
 		if s.wall_scar > 0 else "성벽 대보수 (손상 없음)"
 	var exp_cost: float = s.expansion_cost()
 	buttons.expand.text = "마을 확장 (%d골드, 10일)" % exp_cost if exp_cost >= 0 else "마을 확장 (최대)"
-	buttons.festival.text = "축제 열기 (%d골드)" % s.festival_cost() if s.facility_mod("festival") > 0 else "축제 열기 (광장 필요)"
+	if s.facility_mod("festival") <= 0:
+		buttons.festival.text = "축제 열기 (광장 필요)"
+	elif s.festival_year == s.year():
+		buttons.festival.text = "축제 열기 (올해는 열었음)"
+	else:
+		buttons.festival.text = "축제 열기 (%d골드, 명성 +%d)" % [s.festival_cost(), s.festival_fame()]
 
 
 func _add_facility_option(d: Dictionary, index: int) -> void:
