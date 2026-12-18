@@ -6,6 +6,9 @@ extends SceneTree
 
 func _init() -> void:
 	var main = load("res://scenes/main.tscn").instantiate()
+	main.unlock_path = "user://smoke_progress.json"
+	if FileAccess.file_exists(main.unlock_path):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(main.unlock_path))
 	root.add_child(main)
 	await process_frame
 
@@ -67,6 +70,17 @@ func _init() -> void:
 			main.buttons.event.pressed.emit()
 		presses += 1
 		await process_frame
+
+	# Unlock progress: meeting a condition saves it and opens the card on the pool screen.
+	main.state.fame = 2600
+	main.refresh()
+	if not "fame_2500" in main.unlocked or not FileAccess.file_exists(main.unlock_path):
+		push_error("fame 2,500 should be saved as unlocked")
+	main.open_pool_screen()
+	if main.pool_screen.catalog_buttons.legendary_bard.disabled:
+		push_error("the unlocked card should be pickable")
+	print("unlocks: %s, pool screen shows %d unlocked cards" % [str(main.unlocked), main.pool_screen.unlock_count()])
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(main.unlock_path))
 
 	var s = main.state
 	print("UI smoke test done: %s, %d battles, %d button presses, %d log lines, facilities %s" % [

@@ -18,8 +18,8 @@ const UNLOCK_TEXT := {
 }
 
 
-## A card can go in the pool once it is unlocked. Unlock progress is not saved yet,
-## so every unlock card stays locked in the prototype.
+## A card can go in the pool once it is unlocked. `unlocked` lists the unlock condition ids
+## met so far (unlocks.gd keeps them between runs).
 static func is_unlocked(card: Dictionary, unlocked: Array = []) -> bool:
 	return card.unlock == null or card.unlock in unlocked
 

@@ -8,6 +8,7 @@ const Scouting = preload("res://scripts/core/scouting.gd")
 const Difficulty = preload("res://scripts/core/difficulty.gd")
 const CardPool = preload("res://scripts/core/card_pool.gd")
 const PoolScreen = preload("res://scripts/ui/pool_screen.gd")
+const Unlocks = preload("res://scripts/core/unlocks.gd")
 
 const RARITY_NAMES := {"common": "일반", "rare": "희귀", "hero": "영웅", "legend": "전설"}
 const RARITY_COLORS := {
@@ -35,15 +36,18 @@ var facilities_label: RichTextLabel
 var buttons := {}
 var chosen_pool: Array = []  # card ids the next run uses; set on the pool screen
 var pool_screen
+var unlocked: Array = []  # unlock conditions met in any run so far, saved in Unlocks.PATH
+var unlock_path: String = Unlocks.PATH
 
 
 func _ready() -> void:
 	data = DataLoader.load_all()
 	_build_ui()
 	chosen_pool = CardPool.recommended(data.balance)
+	unlocked = Unlocks.load_unlocked(unlock_path)
 	pool_screen = PoolScreen.new()
 	add_child(pool_screen)
-	pool_screen.setup(data.balance, data.cards, chosen_pool)
+	pool_screen.setup(data.balance, data.cards, chosen_pool, unlocked)
 	pool_screen.start_requested.connect(_on_pool_chosen)
 	new_run()
 	open_pool_screen(false)
@@ -251,6 +255,15 @@ func _build_selected() -> void:
 	_act(func(): return state.start_facility(o.id, o.index))
 
 
+## Saves any unlock condition the run has just met and tells the player which card it opens.
+func _check_unlocks() -> void:
+	for cond in Unlocks.record(state, unlocked, unlock_path):
+		for c in data.cards:
+			if c.unlock == cond:
+				_on_logged("[%s] " % state.date_text() + "[color=#e0b36c][b]해금![/b][/color] %s 달성 — '%s' 카드를 다음 판부터 카드 풀에 넣을 수 있습니다." % [
+					CardPool.UNLOCK_TEXT.get(cond, cond), c.name])
+
+
 func _on_logged(text: String) -> void:
 	log_label.append_text(text + "\n")
 
@@ -262,6 +275,7 @@ func _set_message(text: String) -> void:
 # ---------------------------------------------------------------- refresh
 
 func refresh() -> void:
+	_check_unlocks()
 	_refresh_status()
 	_refresh_scouts()
 	_refresh_threats()

@@ -6,6 +6,7 @@ signal start_requested(pool_ids: Array)
 signal closed
 
 const CardPool = preload("res://scripts/core/card_pool.gd")
+const Unlocks = preload("res://scripts/core/unlocks.gd")
 
 const RARITY_NAMES := {"common": "일반", "rare": "희귀", "hero": "영웅", "legend": "전설"}
 const RARITY_COLORS := {
@@ -21,6 +22,7 @@ var cards: Array = []
 var cards_by_id: Dictionary = {}
 var preset_path: String = CardPool.PRESET_PATH
 var selected: Array = []  # card ids, in the order they were picked
+var unlocked: Array = []  # unlock condition ids met in earlier runs
 var note := ""  # one-line answer to the last click, e.g. "the pool is full"
 
 var catalog: GridContainer
@@ -37,7 +39,8 @@ var preset_save: Array = []
 var catalog_buttons := {}  # card id -> Button
 
 
-func setup(p_balance: Dictionary, p_cards: Array, initial: Array) -> void:
+func setup(p_balance: Dictionary, p_cards: Array, initial: Array, p_unlocked: Array = []) -> void:
+	unlocked = p_unlocked
 	balance = p_balance
 	cards = p_cards
 	for c in cards:
@@ -194,7 +197,7 @@ func toggle(id: String) -> void:
 	note = ""
 	if id in selected:
 		selected.erase(id)
-	elif not CardPool.is_unlocked(cards_by_id[id]):
+	elif not CardPool.is_unlocked(cards_by_id[id], unlocked):
 		note = "아직 해금되지 않은 카드입니다."
 	elif selected.size() >= int(balance.cards.pool_rules.size):
 		note = "%d장이 다 찼습니다. 먼저 한 장을 빼세요." % int(balance.cards.pool_rules.size)
@@ -205,7 +208,7 @@ func toggle(id: String) -> void:
 
 func load_ids(ids: Array) -> void:
 	note = ""
-	selected = ids.filter(func(id): return cards_by_id.has(id) and CardPool.is_unlocked(cards_by_id[id]))
+	selected = ids.filter(func(id): return cards_by_id.has(id) and CardPool.is_unlocked(cards_by_id[id], unlocked))
 	refresh()
 
 
@@ -214,8 +217,12 @@ func save_slot(slot: int) -> void:
 	refresh()
 
 
+func unlock_count() -> int:
+	return cards.filter(func(c): return c.unlock != null and c.unlock in unlocked).size()
+
+
 func is_valid() -> bool:
-	return CardPool.problems(selected, cards_by_id, balance).is_empty()
+	return CardPool.problems(selected, cards_by_id, balance, unlocked).is_empty()
 
 
 # ---------------------------------------------------------------- refresh
@@ -230,25 +237,32 @@ func refresh() -> void:
 		_rule("영웅 %d (%d 이하)" % [n.hero, int(rules.max_hero)], n.hero <= int(rules.max_hero)),
 		_rule("전설 %d (%d 이하)" % [n.legend, int(rules.max_legend)], n.legend <= int(rules.max_legend)),
 		"일반 %d · 희귀 %d · 판타지 %d" % [n.common, n.rare, n.fantasy],
+		"해금 카드 %d / %d" % [unlock_count(), cards.filter(func(c): return c.unlock != null).size()],
 	]
 	rules_label.text = "   ".join(parts)
 
 	for c in cards:
 		var b: Button = catalog_buttons[c.id]
 		b.visible = _passes_filters(c)
-		var unlocked := CardPool.is_unlocked(c)
+		var unlocked_card := CardPool.is_unlocked(c, unlocked)
 		var picked: bool = c.id in selected
 		b.set_pressed_no_signal(picked)
-		b.disabled = not unlocked
+		b.disabled = not unlocked_card
 		var note := ""
-		if not unlocked:
-			note = "\n[해금: %s]" % CardPool.UNLOCK_TEXT.get(c.unlock, c.unlock)
+		if not unlocked_card:
+			note = "\n[해금 조건: %s]" % CardPool.UNLOCK_TEXT.get(c.unlock, c.unlock)
+		elif c.unlock != null:
+			note = "\n[해금한 카드]"
 		elif c.facility != null:
 			note = "\n[%s 필요]" % FACILITY_NAMES[c.facility]
 		var kind := "액티브" if c.kind == "active" else "비액티브"
 		b.text = "%s%s\n%s · %s%s" % ["✔ " if picked else "", c.name, RARITY_NAMES[c.rarity], kind, note]
-		b.tooltip_text = "%s (%s %s)\n%s%s" % [c.name, RARITY_NAMES[c.rarity], kind, c.text,
-			"" if c.effect != null else "\n(시제품에서 아직 효과가 없는 카드)"]
+		var tip: String = "%s (%s %s)\n%s" % [c.name, RARITY_NAMES[c.rarity], kind, c.text]
+		if c.effect == null:
+			tip += "\n(시제품에서 아직 효과가 없는 카드)"
+		if not unlocked_card and Unlocks.WAITING.has(c.unlock):
+			tip += "\n(%s)" % Unlocks.WAITING[c.unlock]
+		b.tooltip_text = tip
 
 	for child in pool_list.get_children():
 		child.queue_free()
@@ -270,7 +284,7 @@ func refresh() -> void:
 		row.pressed.connect(func(): toggle(cid))
 		pool_list.add_child(row)
 
-	var probs := CardPool.problems(selected, cards_by_id, balance)
+	var probs := CardPool.problems(selected, cards_by_id, balance, unlocked)
 	problems_label.text = "\n".join(([note] if note != "" else []) + probs)
 	start_button.disabled = not probs.is_empty()
 	start_button.text = "이 풀로 시작" if probs.is_empty() else "규칙을 맞추면 시작할 수 있습니다"

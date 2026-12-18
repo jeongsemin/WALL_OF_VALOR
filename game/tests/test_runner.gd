@@ -11,6 +11,7 @@ const CardPack = preload("res://scripts/core/card_pack.gd")
 const Planner = preload("res://scripts/core/invasion_planner.gd")
 const Difficulty = preload("res://scripts/core/difficulty.gd")
 const CardPool = preload("res://scripts/core/card_pool.gd")
+const Unlocks = preload("res://scripts/core/unlocks.gd")
 const BalanceSim = preload("res://tests/balance_sim.gd")
 const Battle = preload("res://scripts/core/battle.gd")
 
@@ -24,6 +25,7 @@ func _init() -> void:
 	test_data_tables()
 	test_default_pool()
 	test_card_pool()
+	test_unlocks()
 	test_invasion_schedule()
 	test_scouting_rules()
 	test_card_pack()
@@ -124,6 +126,55 @@ func test_card_pool() -> void:
 	var s = RunState.new()
 	s.setup(data.balance, data.cards, data.enemies, 5, legends.slice(0, 25))
 	check(s.pool == legends.slice(0, 25), "a run uses the pool it was given")
+
+
+func test_unlocks() -> void:
+	print("unlock progress")
+	var s = RunState.new()
+	s.setup(data.balance, data.cards, data.enemies, 9)
+	check(Unlocks.achieved(s).is_empty(), "a new run has met nothing")
+	s.day = 10 * s.days_per_year() - 1
+	check(not "survive_10" in Unlocks.achieved(s), "not yet on the last day of year 10")
+	s.day += 1
+	check(Unlocks.achieved(s) == ["survive_10"], "ten years survived on day 0 of year 11")
+	s.fame = 2500
+	check("fame_2500" in Unlocks.achieved(s) and not "fame_4000" in Unlocks.achieved(s), "fame 2,500 counts at exactly 2,500")
+	s.fame = 4000
+	s.victory = true
+	check(Unlocks.achieved(s).size() == 4, "a clear with 4,000 fame meets all four tracked conditions")
+	for id in Unlocks.TRACKED:
+		check(id in CardPool.UNLOCK_TEXT, "tracked condition %s has a card text" % id)
+	for id in Unlocks.WAITING:
+		check(not id in Unlocks.TRACKED, "%s is not tracked yet" % id)
+	check(Unlocks.TRACKED.size() + Unlocks.WAITING.size() == data.cards.filter(func(c): return c.unlock != null).size(),
+		"every unlock card is either tracked or waiting for its system")
+
+	var path := "user://test_progress.json"
+	if FileAccess.file_exists(path):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+	check(Unlocks.load_unlocked(path).is_empty(), "no file = nothing unlocked")
+	var have: Array = ["survive_10"]
+	var fresh := Unlocks.record(s, have, path)
+	check(fresh.size() == 3 and not "survive_10" in fresh, "record returns only new conditions")
+	check(have.size() == 4, "record adds to the list in place")
+	check(Unlocks.record(s, have, path).is_empty(), "nothing new the second time")
+	check(Unlocks.load_unlocked(path).size() == 4, "the file holds the old and the new conditions")
+	var none: Array = []
+	var t = RunState.new()
+	t.setup(data.balance, data.cards, data.enemies, 9)
+	Unlocks.record(t, none, path)
+	check(Unlocks.load_unlocked(path).size() == 4, "a run with nothing new leaves the file alone")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+
+	var by_id := {}
+	for c in data.cards:
+		by_id[c.id] = c
+	var pool: Array = CardPool.recommended(data.balance)
+	pool.erase("arrow_rain" if "arrow_rain" in pool else pool[0])
+	pool.append("veterans_wisdom")
+	check(not CardPool.problems(pool, by_id, data.balance).is_empty(), "a locked unlock card is refused")
+	var probs := CardPool.problems(pool, by_id, data.balance, ["survive_10"])
+	check(not probs.any(func(p): return p.contains("해금")), "once unlocked it can go in the pool: %s" % str(probs))
 
 
 func test_invasion_schedule() -> void:
