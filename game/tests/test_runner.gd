@@ -580,7 +580,8 @@ func test_outer_wall() -> void:
 	var wall_before := s.wall_hp
 	var r: Dictionary = s.fight()
 	check(is_equal_approx(s.wall_hp, wall_before) and s.outer_hp < s.outer_max(), "the outer wall takes the battle's damage")
-	check(is_equal_approx(s.outer_max() - s.outer_hp, float(r.wall_share) * s.outer_max()), "outer damage = damage share x outer max HP")
+	check(is_equal_approx(s.outer_max() - s.outer_hp, float(r.wall_share) * float(o.damage_mult) * s.outer_max()),
+		"outer damage = damage share x outer damage multiplier x outer max HP")
 	s.pending_pack = []
 
 	# Repair mends both walls.
@@ -678,6 +679,26 @@ func test_outer_wall() -> void:
 	check(u.outer_state == "fallen", "불굴의 요새 holds only once a run")
 	u.facilities.append({"id": "masonry", "level": 3})
 	check(u.outer_cost().days == int(o.rebuild_days) - 5, "masonry Lv3 rebuilds in 15 days")
+
+	# Difficulty: easy's outer wall never falls; hard's takes more damage than normal's.
+	var easy := RunState.new()
+	easy.setup(data.balance, data.cards, data.enemies, 54, [], "easy")
+	check(not bool(easy.outer_rules().can_fall), "easy: the outer wall cannot fall")
+	easy.expansions = 3
+	easy.gold = 1000000.0
+	easy.start_outer()
+	_finish_build_job(easy)
+	easy.outer_hp = 1.0
+	var e_inv := _monster(easy)
+	easy.troops = {"infantry": _infantry_for(easy, e_inv, 0.8), "archer": 0, "cavalry": 0}
+	easy.pending_battle = e_inv
+	var e_wall := easy.wall_hp
+	easy.fight()
+	check(easy.outer_state == "standing" and easy.outer_hp == 1.0, "easy: the outer wall holds at 1 HP")
+	check(easy.wall_hp < e_wall and int(easy.stats.get("outer_falls", 0)) == 0, "easy: the overflow still hurts the inner wall, but no fall")
+	var hard := RunState.new()
+	hard.setup(data.balance, data.cards, data.enemies, 55, [], "hard")
+	check(bool(hard.outer_rules().can_fall) and float(hard.outer_rules().damage_mult) > float(o.damage_mult), "hard: the outer wall falls more easily")
 
 	# Unpaid upkeep wears the wall down.
 	u.gold = 1000000.0

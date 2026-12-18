@@ -36,7 +36,8 @@ func _init() -> void:
 		if Bot.build_outer:
 			print("  outer wall built in %d runs (average year %.1f) · falls per run %.2f · runs with no fall after building %d" % [
 				r.outer_built, r.outer_year, r.outer_falls, r.outer_safe])
-			print("  support from the rear: %d requests, %d paid" % [r.support_requests, r.support_received])
+			print("  support from the rear: %d requests, %d paid · battles with the outer wall standing %d, falls %d (%.1f%% a battle)" % [
+				r.support_requests, r.support_received, r.outer_battles, r.outer_fall_total, 100.0 * r.outer_fall_total / max(1, r.outer_battles)])
 	quit(0)
 
 
@@ -51,6 +52,8 @@ static func simulate(data: Dictionary, key: String, runs: int) -> Dictionary:
 	var outer_falls := 0
 	var outer_safe := 0
 	var support_requests := 0
+	var outer_battles := 0
+	var outer_fall_total := 0
 	var support_received := 0
 	for seed_value in range(1, runs + 1):
 		var s := RunState.new()
@@ -65,6 +68,8 @@ static func simulate(data: Dictionary, key: String, runs: int) -> Dictionary:
 		total += reached
 		festivals += s.festival_count
 		support_requests += int(s.stats.get("support_requests", 0))
+		outer_battles += int(s.stats.get("outer_battles", 0))
+		outer_fall_total += int(s.stats.get("outer_falls", 0))
 		support_received += int(s.stats.get("support_received", 0))
 		if int(s.stats.get("outer_built", 0)) > 0:
 			outer_built += 1
@@ -85,4 +90,5 @@ static func simulate(data: Dictionary, key: String, runs: int) -> Dictionary:
 		"outer_built": outer_built, "outer_year": float(outer_year) / max(1, outer_built),
 		"outer_falls": float(outer_falls) / max(1, outer_built), "outer_safe": outer_safe,
 		"support_requests": support_requests, "support_received": support_received,
+		"outer_battles": outer_battles, "outer_fall_total": outer_fall_total,
 	}

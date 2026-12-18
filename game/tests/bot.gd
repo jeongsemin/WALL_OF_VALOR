@@ -51,6 +51,9 @@ static func turn(s) -> void:
 	if not s.pending_battle.is_empty():
 		s.fight()
 		return
+	# With the outer wall taken, one idle scout goes to the rear for support before the patrols.
+	if build_outer and s.outer_state == "fallen" and s.support_check() == "":
+		s.request_support()
 	# Keep scouts moving, one per direction in turn.
 	for sc in s.idle_scouts():
 		s.send_scouts(["N", "E", "S", "W"][(s.day / 7 + sc.id) % 4], [sc.id])
@@ -75,8 +78,6 @@ static func _hold_festival(s) -> void:
 static func _build_next(s) -> void:
 	var reserve: float = s.daily_upkeep() * 30
 	if build_outer and s.outer_state != "standing" and s.expansions >= int(s.outer_rules().needs_expansions):
-		if s.outer_state == "fallen" and s.support_check() == "":
-			s.request_support()  # ask the rear first: it costs only a scout's time
 		var why: String = s.outer_check()
 		if why == "" and s.gold >= float(s.outer_cost().cost) + reserve:
 			s.start_outer()

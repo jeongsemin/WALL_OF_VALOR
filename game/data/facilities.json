@@ -17,7 +17,7 @@
       { "days": 10, "cost_tax_days": 270, "residents": 50, "troop_cap": 5, "special_cap": 3, "outer_slots": 6 },
       { "days": 10, "cost_tax_days": 315, "residents": 50, "troop_cap": 5, "special_cap": 3, "outer_slots": 8 }
     ],
-    "_outer_wall": "외성: 3회 확장 뒤 지을 수 있다. 서 있는 동안 전투 피해를 먼저 받는다 (피해 비율 x 외성 최대 HP). 무너지면 남은 피해 비율의 spill_to_inner만큼 내성이 받고, 외성 자리의 시설이 파손되며, 몬스터면 주민 일부가 피난하고 침략군이면 국고 일부를 빼앗긴다. 재건 비용은 함락 직전 세금 기준.",
+    "_outer_wall": "외성: 3회 확장 뒤 지을 수 있다. 서 있는 동안 전투 피해를 먼저 받는다 (피해 비율 x 외성 최대 HP). 무너지면 남은 피해 비율의 spill_to_inner만큼 내성이 받고, 외성 자리의 시설이 파손되며, 몬스터면 주민 일부가 피난하고 침략군이면 국고 일부를 빼앗긴다. 재건 비용은 함락 직전 세금 기준. 외성이 받는 피해는 damage_mult배 (난이도마다 다름). can_fall이 false면 (초급) 외성은 HP 1에서 버티고 함락되지 않으며, 넘친 피해만 내성으로 간다.",
     "outer_wall": {
       "needs_expansions": 3, "build_days": 30, "cost_tax_days": 270,
       "max_hp_pct": 0.8, "upkeep_tax_days_per_season": 10, "unpaid_hp_loss": 0.25,
@@ -25,6 +25,7 @@
       "rebuild_days": 20, "rebuild_cost_tax_days": 180,
       "facility_repair_days": 3, "facility_repair_cost_tax_days": 10,
       "hold_hp_pct": 0.5,
+      "can_fall": true, "damage_mult": 1.3,
       "fame_build": 50, "fame_rebuild": 100, "fame_safe": 100, "safe_years": 10
     },
     "base_special_cap": 1,
