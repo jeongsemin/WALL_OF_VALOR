@@ -134,6 +134,12 @@ func _build_ui() -> void:
 	_button(right, "archer", "궁수 5명 고용", func(): _act(func(): return state.start_hire("archer")))
 	_button(right, "cavalry", "기병 5명 고용", func(): _act(func(): return state.start_hire("cavalry")))
 	_button(right, "train", "병력 훈련", func(): _act(func(): return state.start_train()))
+	var dismiss_row := HBoxContainer.new()
+	right.add_child(dismiss_row)
+	for unit in ["infantry", "archer", "cavalry"]:
+		var b := _button(dismiss_row, "dismiss_" + unit, "%s -5" % RunState.UNIT_NAMES[unit], func(): _act(func(): return state.dismiss(unit)))
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.tooltip_text = "%s 5명 해산 (돌려받는 돈 없음, 유지비 즉시 감소)" % RunState.UNIT_NAMES[unit]
 
 	_heading(right, "시설 (건설 줄)")
 	facility_select = OptionButton.new()
@@ -256,7 +262,12 @@ func _refresh_status() -> void:
 		"병력 준비: %s" % _job_text(s.jobs.troop),
 	]
 	if s.unpaid_days > 0:
-		lines.append("[color=#e06c6c]급료 미지급 %d일째 — 매일 병사가 탈영합니다[/color]" % s.unpaid_days)
+		var grace := int(s.balance.upkeep.grace_days)
+		var when: String = "탈영 중" if s.unpaid_days > grace else "%d일 뒤 탈영 시작" % (grace - s.unpaid_days + 1)
+		lines.append("[color=#e06c6c]급료 미지급 %d일째 — 사기 저하 공격력 -%d%%, %s[/color]" % [
+			s.unpaid_days, int(round(s.morale_penalty() * 100)), when])
+	elif s.daily_net() < 0:
+		lines.append("[color=#e0b36c]적자: 골드 %d로 약 %d일 버팁니다[/color]" % [s.gold, int(s.gold / -s.daily_net())])
 	if s.game_over:
 		lines.append("[color=#e06c6c][b]패배 — 새 게임을 시작하세요[/b][/color]")
 	elif s.victory:
@@ -422,7 +433,8 @@ func _refresh_buttons() -> void:
 	var ended: bool = s.game_over or s.victory
 	for key in ["day", "event", "season"]:
 		buttons[key].disabled = blocked
-	for key in ["scout1", "scout2", "repair", "infantry", "archer", "cavalry", "train", "build", "expand", "festival"]:
+	for key in ["scout1", "scout2", "repair", "infantry", "archer", "cavalry", "train", "build", "expand", "festival",
+			"dismiss_infantry", "dismiss_archer", "dismiss_cavalry"]:
 		buttons[key].disabled = ended or battle
 	buttons.fight.disabled = not battle
 	buttons.fight.text = "전투 시작 (%s)" % RunState.DIR_NAMES[s.pending_battle.dir] if battle else "전투 시작"

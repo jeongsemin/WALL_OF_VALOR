@@ -30,9 +30,12 @@
   "tax_per_resident_per_day": 0.05,
   "troop_cap": { "base": 20, "per_year": 4 },
   "upkeep": {
-    "_note": "Daily gold per soldier. If the treasury cannot pay, gold drops to 0 and desertion_pct of the troops leave that day.",
+    "_note": "Daily gold per soldier. If the treasury cannot pay, gold drops to 0 and morale falls: attack -morale_loss_per_day for each unpaid day (up to morale_loss_max). After grace_days unpaid days, desertion_pct of the troops leave each day.",
     "per_unit_per_day": { "infantry": 0.2, "archer": 0.25, "cavalry": 0.3 },
-    "desertion_pct": 0.05
+    "morale_loss_per_day": 0.05,
+    "morale_loss_max": 0.3,
+    "grace_days": 7,
+    "desertion_pct": 0.03
   },
 
   "invasion_periods": [

@@ -155,10 +155,21 @@ func _pay_upkeep() -> void:
 		unpaid_days = 0
 		return
 	gold = 0.0
-	unpaid_days += 1
-	var total := troop_total()
-	if total == 0:
+	if troop_total() == 0:
 		return
+	unpaid_days += 1
+	var u: Dictionary = balance.upkeep
+	var grace := int(u.grace_days)
+	if unpaid_days <= grace:
+		var text := "급료를 주지 못했습니다 (%d일째). 사기가 떨어져 공격력 -%d%%." % [unpaid_days, int(round(morale_penalty() * 100))]
+		if unpaid_days == 1:
+			_event("[color=#e06c6c][b]국고가 바닥났습니다.[/b][/color] %s %d일이 지나도 급료를 못 주면 탈영이 시작됩니다. 병력을 해산하거나 세금을 늘리세요." % [text, grace])
+		elif unpaid_days == grace:
+			_event("[color=#e06c6c]%s 내일부터 탈영이 시작됩니다.[/color]" % text)
+		else:
+			_log("[color=#e0b36c]%s[/color]" % text)
+		return
+	var total := troop_total()
 	var leaving: int = max(1, ceili(total * float(balance.upkeep.desertion_pct)))
 	var left := {"infantry": 0, "archer": 0, "cavalry": 0}
 	for i in leaving:
@@ -172,10 +183,28 @@ func _pay_upkeep() -> void:
 		left[biggest] += 1
 	var text := "급료를 주지 못해 병사 %d명이 탈영했습니다 (보병 %d · 궁수 %d · 기병 %d)." % [
 		leaving, left.infantry, left.archer, left.cavalry]
-	if unpaid_days == 1:
-		_event("[color=#e06c6c][b]국고가 바닥났습니다.[/b][/color] " + text + " 세금보다 유지비가 많으면 매일 탈영이 이어집니다.")
+	if unpaid_days == grace + 1:
+		_event("[color=#e06c6c][b]탈영이 시작되었습니다.[/b][/color] " + text)
 	else:
 		_log("[color=#e0b36c]%s[/color]" % text)
+
+
+## Attack lost to unpaid wages (0.0 when the troops are paid).
+func morale_penalty() -> float:
+	var u: Dictionary = balance.upkeep
+	return min(float(u.morale_loss_max), unpaid_days * float(u.morale_loss_per_day))
+
+
+## Sends home a batch of one unit type at once. No refund; it lowers the upkeep right away.
+func dismiss(unit: String) -> String:
+	if not pending_battle.is_empty():
+		return "전투 중에는 병력을 해산할 수 없습니다."
+	if troops[unit] <= 0:
+		return "해산할 %s이(가) 없습니다." % UNIT_NAMES[unit]
+	var n: int = min(int(balance.prep.hire_batch), troops[unit])
+	troops[unit] -= n
+	_log("%s %d명을 해산했습니다. 하루 유지비 -%.1f." % [UNIT_NAMES[unit], n, n * float(balance.upkeep.per_unit_per_day[unit])])
+	return ""
 
 
 func tax_days(n: float) -> float:

@@ -28,6 +28,8 @@ func _init() -> void:
 				main.dir_select.select(presses % 4)
 				main.buttons.scout1.pressed.emit()
 			main.buttons.repair.pressed.emit()
+			if s.unpaid_days > 0:
+				main.buttons.dismiss_infantry.pressed.emit()
 			if main.facility_select.item_count > 0:
 				main.facility_select.select(presses % main.facility_select.item_count)
 				main.buttons.build.pressed.emit()

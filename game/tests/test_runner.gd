@@ -249,15 +249,29 @@ func test_upkeep() -> void:
 	check(is_equal_approx(s.gold, before + s.daily_tax() - expected), "a day adds tax and pays upkeep")
 	check(s.troop_total() == 30 and s.unpaid_days == 0, "paid troops stay")
 
+	var u: Dictionary = s.balance.upkeep
+	var grace := int(u.grace_days)
 	s.troops = {"infantry": 200, "archer": 0, "cavalry": 0}
 	s.gold = 0.0
 	s.advance_day()
-	var deserters: int = ceili(200 * float(s.balance.upkeep.desertion_pct))
 	check(s.gold == 0.0 and s.unpaid_days == 1, "an empty treasury stays at 0 and counts unpaid days")
-	check(s.troop_total() == 200 - deserters, "unpaid troops desert (%d left)" % s.troop_total())
+	check(s.troop_total() == 200, "no desertion on the first unpaid day")
+	check(is_equal_approx(s.morale_penalty(), float(u.morale_loss_per_day)), "morale drops on the first unpaid day")
+	for i in grace - 1:
+		s.gold = 0.0
+		s.advance_day()
+	check(s.troop_total() == 200 and s.unpaid_days == grace, "no desertion during the grace days")
+	check(s.morale_penalty() <= float(u.morale_loss_max) + 0.0001, "morale loss is capped")
+	s.gold = 0.0
+	s.advance_day()
+	var deserters: int = ceili(200 * float(u.desertion_pct))
+	check(s.troop_total() == 200 - deserters, "desertion after the grace days (%d left)" % s.troop_total())
+
+	check(s.dismiss("infantry") == "" and s.troop_total() == 200 - deserters - 5, "dismiss sends 5 home")
+	check(s.dismiss("cavalry") != "", "cannot dismiss a unit you do not have")
 	s.troops = {"infantry": 0, "archer": 0, "cavalry": 0}
 	s.advance_day()
-	check(s.unpaid_days == 0, "unpaid days reset once the upkeep is paid")
+	check(s.unpaid_days == 0 and s.morale_penalty() == 0.0, "morale returns once the upkeep is paid")
 
 
 func test_difficulty_presets() -> void:
