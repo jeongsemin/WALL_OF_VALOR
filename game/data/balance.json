@@ -18,7 +18,7 @@
     "hard": {
       "label": "고급",
       "summary": "적이 훨씬 강하고 정예가 자주 나옵니다. 시작 골드가 적고 소문은 1일 전에야 들립니다.",
-      "overrides": {"start": {"gold": 200}, "rumor_days": 1, "epic_chance": 0.6, "battle": {"enemy_unit_power": 33}}
+      "overrides": {"start": {"gold": 200}, "rumor_days": 1, "epic_chance": 0.6, "battle": {"enemy_unit_power": 31}}
     }
   },
 
@@ -58,6 +58,14 @@
   "scout_xp_for_level": [0, 2, 5],
   "rumor_days": 2,
 
+  "wall_scar": {
+    "_note": "share of each battle's wall damage that ordinary repair cannot fix: it lowers the wall's max HP until a major repair. The max never drops below min_max_pct of the full wall.",
+    "share": 0.25,
+    "min_max_pct": 0.4,
+    "major_repair_days": 10,
+    "major_repair_cost_tax_days_per_10pct": 5
+  },
+
   "prep": {
     "build_days": 5,
     "repair_pct_per_day": 20,
@@ -74,7 +82,7 @@
 
   "battle": {
     "unit_power": { "infantry": 10, "archer": 10, "cavalry": 12 },
-    "enemy_unit_power": 28,
+    "enemy_unit_power": 27,
     "epic_power": 60,
     "boss_power": 300,
     "_wall_note": "Wall damage = wall max HP x wall_damage_at_even / ratio^wall_damage_exponent (ratio = our power / enemy power), then siege and defense, then the soft cap: the part above wall_damage_soft_cap counts x wall_damage_over_cap_mult.",

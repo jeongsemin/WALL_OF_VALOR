@@ -32,6 +32,7 @@ var residents: int = 0
 var fame: int = 0
 var wall_hp: float = 0.0
 var wall_base_max: float = 0.0
+var wall_scar: float = 0.0  # max HP lost to lasting damage; only a major repair restores it
 var troops := {"infantry": 0, "archer": 0, "cavalry": 0}
 var train_level: int = 0
 var facilities: Array = []  # {id, level}; one entry per building slot used
@@ -211,8 +212,19 @@ func tax_days(n: float) -> float:
 	return round(daily_tax() * n)
 
 
-func wall_max() -> float:
+## Max HP with no lasting damage.
+func wall_full() -> float:
 	return wall_base_max * (1.0 + mod("wall_max_pct"))
+
+
+func wall_max() -> float:
+	var full := wall_full()
+	return max(full * float(balance.wall_scar.min_max_pct), full - wall_scar)
+
+
+## Share of the full wall lost to lasting damage (0.0 to 1.0).
+func wall_scar_pct() -> float:
+	return 1.0 - wall_max() / wall_full()
 
 
 func troop_cap() -> int:
@@ -472,6 +484,28 @@ func start_repair() -> String:
 	return ""
 
 
+func major_repair_cost() -> float:
+	var w: Dictionary = balance.wall_scar
+	var cost := tax_days(ceil(wall_scar_pct() * 10.0) * float(w.major_repair_cost_tax_days_per_10pct))
+	return round(cost * (1.0 - mod("repair_cost_cut")))
+
+
+## Restores the max HP lost to lasting damage.
+func start_major_repair() -> String:
+	if not jobs.build.is_empty():
+		return "건설 작업이 이미 진행 중입니다."
+	if wall_scar_pct() <= 0.0:
+		return "성벽에 남은 손상이 없습니다."
+	var cost := major_repair_cost()
+	if gold < cost:
+		return "골드가 부족합니다 (%d 필요)." % cost
+	gold -= cost
+	var days := int(balance.wall_scar.major_repair_days)
+	jobs.build = {"kind": "major_repair", "days_left": days}
+	_log("성벽 대보수 시작: 최대 HP %d%% 복구, %d일, %d골드." % [int(round(wall_scar_pct() * 100)), days, cost])
+	return ""
+
+
 func start_hire(unit: String) -> String:
 	if not jobs.troop.is_empty():
 		return "병력 준비가 이미 진행 중입니다."
@@ -522,6 +556,11 @@ func _progress_jobs() -> void:
 			"repair":
 				wall_hp = wall_max()
 				_event("성벽 보수가 끝났습니다.")
+			"major_repair":
+				var before := wall_max()
+				wall_scar = 0.0
+				wall_hp += wall_max() - before
+				_event("성벽 대보수가 끝났습니다. 최대 HP %d." % int(wall_max()))
 			"facility":
 				_finish_facility(job)
 			"expand":
@@ -889,6 +928,13 @@ func fight() -> Dictionary:
 		game_over = true
 		_event("[color=#e06c6c][b]성벽이 무너졌습니다.[/b][/color] 참모장: \"성주님… %s\"" % _defeat_line())
 		return r
+
+	var full := wall_full()
+	var scar_before := wall_scar
+	wall_scar = min(wall_scar + r.wall_damage * float(balance.wall_scar.share), full * (1.0 - float(balance.wall_scar.min_max_pct)))
+	wall_hp = min(wall_hp, wall_max())
+	if wall_scar > scar_before:
+		_log("성벽에 오래 남는 손상: 최대 HP -%d (보수로는 복구되지 않음, 대보수 필요)." % int(wall_scar - scar_before))
 
 	battles_won += 1
 	var pool_cards: Array = pool.map(func(id): return cards_by_id[id])

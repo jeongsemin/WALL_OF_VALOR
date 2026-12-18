@@ -130,6 +130,7 @@ func _build_ui() -> void:
 
 	_heading(right, "준비 (건설 / 병력 동시 진행)")
 	_button(right, "repair", "성벽 보수", func(): _act(func(): return state.start_repair()))
+	_button(right, "major_repair", "성벽 대보수", func(): _act(func(): return state.start_major_repair()))
 	_button(right, "infantry", "보병 5명 고용", func(): _act(func(): return state.start_hire("infantry")))
 	_button(right, "archer", "궁수 5명 고용", func(): _act(func(): return state.start_hire("archer")))
 	_button(right, "cavalry", "기병 5명 고용", func(): _act(func(): return state.start_hire("cavalry")))
@@ -255,7 +256,8 @@ func _refresh_status() -> void:
 		"골드 %d  (하루: 세금 +%.1f · 유지비 -%.1f = %s%.1f)" % [
 			s.gold, s.daily_tax(), s.daily_upkeep(), "+" if s.daily_net() >= 0 else "", s.daily_net()],
 		"명성 %d · 승리한 전투 %d" % [s.fame, s.battles_won],
-		"성벽 %d / %d  (%d%%)" % [s.wall_hp, s.wall_max(), wall_pct],
+		("성벽 %d / %d  (%d%%)" % [s.wall_hp, s.wall_max(), wall_pct]) + (
+			"  [color=#e0b36c]손상 -%d%%[/color]" % int(round(s.wall_scar_pct() * 100)) if s.wall_scar > 0 else ""),
 		"병력 %d / %d — 보병 %d · 궁수 %d · 기병 %d" % [s.troop_total(), s.troop_cap(), s.troops.infantry, s.troops.archer, s.troops.cavalry],
 		"훈련 단계 %d (공격력 +%d%%)" % [s.train_level, int(s.train_level * float(s.balance.prep.train_atk_per_level) * 100)],
 		"건설: %s" % _job_text(s.jobs.build),
@@ -337,6 +339,9 @@ func _refresh_facilities() -> void:
 			pick = i
 	if facility_options.size() > 0:
 		facility_select.select(pick)
+	buttons.major_repair.text = "성벽 대보수 (손상 %d%%, %d골드, %d일)" % [
+		int(round(s.wall_scar_pct() * 100)), s.major_repair_cost(), int(s.balance.wall_scar.major_repair_days)] \
+		if s.wall_scar > 0 else "성벽 대보수 (손상 없음)"
 	var exp_cost: float = s.expansion_cost()
 	buttons.expand.text = "마을 확장 (%d골드, 10일)" % exp_cost if exp_cost >= 0 else "마을 확장 (최대)"
 	buttons.festival.text = "축제 열기 (%d골드)" % s.festival_cost() if s.facility_mod("festival") > 0 else "축제 열기 (광장 필요)"
@@ -433,7 +438,7 @@ func _refresh_buttons() -> void:
 	var ended: bool = s.game_over or s.victory
 	for key in ["day", "event", "season"]:
 		buttons[key].disabled = blocked
-	for key in ["scout1", "scout2", "repair", "infantry", "archer", "cavalry", "train", "build", "expand", "festival",
+	for key in ["scout1", "scout2", "repair", "major_repair", "infantry", "archer", "cavalry", "train", "build", "expand", "festival",
 			"dismiss_infantry", "dismiss_archer", "dismiss_cavalry"]:
 		buttons[key].disabled = ended or battle
 	buttons.fight.disabled = not battle

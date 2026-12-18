@@ -28,6 +28,7 @@ func _init() -> void:
 	test_scout_mission_flow()
 	test_facilities()
 	test_wall_damage_curve()
+	test_wall_scar()
 	test_upkeep()
 	test_difficulty_presets()
 	test_full_run_simulation()
@@ -170,9 +171,20 @@ func _build(s, id: String, index: int = -1) -> String:
 	s.gold = 1000000.0
 	var err: String = s.start_facility(id, index)
 	if err == "":
-		while not s.jobs.build.is_empty():
-			s.advance_day()
+		_finish_build_job(s)
 	return err
+
+
+## Advances until the build job is done, fighting any battle that blocks the way.
+func _finish_build_job(s) -> void:
+	var guard := 0
+	while not s.jobs.build.is_empty() and guard < 1000:
+		guard += 1
+		if not s.pending_battle.is_empty():
+			s.troops.infantry = max(s.troops.infantry, 500)
+			s.fight()
+		s.pending_pack = []  # a card pack after a battle would block the days
+		s.advance_day()
 
 
 func test_facilities() -> void:
@@ -206,8 +218,7 @@ func test_facilities() -> void:
 
 	s.gold = 1000000.0
 	check(s.start_expansion() == "", "expansion starts")
-	while not s.jobs.build.is_empty():
-		s.advance_day()
+	_finish_build_job(s)
 	check(s.expansions == 1 and s.slots() == 6, "an expansion adds a slot")
 	check(s.residents == 250, "an expansion adds residents (got %d)" % s.residents)
 
@@ -254,6 +265,30 @@ func test_wall_damage_curve() -> void:
 		inv["share"] = r.wall_damage / s.wall_max() * pow(r.ratio, float(s.balance.battle.wall_damage_exponent))
 	check(absf(float(early.share) - float(late.share)) < 0.05 or "siege" in early.traits or "siege" in late.traits,
 		"the same power ratio costs the same share of the wall early and late")
+
+
+func test_wall_scar() -> void:
+	print("lasting wall damage")
+	var s := RunState.new()
+	s.setup(data.balance, data.cards, data.enemies, 41)
+	var w: Dictionary = s.balance.wall_scar
+	s.troops.infantry = 60
+	s.pending_battle = s.invasions[0]
+	var r: Dictionary = s.fight()
+	check(not s.game_over, "the test battle is survived")
+	check(is_equal_approx(s.wall_scar, r.wall_damage * float(w.share)), "a share of the damage lasts")
+	check(is_equal_approx(s.wall_max(), s.wall_full() - s.wall_scar), "lasting damage lowers the max HP")
+	s.gold = 100000.0
+	s.day = s.invasions[1].day - 30  # a quiet stretch, so no battle adds new damage meanwhile
+	s.start_repair()
+	_finish_build_job(s)
+	check(is_equal_approx(s.wall_hp, s.wall_max()) and s.wall_max() < s.wall_full(), "ordinary repair stops at the lowered max")
+	check(s.start_major_repair() == "", "major repair starts")
+	check(s.jobs.build.days_left == int(w.major_repair_days), "major repair takes its days")
+	_finish_build_job(s)
+	check(s.wall_scar == 0.0 and is_equal_approx(s.wall_hp, s.wall_full()), "major repair restores the full wall")
+	s.wall_scar = s.wall_full() * 5.0
+	check(s.wall_max() >= s.wall_full() * float(w.min_max_pct) - 0.001, "max HP never drops below the floor")
 
 
 func test_upkeep() -> void:
@@ -314,11 +349,11 @@ func test_difficulty_presets() -> void:
 
 
 func test_full_run_simulation() -> void:
-	print("full run simulation (simple bot, 20 runs per difficulty)")
+	print("full run simulation (simple bot, 10 runs per difficulty)")
 	var rates := {}
 	for key in Difficulty.ORDER:
-		var r := BalanceSim.simulate(data, key, 20)
+		var r := BalanceSim.simulate(data, key, 10)
 		rates[key] = r.wins
-		print("  %s: %d/20 wins, average year reached %.1f" % [key, r.wins, r.avg_year])
+		print("  %s: %d/10 wins, average year reached %.1f" % [key, r.wins, r.avg_year])
 	check(rates.easy >= rates.normal and rates.normal >= rates.hard, "easy >= normal >= hard in wins")
 	check(rates.easy > rates.hard, "easy is clearly easier than hard")

@@ -5,8 +5,8 @@ extends RefCounted
 
 ## Build order: [facility id, level] or "expand". Skipped when it cannot be done.
 const BUILD_ORDER := [
-	["scout_lodge", 1], ["market", 1], ["training_ground", 1], "expand", ["armory", 1],
-	"expand", ["archery", 1], ["market", 2], ["barracks", 2], ["training_ground", 2], "expand",
+	["scout_lodge", 1], ["market", 1], ["archery", 1], "expand", ["training_ground", 1],
+	"expand", ["armory", 1], ["market", 2], ["barracks", 2], ["training_ground", 2], "expand",
 	["infirmary", 1], ["scout_lodge", 2], ["armory", 2], ["housing", 2], ["market", 3],
 	["barracks", 3], ["training_ground", 3], ["armory", 3], ["scout_lodge", 3], ["housing", 3],
 	["archery", 2], ["infirmary", 2], ["archery", 3], ["infirmary", 3],
@@ -44,6 +44,8 @@ static func turn(s) -> void:
 		s.send_scouts(["N", "E", "S", "W"][(s.day / 7 + sc.id) % 4], [sc.id])
 	if s.wall_hp < s.wall_max() * 0.95:
 		s.start_repair()
+	elif s.wall_scar_pct() >= 0.15 and s.gold >= s.major_repair_cost() + s.daily_upkeep() * 30:
+		s.start_major_repair()
 	else:
 		_build_next(s)
 	_hire_or_train(s)
