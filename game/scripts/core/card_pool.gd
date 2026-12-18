@@ -6,16 +6,6 @@ const CardPack = preload("res://scripts/core/card_pack.gd")
 const PRESET_PATH := "user://pool_presets.json"
 const PRESET_SLOTS := 3
 
-const UNLOCK_TEXT := {
-	"survive_10": "10년 생존",
-	"survive_30": "30년 생존 (클리어)",
-	"outer_wall_safe_10": "외성 무함락 10년",
-	"outer_wall_safe_30": "외성 무함락 30년",
-	"fame_2500": "한 판에서 명성 2,500",
-	"fame_4000": "명성 4,000 이상으로 클리어",
-	"clash_flawless": "충돌 이벤트를 무피해로 승리",
-	"clear_without_support": "지원 없이 클리어",
-}
 
 
 ## A card can go in the pool once it is unlocked. `unlocked` lists the unlock condition ids

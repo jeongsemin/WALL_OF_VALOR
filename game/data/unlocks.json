@@ -1,0 +1,480 @@
+{
+ "_note": "Unlock conditions. Every card that is not in the starter set names one in cards.json 'unlock'. A condition with 'waiting' needs a system the prototype does not have yet. Requirements: stat (run stats), facility level, school_cards (cards of a special facility's school used), troops, clear, difficulty, no_special, only_special.",
+ "conditions": [
+  {
+   "id": "build_cathedral",
+   "text": "성당 건설",
+   "requires": [
+    {
+     "facility": "cathedral",
+     "min_level": 1
+    }
+   ]
+  },
+  {
+   "id": "cathedral_lv2",
+   "text": "성당 Lv2",
+   "requires": [
+    {
+     "facility": "cathedral",
+     "min_level": 2
+    }
+   ]
+  },
+  {
+   "id": "build_mage_tower",
+   "text": "마법사의 탑 건설",
+   "requires": [
+    {
+     "facility": "mage_tower",
+     "min_level": 1
+    }
+   ]
+  },
+  {
+   "id": "mage_tower_lv2",
+   "text": "마법사의 탑 Lv2",
+   "requires": [
+    {
+     "facility": "mage_tower",
+     "min_level": 2
+    }
+   ]
+  },
+  {
+   "id": "build_alchemy",
+   "text": "연금술 공방 건설",
+   "requires": [
+    {
+     "facility": "alchemy",
+     "min_level": 1
+    }
+   ]
+  },
+  {
+   "id": "alchemy_lv2",
+   "text": "연금술 공방 Lv2",
+   "requires": [
+    {
+     "facility": "alchemy",
+     "min_level": 2
+    }
+   ]
+  },
+  {
+   "id": "build_dragon",
+   "text": "용 사육장 건설",
+   "requires": [
+    {
+     "facility": "dragon",
+     "min_level": 1
+    }
+   ]
+  },
+  {
+   "id": "invader_wins_5",
+   "text": "한 판에서 침략군 전투 5번 승리",
+   "requires": [
+    {
+     "stat": "invader_wins",
+     "min": 5
+    }
+   ]
+  },
+  {
+   "id": "flying_wins_3",
+   "text": "한 판에서 비행 적이 나온 전투 3번 승리",
+   "requires": [
+    {
+     "stat": "flying_wins",
+     "min": 3
+    }
+   ]
+  },
+  {
+   "id": "survive_10",
+   "text": "10년 생존",
+   "requires": [
+    {
+     "stat": "years",
+     "min": 10
+    }
+   ]
+  },
+  {
+   "id": "near_death_win",
+   "text": "성벽 HP 10% 이하로 버틴 전투에서 승리",
+   "requires": [
+    {
+     "stat": "near_death_wins",
+     "min": 1
+    }
+   ]
+  },
+  {
+   "id": "epic_kills_8",
+   "text": "한 판에서 에픽 몬스터·장군 8번 처치",
+   "requires": [
+    {
+     "stat": "epic_kills",
+     "min": 8
+    }
+   ]
+  },
+  {
+   "id": "scouted_wins_10",
+   "text": "한 판에서 정찰로 미리 알아낸 침공 10번 막기",
+   "requires": [
+    {
+     "stat": "scouted_wins",
+     "min": 10
+    }
+   ]
+  },
+  {
+   "id": "invader_decisive_3",
+   "text": "한 판에서 침략군 전투 3번 완승",
+   "requires": [
+    {
+     "stat": "invader_decisive_wins",
+     "min": 3
+    }
+   ]
+  },
+  {
+   "id": "support_success_5",
+   "text": "한 판에서 후방 지원 5번 받기",
+   "waiting": "후방 지원이 생기면 달성할 수 있습니다"
+  },
+  {
+   "id": "major_repairs_3",
+   "text": "한 판에서 성벽 대보수 3번",
+   "requires": [
+    {
+     "stat": "major_repairs",
+     "min": 3
+    }
+   ]
+  },
+  {
+   "id": "decisive_wins_10",
+   "text": "한 판에서 완승 10번",
+   "requires": [
+    {
+     "stat": "decisive_wins",
+     "min": 10
+    }
+   ]
+  },
+  {
+   "id": "archery3_kills_1000",
+   "text": "사격장 Lv3을 짓고 한 판에서 적 1,000명 처치",
+   "requires": [
+    {
+     "facility": "archery",
+     "min_level": 3
+    },
+    {
+     "stat": "kills",
+     "min": 1000
+    }
+   ]
+  },
+  {
+   "id": "outer_wall_safe_10",
+   "text": "외성 무함락 10년",
+   "waiting": "외성이 생기면 달성할 수 있습니다"
+  },
+  {
+   "id": "fame_2500",
+   "text": "한 판에서 명성 2,500",
+   "requires": [
+    {
+     "stat": "fame",
+     "min": 2500
+    }
+   ]
+  },
+  {
+   "id": "clash_flawless",
+   "text": "충돌 이벤트를 무피해로 승리",
+   "waiting": "충돌 이벤트가 생기면 달성할 수 있습니다"
+  },
+  {
+   "id": "cathedral_master",
+   "text": "성당 Lv3을 짓고 성당 카드 5장 사용",
+   "requires": [
+    {
+     "facility": "cathedral",
+     "min_level": 3
+    },
+    {
+     "school_cards": "cathedral",
+     "min": 5
+    }
+   ]
+  },
+  {
+   "id": "mage_tower_master",
+   "text": "마법사의 탑 Lv3을 짓고 마법 카드 5장 사용",
+   "requires": [
+    {
+     "facility": "mage_tower",
+     "min_level": 3
+    },
+    {
+     "school_cards": "mage_tower",
+     "min": 5
+    }
+   ]
+  },
+  {
+   "id": "alchemy_master",
+   "text": "연금술 공방 Lv3을 짓고 연금술 카드 5장 사용",
+   "requires": [
+    {
+     "facility": "alchemy",
+     "min_level": 3
+    },
+    {
+     "school_cards": "alchemy",
+     "min": 5
+    }
+   ]
+  },
+  {
+   "id": "dragon_master",
+   "text": "용 사육장 Lv3을 짓고 용 카드 5장 사용",
+   "requires": [
+    {
+     "facility": "dragon",
+     "min_level": 3
+    },
+    {
+     "school_cards": "dragon",
+     "min": 5
+    }
+   ]
+  },
+  {
+   "id": "dragon_year_20",
+   "text": "용 사육장 Lv3을 짓고 20년 생존",
+   "requires": [
+    {
+     "facility": "dragon",
+     "min_level": 3
+    },
+    {
+     "stat": "years",
+     "min": 20
+    }
+   ]
+  },
+  {
+   "id": "hard_clear_armory3",
+   "text": "고급을 무기고 Lv3으로 클리어",
+   "requires": [
+    {
+     "clear": true
+    },
+    {
+     "difficulty": "hard"
+    },
+    {
+     "facility": "armory",
+     "min_level": 3
+    }
+   ]
+  },
+  {
+   "id": "hard_clear_cavalry30",
+   "text": "고급을 기병 30명 이상으로 클리어",
+   "requires": [
+    {
+     "clear": true
+    },
+    {
+     "difficulty": "hard"
+    },
+    {
+     "troops": "cavalry",
+     "min": 30
+    }
+   ]
+  },
+  {
+   "id": "hard_clear_support10",
+   "text": "고급을 후방 지원 10번 이상 받고 클리어",
+   "waiting": "후방 지원이 생기면 달성할 수 있습니다"
+  },
+  {
+   "id": "hard_clear_near_death3",
+   "text": "고급을 성벽 HP 10% 이하로 버틴 승리 3번과 함께 클리어",
+   "requires": [
+    {
+     "clear": true
+    },
+    {
+     "difficulty": "hard"
+    },
+    {
+     "stat": "near_death_wins",
+     "min": 3
+    }
+   ]
+  },
+  {
+   "id": "hard_clear_festivals20",
+   "text": "고급을 축제 20번 이상 열고 클리어",
+   "requires": [
+    {
+     "clear": true
+    },
+    {
+     "difficulty": "hard"
+    },
+    {
+     "stat": "festivals",
+     "min": 20
+    }
+   ]
+  },
+  {
+   "id": "hard_clear_no_special",
+   "text": "특수 시설 없이 고급 클리어",
+   "requires": [
+    {
+     "clear": true
+    },
+    {
+     "difficulty": "hard"
+    },
+    {
+     "no_special": true
+    }
+   ]
+  },
+  {
+   "id": "hard_clear_outer_safe",
+   "text": "고급을 외성 무함락으로 클리어",
+   "waiting": "외성이 생기면 달성할 수 있습니다"
+  },
+  {
+   "id": "hard_clear_fame3000",
+   "text": "고급을 명성 3,000 이상으로 클리어",
+   "requires": [
+    {
+     "clear": true
+    },
+    {
+     "difficulty": "hard"
+    },
+    {
+     "stat": "fame",
+     "min": 3000
+    }
+   ]
+  },
+  {
+   "id": "hard_clear_no_support",
+   "text": "고급을 후방 지원 없이 클리어",
+   "waiting": "후방 지원이 생기면 달성할 수 있습니다"
+  },
+  {
+   "id": "hard_clear_cathedral_only",
+   "text": "고급을 성당 Lv3만으로 클리어 (다른 특수 시설 없이)",
+   "requires": [
+    {
+     "clear": true
+    },
+    {
+     "difficulty": "hard"
+    },
+    {
+     "facility": "cathedral",
+     "min_level": 3
+    },
+    {
+     "only_special": "cathedral"
+    }
+   ]
+  },
+  {
+   "id": "hard_clear_mage_tower_only",
+   "text": "고급을 마법사의 탑 Lv3만으로 클리어 (다른 특수 시설 없이)",
+   "requires": [
+    {
+     "clear": true
+    },
+    {
+     "difficulty": "hard"
+    },
+    {
+     "facility": "mage_tower",
+     "min_level": 3
+    },
+    {
+     "only_special": "mage_tower"
+    }
+   ]
+  },
+  {
+   "id": "hard_clear_alchemy_only",
+   "text": "고급을 연금술 공방 Lv3만으로 클리어 (다른 특수 시설 없이)",
+   "requires": [
+    {
+     "clear": true
+    },
+    {
+     "difficulty": "hard"
+    },
+    {
+     "facility": "alchemy",
+     "min_level": 3
+    },
+    {
+     "only_special": "alchemy"
+    }
+   ]
+  },
+  {
+   "id": "hard_clear_dragon_only",
+   "text": "고급을 용 사육장 Lv3만으로 클리어 (다른 특수 시설 없이)",
+   "requires": [
+    {
+     "clear": true
+    },
+    {
+     "difficulty": "hard"
+    },
+    {
+     "facility": "dragon",
+     "min_level": 3
+    },
+    {
+     "only_special": "dragon"
+    }
+   ]
+  },
+  {
+   "id": "hard_clear_dragon_decisive10",
+   "text": "고급을 용 사육장 Lv3으로 완승 10번 이상 거두고 클리어",
+   "requires": [
+    {
+     "clear": true
+    },
+    {
+     "difficulty": "hard"
+    },
+    {
+     "facility": "dragon",
+     "min_level": 3
+    },
+    {
+     "stat": "decisive_wins",
+     "min": 10
+    }
+   ]
+  }
+ ]
+}

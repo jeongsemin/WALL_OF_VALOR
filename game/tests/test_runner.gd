@@ -53,9 +53,9 @@ func test_data_tables() -> void:
 	print("data tables")
 	var cards: Array = data.cards
 	check(cards.size() == 68, "68 cards (got %d)" % cards.size())
-	check(cards.filter(func(c): return c.facility == null and c.unlock == null).size() == 40, "40 base cards")
+	check(cards.filter(func(c): return c.facility == null).size() == 48, "48 cards that need no special facility")
 	check(cards.filter(func(c): return c.facility != null).size() == 20, "20 fantasy cards")
-	check(cards.filter(func(c): return c.unlock != null).size() == 8, "8 unlock cards")
+	check(cards.filter(func(c): return c.unlock != null).size() == 43, "43 cards to unlock (all but the 25 starters)")
 	var ids := {}
 	for c in cards:
 		check(not ids.has(c.id), "unique card id " + c.id)
@@ -99,18 +99,18 @@ func test_card_pool() -> void:
 	check(CardPool.is_unlocked(by_id.iron_wall, ["iron_wall_unlock_id_does_not_matter"]) == false, "unlock list must name the card's unlock")
 	check(CardPool.is_unlocked(by_id.iron_wall, [by_id.iron_wall.unlock]), "an unlocked card can be picked")
 
+	var all_open: Array = Unlocks.defs().keys()
 	var commons_active: Array = base.filter(func(id): return by_id[id].rarity == "common" and by_id[id].kind == "active")
 	var legends := base.duplicate()
-	legends.erase(commons_active[0])
-	legends.erase(commons_active[1])
-	legends.append_array(["royal_knights", "rear_mobilization"])
-	check(CardPool.problems(legends, by_id, data.balance).size() > 0, "three legends is too many")
+	for i in 3:
+		legends.erase(commons_active[i])
+	legends.append_array(["gunpowder_blast", "royal_knights", "human_pride"])
+	check(CardPool.problems(legends, by_id, data.balance, all_open).any(func(p): return p.contains("전설")), "three legends is too many")
 	var few_active := base.duplicate()
-	var passives := ["watchtower", "regular_tavern", "anti_air_ballista", "festival_square"]
-	for i in 4:
+	for i in 3:
 		few_active.erase(commons_active[i])
-	few_active.append_array(passives)
-	check(CardPool.problems(few_active, by_id, data.balance).size() > 0, "fewer than 10 actives is caught")
+	few_active.append_array(["anti_air_ballista", "veterans_wisdom", "wall_extension"])
+	check(CardPool.problems(few_active, by_id, data.balance, all_open).any(func(p): return p.contains("액티브 카드가")), "fewer than 10 actives is caught")
 
 	var n := CardPool.counts(base, by_id)
 	check(n.total == 25 and n.active + n.passive == 25 and n.common + n.rare + n.hero + n.legend == 25, "counts add up")
@@ -126,12 +126,36 @@ func test_card_pool() -> void:
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 
 	var s = RunState.new()
-	s.setup(data.balance, data.cards, data.enemies, 5, legends.slice(0, 25))
-	check(s.pool == legends.slice(0, 25), "a run uses the pool it was given")
+	s.setup(data.balance, data.cards, data.enemies, 5, few_active)
+	check(s.pool == few_active, "a run uses the pool it was given")
 
 
 func test_unlocks() -> void:
 	print("unlock progress")
+	var defs := Unlocks.defs()
+	var by_id := {}
+	for c in data.cards:
+		by_id[c.id] = c
+	var starters: Array = data.cards.filter(func(c): return c.unlock == null)
+	check(starters.size() == 25, "25 starter cards")
+	check(starters.all(func(c): return c.rarity in ["common", "rare"]), "starter cards are common or rare")
+	check(CardPool.problems(starters.map(func(c): return c.id), by_id, data.balance).is_empty(), "the starter cards make a valid pool")
+	check(data.cards.filter(func(c): return c.rarity in ["hero", "legend"]).all(func(c): return c.unlock != null),
+		"every hero and legend card needs an unlock condition")
+	for c in data.cards:
+		if c.unlock != null:
+			check(defs.has(c.unlock), "%s names a known condition" % c.id)
+	var used := {}
+	for c in data.cards:
+		if c.unlock != null:
+			used[c.unlock] = true
+	check(defs.keys().all(func(id): return used.has(id)), "every condition opens a card")
+	for c in data.cards:
+		if c.rarity == "legend" and c.unlock != null and not defs[c.unlock].has("waiting"):
+			var req: Array = defs[c.unlock].requires
+			check(req.any(func(r): return r.has("clear")) and req.any(func(r): return r.get("difficulty", "") == "hard"),
+				"legend %s unlocks only at a hard clear" % c.id)
+
 	var s = RunState.new()
 	s.setup(data.balance, data.cards, data.enemies, 9)
 	check(Unlocks.achieved(s).is_empty(), "a new run has met nothing")
@@ -140,49 +164,54 @@ func test_unlocks() -> void:
 	s.day += 1
 	check(Unlocks.achieved(s) == ["survive_10"], "ten years survived on day 0 of year 11")
 	s.fame = 2500
-	check("fame_2500" in Unlocks.achieved(s) and not "fame_4000" in Unlocks.achieved(s), "fame 2,500 counts at exactly 2,500")
-	s.fame = 4000
-	check(not "fame_4000" in Unlocks.met(s), "a legend condition does not count before the clear")
+	check("fame_2500" in Unlocks.achieved(s), "fame 2,500 counts at exactly 2,500 (hero, normal)")
+	s.facilities.append({"id": "cathedral", "level": 2})
+	check("build_cathedral" in Unlocks.achieved(s) and "cathedral_lv2" in Unlocks.achieved(s), "building a special facility opens its school's cards")
+	s.stats.school_cards_cathedral = 5
+	check(not "cathedral_master" in Unlocks.achieved(s), "the master condition needs Lv3")
+	s.facilities[-1].level = 3
+	check("cathedral_master" in Unlocks.achieved(s), "Lv3 and 5 school cards used")
 	s.victory = true
-	check(Unlocks.met(s).size() == 4, "a clear with 4,000 fame meets all four tracked conditions")
-	for id in Unlocks.TRACKED:
-		check(id in CardPool.UNLOCK_TEXT, "tracked condition %s has a card text" % id)
-	for id in Unlocks.WAITING:
-		check(not id in Unlocks.TRACKED, "%s is not tracked yet" % id)
-	check(Unlocks.TRACKED.size() + Unlocks.WAITING.size() == data.cards.filter(func(c): return c.unlock != null).size(),
-		"every unlock card is either tracked or waiting for its system")
+	check(not "hard_clear_cathedral_only" in Unlocks.met(s), "legend conditions need a hard clear")
+	check(Unlocks.blocked(s).is_empty(), "normal can unlock common, rare and hero")
 
-	# Normal: rare and hero cards only.
-	var got_n := Unlocks.achieved(s)
-	got_n.sort()
-	check(got_n == ["fame_2500", "survive_10"], "normal unlocks the rare and hero cards: %s" % str(got_n))
-	var no_n := Unlocks.blocked(s)
-	no_n.sort()
-	check(no_n == ["fame_4000", "survive_30"], "normal does not unlock legend cards: %s" % str(no_n))
-
-	# Easy: common and rare cards only.
+	# Easy: common and rare only.
 	var e := RunState.new()
 	e.setup(data.balance, data.cards, data.enemies, 9, [], "easy")
 	e.day = 10 * e.days_per_year()
 	e.fame = 4000
-	e.victory = true
-	check(Unlocks.achieved(e) == ["survive_10"], "easy unlocks only the rare card: %s" % str(Unlocks.achieved(e)))
-	check(Unlocks.blocked(e).size() == 3, "easy blocks the hero and legend cards")
+	check(Unlocks.achieved(e) == ["survive_10"], "easy unlocks the rare card: %s" % str(Unlocks.achieved(e)))
+	check(Unlocks.blocked(e) == ["fame_2500"], "easy blocks the hero card")
 
-	# Hard: legend cards too, but only at a clear.
+	# Hard: legends at a clear with their condition.
 	var h := RunState.new()
 	h.setup(data.balance, data.cards, data.enemies, 9, [], "hard")
 	h.day = 10 * h.days_per_year()
-	h.fame = 4000
-	check(Unlocks.achieved(h).size() == 2, "hard before the clear: the rare and hero cards")
+	h.fame = 3000
+	check(not "hard_clear_fame3000" in Unlocks.achieved(h), "fame 3,000 on hard is not enough before the clear")
 	h.victory = true
-	check(Unlocks.achieved(h).size() == 4 and Unlocks.blocked(h).is_empty(), "hard clear unlocks the legend cards too")
+	var got_h := Unlocks.achieved(h)
+	check("hard_clear_fame3000" in got_h and "hard_clear_no_special" in got_h, "hard clear with 3,000 fame and no special facility: %s" % str(got_h))
+	h.facilities.append({"id": "dragon", "level": 3})
+	check(not "hard_clear_no_special" in Unlocks.achieved(h) and "hard_clear_dragon_only" in Unlocks.achieved(h), "a special facility changes which legend opens")
+	h.facilities.append({"id": "alchemy", "level": 1})
+	check(not "hard_clear_dragon_only" in Unlocks.achieved(h), "only_special refuses a second special facility")
+	h.troops.cavalry = 30
+	check("hard_clear_cavalry30" in Unlocks.achieved(h), "cavalry 30 at the clear")
+
+	# Run stats come from battles.
+	var b := RunState.new()
+	b.setup(data.balance, data.cards, data.enemies, 41)
+	b.troops.infantry = 500
+	b.pending_battle = b.invasions[0]
+	b.fight()
+	check(int(b.unlock_stats().kills) == int(b.invasions[0].count), "kills are counted")
+	check(int(b.unlock_stats().decisive_wins) == 1, "decisive wins are counted")
 
 	var easy_label := Difficulty.label(data.balance, "easy")
 	var normal_label := Difficulty.label(data.balance, "normal")
 	var hard_label := Difficulty.label(data.balance, "hard")
-	check(Unlocks.allowed_difficulties(data.balance, "common") == [easy_label, hard_label], "common: easy and hard")
-	check(Unlocks.allowed_difficulties(data.balance, "rare") == [easy_label, normal_label, hard_label], "rare: every difficulty")
+	check(Unlocks.allowed_difficulties(data.balance, "common") == [easy_label, normal_label, hard_label], "common: every difficulty")
 	check(Unlocks.allowed_difficulties(data.balance, "hero") == [normal_label, hard_label], "hero: normal and hard")
 	check(Unlocks.allowed_difficulties(data.balance, "legend") == [hard_label], "legend: hard only")
 
@@ -191,21 +220,18 @@ func test_unlocks() -> void:
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 	check(Unlocks.load_unlocked(path).is_empty(), "no file = nothing unlocked")
 	var have: Array = ["survive_10"]
-	var fresh := Unlocks.record(h, have, path)
-	check(fresh.size() == 3 and not "survive_10" in fresh, "record returns only new conditions")
-	check(have.size() == 4, "record adds to the list in place")
-	check(Unlocks.record(h, have, path).is_empty(), "nothing new the second time")
-	check(Unlocks.load_unlocked(path).size() == 4, "the file holds the old and the new conditions")
+	var fresh := Unlocks.record(s, have, path)
+	check(not fresh.is_empty() and not "survive_10" in fresh, "record returns only new conditions")
+	check(have.size() == 1 + fresh.size(), "record adds to the list in place")
+	check(Unlocks.record(s, have, path).is_empty(), "nothing new the second time")
+	check(Unlocks.load_unlocked(path).size() == have.size(), "the file holds the old and the new conditions")
 	var none: Array = []
 	var t = RunState.new()
 	t.setup(data.balance, data.cards, data.enemies, 9)
 	Unlocks.record(t, none, path)
-	check(Unlocks.load_unlocked(path).size() == 4, "a run with nothing new leaves the file alone")
+	check(Unlocks.load_unlocked(path).size() == have.size(), "a run with nothing new leaves the file alone")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 
-	var by_id := {}
-	for c in data.cards:
-		by_id[c.id] = c
 	var pool: Array = CardPool.recommended(data.balance)
 	pool.erase("arrow_rain" if "arrow_rain" in pool else pool[0])
 	pool.append("veterans_wisdom")

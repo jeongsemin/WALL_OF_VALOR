@@ -41,6 +41,7 @@ var expansions: int = 0
 var special_unpaid := {}  # special facility ids whose upkeep was not paid this season
 var festival_year: int = -1  # year of the last festival (one festival a year)
 var festival_count: int = 0
+var stats := {}  # counters for unlock conditions: invader_wins, flying_wins, scouted_wins, epic_kills, ...
 var festival_residents: int = 0  # residents who settled after festivals (순례자의 길)
 
 var scouts: Array = []  # {id, level, xp, busy}
@@ -93,6 +94,20 @@ func setup(p_balance: Dictionary, cards: Array, enemies: Array, seed_value: int,
 
 func days_per_year() -> int:
 	return int(balance.days_per_season) * int(balance.seasons_per_year)
+
+
+func add_stat(key: String, amount: int = 1) -> void:
+	stats[key] = int(stats.get(key, 0)) + amount
+
+
+## Everything the unlock conditions look at, in one place.
+func unlock_stats() -> Dictionary:
+	var out := stats.duplicate()
+	out.fame = fame
+	out.years = day / days_per_year()
+	out.festivals = festival_count
+	out.decisive_wins = int(fame_sources.get("decisive", 0)) / max(1, int(balance.fame.decisive))
+	return out
 
 
 func add_fame(source: String, amount: int) -> void:
@@ -508,6 +523,7 @@ func start_major_repair() -> String:
 	if gold < cost:
 		return "골드가 부족합니다 (%d 필요)." % cost
 	gold -= cost
+	add_stat("major_repairs")
 	var days := int(balance.wall_scar.major_repair_days)
 	jobs.build = {"kind": "major_repair", "days_left": days}
 	_log("성벽 대보수 시작: 최대 HP %d%% 복구, %d일, %d골드." % [int(round(wall_scar_pct() * 100)), days, cost])
@@ -834,6 +850,8 @@ func use_card(card_id: String) -> String:
 		return why
 	var c: Dictionary = cards_by_id[card_id]
 	hand.erase(card_id)
+	if c.facility != null:
+		add_stat("school_cards_" + String(c.facility))
 	if c.kind == "passive":
 		_add_to_field(card_id)
 		return ""
@@ -962,8 +980,22 @@ func fight() -> Dictionary:
 		_log("성벽에 오래 남는 손상: 최대 HP -%d (보수로는 복구되지 않음, 대보수 필요)." % int(wall_scar - scar_before))
 
 	battles_won += 1
+	add_stat("kills", int(r.kills))
+	if inv.epic != "":
+		add_stat("epic_kills")
+	if inv.faction == "invader":
+		add_stat("invader_wins")
+	if "flying" in inv.traits:
+		add_stat("flying_wins")
+	if int(inv.get("known", -1)) >= 1:
+		add_stat("scouted_wins")
+	if wall_hp <= wall_max() * 0.1:
+		add_stat("near_death_wins")
+	var decisive: bool = float(r.wall_share) <= float(f.decisive_max_wall_share)
+	if decisive and inv.faction == "invader":
+		add_stat("invader_decisive_wins")
 	# A decisive win (the wall barely scratched) is what a well-scouted, well-prepared defence earns.
-	if float(r.wall_share) <= float(f.decisive_max_wall_share):
+	if decisive:
 		add_fame("decisive", int(f.decisive))
 		_log("[color=#e0b36c][b]완승![/b][/color] 성벽 피해를 최대 HP의 %d%%로 막아 명성 +%d." % [
 			int(round(float(r.wall_share) * 100)), int(f.decisive)])

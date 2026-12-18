@@ -1,22 +1,38 @@
 extends RefCounted
-## Unlock progress kept between runs: which unlock conditions were met, saved on this computer.
-## A condition counts the moment it is met, even if the run is lost later, except for legend
-## cards, which unlock only at a clear. Each difficulty unlocks only some rarities
-## (balance.json "unlocks"). The card can go in the pool from the next run.
+## Unlock progress kept between runs, and the unlock conditions in res://data/unlocks.json.
+## The 25 starter cards are open from the first run. Every other card names a condition:
+## common and rare cards open naturally while playing (build a special facility, win battles),
+## hero and legend cards need a harder condition, and legend conditions are checked at a clear.
+## Each difficulty unlocks only some rarities (balance.json "unlocks"). A condition counts the
+## moment it is met, even if the run is lost later; the card can go in the pool from the next run.
 
 const PATH := "user://progress.json"
+const DATA_PATH := "res://data/unlocks.json"
+const SPECIALS := ["cathedral", "mage_tower", "alchemy", "dragon"]
 
-## Conditions the prototype can check. The others need systems that do not exist yet.
-const TRACKED := ["survive_10", "survive_30", "fame_2500", "fame_4000"]
-const WAITING := {
-	"outer_wall_safe_10": "외성이 생기면 달성할 수 있습니다",
-	"outer_wall_safe_30": "외성이 생기면 달성할 수 있습니다",
-	"clash_flawless": "충돌 이벤트가 생기면 달성할 수 있습니다",
-	"clear_without_support": "후방 지원이 생기면 달성할 수 있습니다",
-}
+static var _defs := {}
 
 
-const RARITY_ORDER := ["common", "rare", "hero", "legend"]
+## Condition id -> {id, text, requires | waiting}.
+static func defs() -> Dictionary:
+	if _defs.is_empty():
+		var data = JSON.parse_string(FileAccess.get_file_as_string(DATA_PATH))
+		for d in data.conditions:
+			_defs[d.id] = d
+	return _defs
+
+
+static func text(cond) -> String:
+	return String(defs()[cond].text) if defs().has(cond) else String(cond)
+
+
+## Conditions the prototype can check; the others wait for a system that does not exist yet.
+static func tracked() -> Array:
+	return defs().keys().filter(func(id): return not defs()[id].has("waiting"))
+
+
+static func waiting_text(cond) -> String:
+	return String(defs()[cond].get("waiting", "")) if defs().has(cond) else ""
 
 
 ## Conditions this run has met and may unlock on its difficulty.
@@ -54,18 +70,40 @@ static func _rarity(state, cond: String) -> String:
 
 ## Conditions this run has met so far, whatever its difficulty.
 static func met(state) -> Array:
-	var out: Array = []
-	# Ten full years have passed once day 0 of year 11 comes, whatever happens that day.
-	if int(state.day) >= 10 * int(state.days_per_year()):
-		out.append("survive_10")
-	if state.victory:
-		out.append("survive_30")
-	if state.fame >= 2500:
-		out.append("fame_2500")
-	if state.fame >= 4000:
-		out.append("fame_4000")
-	# Legend cards unlock only when the run is cleared with their condition met.
-	return out.filter(func(cond): return state.victory or _rarity(state, cond) != "legend")
+	var st: Dictionary = state.unlock_stats()
+	return tracked().filter(func(id): return _check(state, st, defs()[id].requires))
+
+
+static func _check(state, st: Dictionary, requires: Array) -> bool:
+	for r in requires:
+		if r.has("stat"):
+			if int(st.get(r.stat, 0)) < int(r.min):
+				return false
+		elif r.has("facility"):
+			if state.facility_level(r.facility) < int(r.min_level):
+				return false
+		elif r.has("school_cards"):
+			if int(st.get("school_cards_" + String(r.school_cards), 0)) < int(r.min):
+				return false
+		elif r.has("troops"):
+			if int(state.troops[r.troops]) < int(r.min):
+				return false
+		elif r.has("clear"):
+			if not state.victory:
+				return false
+		elif r.has("difficulty"):
+			if state.difficulty != r.difficulty:
+				return false
+		elif r.has("no_special"):
+			if SPECIALS.any(func(id): return state.facility_level(id) > 0):
+				return false
+		elif r.has("only_special"):
+			if SPECIALS.any(func(id): return id != r.only_special and state.facility_level(id) > 0):
+				return false
+		else:
+			push_error("Unknown unlock requirement: %s" % str(r))
+			return false
+	return true
 
 
 static func load_unlocked(path: String = PATH) -> Array:

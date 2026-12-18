@@ -10,7 +10,7 @@ const CardPool = preload("res://scripts/core/card_pool.gd")
 const PoolScreen = preload("res://scripts/ui/pool_screen.gd")
 const Unlocks = preload("res://scripts/core/unlocks.gd")
 
-const RARITY_NAMES := {"common": "기본", "rare": "희귀", "hero": "영웅", "legend": "전설"}
+const RARITY_NAMES := {"common": "일반", "rare": "희귀", "hero": "영웅", "legend": "전설"}
 const RARITY_COLORS := {
 	"common": Color("b8b8b8"), "rare": Color("6ca6e0"), "hero": Color("b07ce0"), "legend": Color("e0b36c"),
 }
@@ -266,13 +266,13 @@ func _check_unlocks() -> void:
 		for c in data.cards:
 			if c.unlock == cond:
 				_on_logged("[%s] " % state.date_text() + "%s 달성 — 하지만 %s에서는 '%s'(%s) 카드가 해금되지 않습니다. %s에서 달성하세요." % [
-					CardPool.UNLOCK_TEXT.get(cond, cond), Difficulty.label(state.balance, state.difficulty), c.name, RARITY_NAMES[c.rarity],
+					Unlocks.text(cond), Difficulty.label(state.balance, state.difficulty), c.name, RARITY_NAMES[c.rarity],
 					"·".join(Unlocks.allowed_difficulties(data.balance, c.rarity))])
 	for cond in Unlocks.record(state, unlocked, unlock_path):
 		for c in data.cards:
 			if c.unlock == cond:
 				_on_logged("[%s] " % state.date_text() + "[color=#e0b36c][b]해금![/b][/color] %s 달성 — '%s' 카드를 다음 판부터 카드 풀에 넣을 수 있습니다." % [
-					CardPool.UNLOCK_TEXT.get(cond, cond), c.name])
+					Unlocks.text(cond), c.name])
 
 
 func _on_logged(text: String) -> void:
