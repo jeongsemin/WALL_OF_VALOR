@@ -680,10 +680,10 @@ func test_outer_wall() -> void:
 	u.facilities.append({"id": "masonry", "level": 3})
 	check(u.outer_cost().days == int(o.rebuild_days) - 5, "masonry Lv3 rebuilds in 15 days")
 
-	# Difficulty: easy's outer wall never falls; hard's takes more damage than normal's.
+	# Difficulty: the outer wall can fall on every difficulty; easy takes less damage, hard more.
 	var easy := RunState.new()
 	easy.setup(data.balance, data.cards, data.enemies, 54, [], "easy")
-	check(not bool(easy.outer_rules().can_fall), "easy: the outer wall cannot fall")
+	check(float(easy.outer_rules().damage_mult) < float(o.damage_mult), "easy: the outer wall takes less damage")
 	easy.expansions = 3
 	easy.gold = 1000000.0
 	easy.start_outer()
@@ -694,11 +694,11 @@ func test_outer_wall() -> void:
 	easy.pending_battle = e_inv
 	var e_wall := easy.wall_hp
 	easy.fight()
-	check(easy.outer_state == "standing" and easy.outer_hp == 1.0, "easy: the outer wall holds at 1 HP")
-	check(easy.wall_hp < e_wall and int(easy.stats.get("outer_falls", 0)) == 0, "easy: the overflow still hurts the inner wall, but no fall")
+	check(easy.outer_state == "fallen" and int(easy.stats.get("outer_falls", 0)) == 1, "easy: the outer wall can still fall")
+	check(easy.wall_hp < e_wall, "easy: the overflow hurts the inner wall")
 	var hard := RunState.new()
 	hard.setup(data.balance, data.cards, data.enemies, 55, [], "hard")
-	check(bool(hard.outer_rules().can_fall) and float(hard.outer_rules().damage_mult) > float(o.damage_mult), "hard: the outer wall falls more easily")
+	check(float(hard.outer_rules().damage_mult) > float(o.damage_mult), "hard: the outer wall falls more easily")
 
 	# Unpaid upkeep wears the wall down.
 	u.gold = 1000000.0

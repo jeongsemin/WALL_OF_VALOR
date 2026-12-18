@@ -952,11 +952,6 @@ func _hit_outer(inv: Dictionary, share: float) -> float:
 		_event("[color=#e0b36c][b]불굴의 요새![/b][/color] 무너지던 외성이 HP %d%%로 버텼습니다 (한 판에 한 번)." % int(float(o.hold_hp_pct) * 100))
 		return 0.0
 	var left: float = share - outer_hp / (omax * mult)
-	if not bool(o.get("can_fall", true)):
-		# Easy is for learning the game: the outer wall holds at 1 HP; only the overflow reaches the inner wall.
-		outer_hp = 1.0
-		_event("[color=#e0b36c][b]외성이 무너지기 직전입니다.[/b][/color] 이 난이도에서는 외성이 함락되지 않습니다. 넘친 피해는 내성이 받았습니다. 성벽 보수로 외성을 고치세요.")
-		return max(0.0, left) * wall_max() * float(o.spill_to_inner)
 	outer_hp = 0.0
 	_outer_fall(inv)
 	return max(0.0, left) * wall_max() * float(o.spill_to_inner)

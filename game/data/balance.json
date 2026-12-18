@@ -10,8 +10,8 @@
   "difficulties": {
     "easy": {
       "label": "초급",
-      "summary": "적이 약하고 세금이 넉넉합니다. 정찰병이 덜 죽고 소문은 3일 전에 들립니다. 외성은 함락되지 않습니다 (게임 방식을 익히는 단계). 일반·희귀 카드만 해금됩니다.",
-      "overrides": {"start": {"gold": 400}, "tax_per_resident_per_day": 0.06, "rumor_days": 3, "scout_levels": {"1": {"death": 0.15}, "2": {"death": 0.08}, "3": {"death": 0.03}}, "battle": {"enemy_unit_power": 22, "boss_power": 250}, "unlocks": {"rarities": ["common", "rare"]}, "facilities": {"rules": {"outer_wall": {"can_fall": false}}}}
+      "summary": "적이 약하고 세금이 넉넉합니다. 정찰병이 덜 죽고 소문은 3일 전에 들립니다. 게임 방식을 익히는 단계라 외성 함락은 드뭅니다. 일반·희귀 카드만 해금됩니다.",
+      "overrides": {"start": {"gold": 400}, "tax_per_resident_per_day": 0.06, "rumor_days": 3, "scout_levels": {"1": {"death": 0.15}, "2": {"death": 0.08}, "3": {"death": 0.03}}, "battle": {"enemy_unit_power": 22, "boss_power": 250}, "unlocks": {"rarities": ["common", "rare"]}, "facilities": {"rules": {"outer_wall": {"damage_mult": 1.2}}}}
     },
     "normal": {
       "label": "중급",
