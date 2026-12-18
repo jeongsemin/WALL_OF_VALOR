@@ -6,6 +6,8 @@ const DataLoader = preload("res://scripts/core/data_loader.gd")
 const RunState = preload("res://scripts/core/run_state.gd")
 const Scouting = preload("res://scripts/core/scouting.gd")
 const Difficulty = preload("res://scripts/core/difficulty.gd")
+const CardPool = preload("res://scripts/core/card_pool.gd")
+const PoolScreen = preload("res://scripts/ui/pool_screen.gd")
 
 const RARITY_NAMES := {"common": "일반", "rare": "희귀", "hero": "영웅", "legend": "전설"}
 const RARITY_COLORS := {
@@ -31,11 +33,29 @@ var facility_select: OptionButton
 var facility_options: Array = []  # {id, index} for each item of facility_select
 var facilities_label: RichTextLabel
 var buttons := {}
+var chosen_pool: Array = []  # card ids the next run uses; set on the pool screen
+var pool_screen
 
 
 func _ready() -> void:
 	data = DataLoader.load_all()
 	_build_ui()
+	chosen_pool = CardPool.recommended(data.balance)
+	pool_screen = PoolScreen.new()
+	add_child(pool_screen)
+	pool_screen.setup(data.balance, data.cards, chosen_pool)
+	pool_screen.start_requested.connect(_on_pool_chosen)
+	new_run()
+	open_pool_screen(false)
+
+
+## The pool screen covers the whole window. Before the first run there is nothing to go back to.
+func open_pool_screen(can_cancel: bool = true) -> void:
+	pool_screen.open(chosen_pool, can_cancel)
+
+
+func _on_pool_chosen(ids: Array) -> void:
+	chosen_pool = ids
 	new_run()
 
 
@@ -45,7 +65,9 @@ func new_run(seed_value: int = -1) -> void:
 	log_label.clear()
 	if seed_value < 0:
 		seed_value = randi()
-	state.setup(data.balance, data.cards, data.enemies, seed_value, [], selected_difficulty())
+	state.setup(data.balance, data.cards, data.enemies, seed_value, chosen_pool, selected_difficulty())
+	if pool_screen != null:
+		pool_screen.visible = false
 	_set_message("")
 	refresh()
 
@@ -164,7 +186,7 @@ func _build_ui() -> void:
 		difficulty_select.set_item_tooltip(difficulty_select.item_count - 1, Difficulty.summary(data.balance, key))
 	difficulty_select.select(Difficulty.ORDER.find(Difficulty.DEFAULT))
 	right.add_child(difficulty_select)
-	_button(right, "new", "새 게임", func(): new_run())
+	_button(right, "new", "새 게임 (카드 풀 고르기)", func(): open_pool_screen())
 
 
 func _column(parent: Control, width: int) -> VBoxContainer:

@@ -8,6 +8,34 @@ func _init() -> void:
 	var main = load("res://scenes/main.tscn").instantiate()
 	root.add_child(main)
 	await process_frame
+
+	# Card pool screen: shown first; start stays off until the pool follows the rules.
+	var ps = main.pool_screen
+	ps.preset_path = "user://smoke_pool_presets.json"
+	if not ps.visible:
+		push_error("pool screen should open on start")
+	ps.load_ids([])
+	if not ps.start_button.disabled:
+		push_error("start must be disabled for an empty pool")
+	for c in main.data.cards:
+		ps.toggle(c.id)
+	print("pool screen: picked %d, problems: %s" % [ps.selected.size(), ps.problems_label.text.replace("\n", " / ")])
+	ps.rarity_filter.select(3)
+	ps.refresh()
+	ps.load_ids(main.data.balance.cards.default_pool)
+	ps.save_slot(0)
+	ps.load_ids([])
+	ps.preset_load[0].pressed.emit()
+	if ps.start_button.disabled:
+		push_error("the saved recommended pool should be valid")
+	ps.start_button.pressed.emit()
+	if ps.visible or main.state.pool != main.data.balance.cards.default_pool:
+		push_error("start should begin a run with the chosen pool")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(ps.preset_path))
+	main.buttons.new.pressed.emit()
+	if not ps.visible or not ps.cancel_button.visible:
+		push_error("new game reopens the pool screen with a way back")
+	ps.cancel_button.pressed.emit()
 	main.new_run(3)
 
 	var presses := 0

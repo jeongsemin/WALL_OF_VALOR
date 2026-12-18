@@ -80,7 +80,7 @@ func setup(p_balance: Dictionary, cards: Array, enemies: Array, seed_value: int,
 	_refresh_residents()
 	_sync_scout_count()
 
-	pool = pool_ids if not pool_ids.is_empty() else balance.cards.default_pool.duplicate()
+	pool = pool_ids.duplicate() if not pool_ids.is_empty() else balance.cards.default_pool.duplicate()
 	invasions = Planner.plan(balance, enemies, rng)
 	_log("[b]%s의 성주로 부임했습니다.[/b] 임기는 %d년입니다. 난이도: %s" % [
 		"요새", int(balance.term_years), Difficulty.label(balance, difficulty)])
@@ -694,12 +694,9 @@ func _finish_facility(job: Dictionary) -> void:
 	if id == "scout_lodge":
 		_sync_scout_count()
 	if is_special(id) and int(job.level) == 1:
-		# Prototype rule until the pool screen exists: a special facility adds its school's cards to the pool.
-		for c in cards_by_id.values():
-			if c.facility == id and c.unlock == null and not c.id in pool:
-				pool.append(c.id)
-		_event("[b]%s 완공.[/b] %s 카드가 카드팩에 나옵니다. 계절마다 유지비 세금 %d일치." % [
-			d.name, d.school, int(d.upkeep_tax_days_per_season)])
+		var in_pool := pool.filter(func(cid): return cards_by_id[cid].facility == id).size()
+		_event("[b]%s 완공.[/b] 풀에 넣은 %s 카드 %d장을 쓸 수 있습니다. 계절마다 유지비 세금 %d일치." % [
+			d.name, d.school, in_pool, int(d.upkeep_tax_days_per_season)])
 		return
 	var text: String = d.levels[int(job.level) - 1].text if not is_special(id) else ""
 	_event("[b]%s Lv%d 완공.[/b] %s" % [d.name, int(job.level), text])

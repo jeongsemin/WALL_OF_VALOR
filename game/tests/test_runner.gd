@@ -10,6 +10,7 @@ const Scouting = preload("res://scripts/core/scouting.gd")
 const CardPack = preload("res://scripts/core/card_pack.gd")
 const Planner = preload("res://scripts/core/invasion_planner.gd")
 const Difficulty = preload("res://scripts/core/difficulty.gd")
+const CardPool = preload("res://scripts/core/card_pool.gd")
 const BalanceSim = preload("res://tests/balance_sim.gd")
 const Battle = preload("res://scripts/core/battle.gd")
 
@@ -22,6 +23,7 @@ func _init() -> void:
 	data = DataLoader.load_all()
 	test_data_tables()
 	test_default_pool()
+	test_card_pool()
 	test_invasion_schedule()
 	test_scouting_rules()
 	test_card_pack()
@@ -69,6 +71,59 @@ func test_default_pool() -> void:
 	var problems := CardPack.validate_pool(pool, data.balance)
 	check(problems.is_empty(), "default pool follows the rules: %s" % str(problems))
 	check(pool.all(func(c): return c.unlock == null), "default pool uses only unlocked cards")
+
+
+func test_card_pool() -> void:
+	print("card pool screen rules")
+	var by_id := {}
+	for c in data.cards:
+		by_id[c.id] = c
+	var rec := CardPool.recommended(data.balance)
+	check(CardPool.problems(rec, by_id, data.balance).is_empty(), "the recommended pool can be played")
+	rec.append("x")
+	check(data.balance.cards.default_pool.size() == 25, "recommended() returns a copy")
+
+	var base: Array = CardPool.recommended(data.balance)
+	var short := base.slice(1)
+	check(not CardPool.problems(short, by_id, data.balance).is_empty(), "24 cards is not a pool")
+	var dup := base.slice(1)
+	dup.append(dup[0])
+	check(CardPool.problems(dup, by_id, data.balance).any(func(p): return p.contains("두 번")), "a card twice is caught")
+	var locked := base.slice(1)
+	locked.append("iron_wall")
+	check(CardPool.problems(locked, by_id, data.balance).any(func(p): return p.contains("해금")), "a locked card is caught")
+	check(CardPool.is_unlocked(by_id.iron_wall, ["iron_wall_unlock_id_does_not_matter"]) == false, "unlock list must name the card's unlock")
+	check(CardPool.is_unlocked(by_id.iron_wall, [by_id.iron_wall.unlock]), "an unlocked card can be picked")
+
+	var commons_active: Array = base.filter(func(id): return by_id[id].rarity == "common" and by_id[id].kind == "active")
+	var legends := base.duplicate()
+	legends.erase(commons_active[0])
+	legends.erase(commons_active[1])
+	legends.append_array(["royal_knights", "rear_mobilization"])
+	check(CardPool.problems(legends, by_id, data.balance).size() > 0, "three legends is too many")
+	var few_active := base.duplicate()
+	var passives := ["watchtower", "regular_tavern", "anti_air_ballista", "festival_square"]
+	for i in 4:
+		few_active.erase(commons_active[i])
+	few_active.append_array(passives)
+	check(CardPool.problems(few_active, by_id, data.balance).size() > 0, "fewer than 10 actives is caught")
+
+	var n := CardPool.counts(base, by_id)
+	check(n.total == 25 and n.active + n.passive == 25 and n.common + n.rare + n.hero + n.legend == 25, "counts add up")
+
+	var path := "user://test_pool_presets.json"
+	if FileAccess.file_exists(path):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+	var empty := CardPool.load_presets(path)
+	check(empty.size() == CardPool.PRESET_SLOTS and empty.all(func(x): return x.is_empty()), "no file = 3 empty slots")
+	check(CardPool.save_preset(1, base, path), "save a preset")
+	var loaded := CardPool.load_presets(path)
+	check(loaded[1] == base and loaded[0].is_empty() and loaded[2].is_empty(), "preset round trip keeps the slot")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+
+	var s = RunState.new()
+	s.setup(data.balance, data.cards, data.enemies, 5, legends.slice(0, 25))
+	check(s.pool == legends.slice(0, 25), "a run uses the pool it was given")
 
 
 func test_invasion_schedule() -> void:
@@ -227,7 +282,7 @@ func test_facilities() -> void:
 	s.hand = ["holy_water", "saints_blessing"]
 	check(s.can_use("holy_water") != "", "fantasy card needs its facility")
 	check(_build(s, "cathedral") == "", "build a cathedral")
-	check("holy_water" in s.pool, "the cathedral adds its cards to the pool")
+	check(s.pool == data.balance.cards.default_pool, "building a special facility leaves the chosen pool as it was")
 	check(s.can_use("holy_water") == "", "common holy card usable at cathedral Lv1")
 	check(s.can_use("saints_blessing") != "", "hero holy card needs cathedral Lv2")
 	check(_build(s, "mage_tower").begins_with("특수 시설은"), "only one special facility before 3 expansions")
