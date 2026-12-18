@@ -142,8 +142,9 @@ func test_unlocks() -> void:
 	s.fame = 2500
 	check("fame_2500" in Unlocks.achieved(s) and not "fame_4000" in Unlocks.achieved(s), "fame 2,500 counts at exactly 2,500")
 	s.fame = 4000
+	check(not "fame_4000" in Unlocks.met(s), "a legend condition does not count before the clear")
 	s.victory = true
-	check(Unlocks.achieved(s).size() == 4, "a clear with 4,000 fame meets all four tracked conditions")
+	check(Unlocks.met(s).size() == 4, "a clear with 4,000 fame meets all four tracked conditions")
 	for id in Unlocks.TRACKED:
 		check(id in CardPool.UNLOCK_TEXT, "tracked condition %s has a card text" % id)
 	for id in Unlocks.WAITING:
@@ -151,35 +152,49 @@ func test_unlocks() -> void:
 	check(Unlocks.TRACKED.size() + Unlocks.WAITING.size() == data.cards.filter(func(c): return c.unlock != null).size(),
 		"every unlock card is either tracked or waiting for its system")
 
-	check(Unlocks.blocked(s).is_empty(), "normal can unlock every rarity")
+	# Normal: rare and hero cards only.
+	var got_n := Unlocks.achieved(s)
+	got_n.sort()
+	check(got_n == ["fame_2500", "survive_10"], "normal unlocks the rare and hero cards: %s" % str(got_n))
+	var no_n := Unlocks.blocked(s)
+	no_n.sort()
+	check(no_n == ["fame_4000", "survive_30"], "normal does not unlock legend cards: %s" % str(no_n))
 
+	# Easy: common and rare cards only.
 	var e := RunState.new()
 	e.setup(data.balance, data.cards, data.enemies, 9, [], "easy")
 	e.day = 10 * e.days_per_year()
 	e.fame = 4000
 	e.victory = true
-	var got := Unlocks.achieved(e)
-	got.sort()
-	check(got == ["fame_2500", "survive_10"], "easy unlocks the rare and hero cards: %s" % str(got))
-	var no := Unlocks.blocked(e)
-	no.sort()
-	check(no == ["fame_4000", "survive_30"], "easy does not unlock legend cards: %s" % str(no))
-	check(Unlocks.excluded_difficulties(data.balance, "legend") == [Difficulty.label(data.balance, "easy")], "only easy excludes legends")
-	check(Unlocks.excluded_difficulties(data.balance, "hero").is_empty(), "every difficulty can unlock hero cards")
+	check(Unlocks.achieved(e) == ["survive_10"], "easy unlocks only the rare card: %s" % str(Unlocks.achieved(e)))
+	check(Unlocks.blocked(e).size() == 3, "easy blocks the hero and legend cards")
+
+	# Hard: legend cards too, but only at a clear.
 	var h := RunState.new()
 	h.setup(data.balance, data.cards, data.enemies, 9, [], "hard")
+	h.day = 10 * h.days_per_year()
+	h.fame = 4000
+	check(Unlocks.achieved(h).size() == 2, "hard before the clear: the rare and hero cards")
 	h.victory = true
-	check("survive_30" in Unlocks.achieved(h), "hard unlocks legends")
+	check(Unlocks.achieved(h).size() == 4 and Unlocks.blocked(h).is_empty(), "hard clear unlocks the legend cards too")
+
+	var easy_label := Difficulty.label(data.balance, "easy")
+	var normal_label := Difficulty.label(data.balance, "normal")
+	var hard_label := Difficulty.label(data.balance, "hard")
+	check(Unlocks.allowed_difficulties(data.balance, "common") == [easy_label, hard_label], "common: easy and hard")
+	check(Unlocks.allowed_difficulties(data.balance, "rare") == [easy_label, normal_label, hard_label], "rare: every difficulty")
+	check(Unlocks.allowed_difficulties(data.balance, "hero") == [normal_label, hard_label], "hero: normal and hard")
+	check(Unlocks.allowed_difficulties(data.balance, "legend") == [hard_label], "legend: hard only")
 
 	var path := "user://test_progress.json"
 	if FileAccess.file_exists(path):
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 	check(Unlocks.load_unlocked(path).is_empty(), "no file = nothing unlocked")
 	var have: Array = ["survive_10"]
-	var fresh := Unlocks.record(s, have, path)
+	var fresh := Unlocks.record(h, have, path)
 	check(fresh.size() == 3 and not "survive_10" in fresh, "record returns only new conditions")
 	check(have.size() == 4, "record adds to the list in place")
-	check(Unlocks.record(s, have, path).is_empty(), "nothing new the second time")
+	check(Unlocks.record(h, have, path).is_empty(), "nothing new the second time")
 	check(Unlocks.load_unlocked(path).size() == 4, "the file holds the old and the new conditions")
 	var none: Array = []
 	var t = RunState.new()

@@ -4,24 +4,24 @@
   "seasons_per_year": 4,
   "term_years": 30,
 
-  "_unlocks": "Highest rarity a run on this difficulty can unlock (easy overrides it).",
-  "unlocks": {"max_rarity": "legend"},
+  "_unlocks": "Card rarities a run on this difficulty can unlock. Legend cards unlock only at a clear.",
+  "unlocks": {"rarities": ["rare", "hero"]},
 
   "difficulties": {
     "easy": {
       "label": "초급",
-      "summary": "적이 약하고 세금이 넉넉합니다. 정찰병이 덜 죽고 소문은 3일 전에 들립니다. 전설 카드는 해금되지 않습니다.",
-      "overrides": {"start": {"gold": 400}, "tax_per_resident_per_day": 0.06, "rumor_days": 3, "scout_levels": {"1": {"death": 0.15}, "2": {"death": 0.08}, "3": {"death": 0.03}}, "battle": {"enemy_unit_power": 22, "boss_power": 250}, "unlocks": {"max_rarity": "hero"}}
+      "summary": "적이 약하고 세금이 넉넉합니다. 정찰병이 덜 죽고 소문은 3일 전에 들립니다. 기본·희귀 카드만 해금됩니다.",
+      "overrides": {"start": {"gold": 400}, "tax_per_resident_per_day": 0.06, "rumor_days": 3, "scout_levels": {"1": {"death": 0.15}, "2": {"death": 0.08}, "3": {"death": 0.03}}, "battle": {"enemy_unit_power": 22, "boss_power": 250}, "unlocks": {"rarities": ["common", "rare"]}}
     },
     "normal": {
       "label": "중급",
-      "summary": "기획서 기준 수치입니다.",
+      "summary": "기획서 기준 수치입니다. 희귀·영웅 카드만 해금됩니다.",
       "overrides": {}
     },
     "hard": {
       "label": "고급",
-      "summary": "적이 훨씬 강하고 정예가 자주 나옵니다. 시작 골드가 적고 소문은 1일 전에야 들립니다.",
-      "overrides": {"start": {"gold": 200}, "rumor_days": 1, "epic_chance": 0.6, "battle": {"enemy_unit_power": 31}}
+      "summary": "적이 훨씬 강하고 정예가 자주 나옵니다. 시작 골드가 적고 소문은 1일 전에야 들립니다. 전설 카드를 해금할 수 있습니다.",
+      "overrides": {"start": {"gold": 200}, "rumor_days": 1, "epic_chance": 0.6, "battle": {"enemy_unit_power": 31}, "unlocks": {"rarities": ["common", "rare", "hero", "legend"]}}
     }
   },
 

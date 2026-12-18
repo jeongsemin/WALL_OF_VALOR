@@ -8,13 +8,13 @@ signal closed
 const CardPool = preload("res://scripts/core/card_pool.gd")
 const Unlocks = preload("res://scripts/core/unlocks.gd")
 
-const RARITY_NAMES := {"common": "일반", "rare": "희귀", "hero": "영웅", "legend": "전설"}
+const RARITY_NAMES := {"common": "기본", "rare": "희귀", "hero": "영웅", "legend": "전설"}
 const RARITY_COLORS := {
 	"common": Color("b8b8b8"), "rare": Color("6ca6e0"), "hero": Color("b07ce0"), "legend": Color("e0b36c"),
 }
 const FACILITY_NAMES := {"cathedral": "성당", "mage_tower": "마법사의 탑", "alchemy": "연금술 공방", "dragon": "용 사육장"}
 const KIND_FILTERS := [["all", "전체 종류"], ["active", "액티브"], ["passive", "비액티브"]]
-const RARITY_FILTERS := [["all", "전체 등급"], ["common", "일반"], ["rare", "희귀"], ["hero", "영웅"], ["legend", "전설"]]
+const RARITY_FILTERS := [["all", "전체 등급"], ["common", "기본"], ["rare", "희귀"], ["hero", "영웅"], ["legend", "전설"]]
 const GROUP_FILTERS := [["all", "일반 + 판타지"], ["base", "일반 카드"], ["fantasy", "판타지 카드"]]
 
 var balance: Dictionary
@@ -236,7 +236,7 @@ func refresh() -> void:
 		_rule("비액티브 %d (%d 이상)" % [n.passive, int(rules.min_passive)], n.passive >= int(rules.min_passive)),
 		_rule("영웅 %d (%d 이하)" % [n.hero, int(rules.max_hero)], n.hero <= int(rules.max_hero)),
 		_rule("전설 %d (%d 이하)" % [n.legend, int(rules.max_legend)], n.legend <= int(rules.max_legend)),
-		"일반 %d · 희귀 %d · 판타지 %d" % [n.common, n.rare, n.fantasy],
+		"기본 %d · 희귀 %d · 판타지 %d" % [n.common, n.rare, n.fantasy],
 		"해금 카드 %d / %d" % [unlock_count(), cards.filter(func(c): return c.unlock != null).size()],
 	]
 	rules_label.text = "   ".join(parts)
@@ -250,7 +250,8 @@ func refresh() -> void:
 		b.disabled = not unlocked_card
 		var note := ""
 		if not unlocked_card:
-			note = "\n[해금 조건: %s]" % CardPool.UNLOCK_TEXT.get(c.unlock, c.unlock)
+			note = "\n[해금: %s · %s]" % [CardPool.UNLOCK_TEXT.get(c.unlock, c.unlock),
+				"·".join(Unlocks.allowed_difficulties(balance, c.rarity))]
 		elif c.unlock != null:
 			note = "\n[해금한 카드]"
 		elif c.facility != null:
@@ -263,9 +264,8 @@ func refresh() -> void:
 		if not unlocked_card and Unlocks.WAITING.has(c.unlock):
 			tip += "\n(%s)" % Unlocks.WAITING[c.unlock]
 		if not unlocked_card:
-			var excluded := Unlocks.excluded_difficulties(balance, c.rarity)
-			if not excluded.is_empty():
-				tip += "\n(%s에서 달성하면 해금되지 않습니다)" % ", ".join(excluded)
+			tip += "\n(%s에서 해금할 수 있습니다%s)" % [", ".join(Unlocks.allowed_difficulties(balance, c.rarity)),
+				", 조건을 맞춘 채 클리어해야 합니다" if c.rarity == "legend" else ""]
 		b.tooltip_text = tip
 
 	for child in pool_list.get_children():

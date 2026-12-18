@@ -1,7 +1,8 @@
 extends RefCounted
 ## Unlock progress kept between runs: which unlock conditions were met, saved on this computer.
-## A condition counts the moment it is met, even if the run is lost later; the card can go in
-## the pool from the next run.
+## A condition counts the moment it is met, even if the run is lost later, except for legend
+## cards, which unlock only at a clear. Each difficulty unlocks only some rarities
+## (balance.json "unlocks"). The card can go in the pool from the next run.
 
 const PATH := "user://progress.json"
 
@@ -23,23 +24,23 @@ static func achieved(state) -> Array:
 	return met(state).filter(func(cond): return allowed(state.balance, _rarity(state, cond)))
 
 
-## Conditions this run has met that its difficulty is too easy to unlock.
+## Conditions this run has met that its difficulty cannot unlock.
 static func blocked(state) -> Array:
 	return met(state).filter(func(cond): return not allowed(state.balance, _rarity(state, cond)))
 
 
 ## Whether a card of this rarity can be unlocked under this (difficulty-merged) balance.
 static func allowed(balance: Dictionary, rarity: String) -> bool:
-	return RARITY_ORDER.find(rarity) <= RARITY_ORDER.find(String(balance.unlocks.max_rarity))
+	return rarity in balance.unlocks.rarities
 
 
-## Labels of the difficulties on which a card of this rarity cannot be unlocked.
-static func excluded_difficulties(balance: Dictionary, rarity: String) -> Array:
+## Labels of the difficulties on which a card of this rarity can be unlocked.
+static func allowed_difficulties(balance: Dictionary, rarity: String) -> Array:
 	var out: Array = []
 	for key in balance.difficulties:
 		var d: Dictionary = balance.difficulties[key]
-		var max_rarity: String = d.overrides.get("unlocks", {}).get("max_rarity", balance.unlocks.max_rarity)
-		if RARITY_ORDER.find(rarity) > RARITY_ORDER.find(max_rarity):
+		var rarities: Array = d.overrides.get("unlocks", {}).get("rarities", balance.unlocks.rarities)
+		if rarity in rarities:
 			out.append(d.label)
 	return out
 
@@ -63,7 +64,8 @@ static func met(state) -> Array:
 		out.append("fame_2500")
 	if state.fame >= 4000:
 		out.append("fame_4000")
-	return out
+	# Legend cards unlock only when the run is cleared with their condition met.
+	return out.filter(func(cond): return state.victory or _rarity(state, cond) != "legend")
 
 
 static func load_unlocked(path: String = PATH) -> Array:
