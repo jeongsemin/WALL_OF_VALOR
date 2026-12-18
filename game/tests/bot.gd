@@ -18,6 +18,11 @@ static var festival_from_year := 8
 static var festival_reserve_days := 180
 ## Set false to leave the plaza out of the build order (for comparing).
 static var build_plaza := true
+## The bot stops at this many expansions (the build order has 3), so its balance runs stay comparable.
+static var max_expansions := 3
+## Set true to have the bot build the outer wall after 3 expansions and rebuild it when it falls
+## (the outer slots stay empty: it is only a second wall for the bot).
+static var build_outer := false
 
 
 ## Share of the tax the bot lets troop upkeep take, so the rest pays for buildings.
@@ -49,7 +54,8 @@ static func turn(s) -> void:
 	# Keep scouts moving, one per direction in turn.
 	for sc in s.idle_scouts():
 		s.send_scouts(["N", "E", "S", "W"][(s.day / 7 + sc.id) % 4], [sc.id])
-	if s.wall_hp < s.wall_max() * 0.95:
+	var outer_hurt: bool = s.outer_state == "standing" and s.outer_hp < s.outer_max() * 0.95
+	if s.wall_hp < s.wall_max() * 0.95 or outer_hurt:
 		s.start_repair()
 	elif s.wall_scar_pct() >= 0.15 and s.gold >= s.major_repair_cost() + s.daily_upkeep() * 30:
 		s.start_major_repair()
@@ -68,9 +74,16 @@ static func _hold_festival(s) -> void:
 
 static func _build_next(s) -> void:
 	var reserve: float = s.daily_upkeep() * 30
+	if build_outer and s.outer_state != "standing" and s.expansions >= int(s.outer_rules().needs_expansions):
+		var why: String = s.outer_check()
+		if why == "" and s.gold >= float(s.outer_cost().cost) + reserve:
+			s.start_outer()
+			return
+		if s.outer_state == "fallen":
+			return  # save up for the rebuild first
 	for step in BUILD_ORDER:
 		if step is String:
-			if s.expansions >= s.max_expansions():
+			if s.expansions >= min(s.max_expansions(), max_expansions):
 				continue
 			if s.gold >= s.expansion_cost() + reserve:
 				s.start_expansion()

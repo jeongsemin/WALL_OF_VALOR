@@ -1,5 +1,5 @@
 {
- "_note": "Unlock conditions. Every card that is not in the starter set names one in cards.json 'unlock'. A condition with 'waiting' needs a system the prototype does not have yet. Requirements: stat (run stats), facility level, school_cards (cards of a special facility's school used), troops, clear, difficulty, no_special, only_special.",
+ "_note": "Unlock conditions. Every card that is not in the starter set names one in cards.json 'unlock'. A condition with 'waiting' needs a system the prototype does not have yet. Requirements: stat (run stats, with min or max), facility level, school_cards (cards of a special facility's school used), troops, clear, difficulty, no_special, only_special.",
  "conditions": [
   {
    "id": "build_cathedral",
@@ -183,7 +183,12 @@
   {
    "id": "outer_wall_safe_10",
    "text": "외성 무함락 10년",
-   "waiting": "외성이 생기면 달성할 수 있습니다"
+   "requires": [
+    {
+     "stat": "outer_safe_years",
+     "min": 10
+    }
+   ]
   },
   {
    "id": "fame_2500",
@@ -356,8 +361,23 @@
   },
   {
    "id": "hard_clear_outer_safe",
-   "text": "고급을 외성 무함락으로 클리어",
-   "waiting": "외성이 생기면 달성할 수 있습니다"
+   "text": "고급을 외성이 한 번도 함락되지 않은 채 클리어",
+   "requires": [
+    {
+     "clear": true
+    },
+    {
+     "difficulty": "hard"
+    },
+    {
+     "stat": "outer_built",
+     "min": 1
+    },
+    {
+     "stat": "outer_falls",
+     "max": 0
+    }
+   ]
   },
   {
    "id": "hard_clear_fame3000",

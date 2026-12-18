@@ -43,6 +43,14 @@ var festival_year: int = -1  # year of the last festival (one festival a year)
 var festival_count: int = 0
 var stats := {}  # counters for unlock conditions: invader_wins, flying_wins, scouted_wins, epic_kills, ...
 var festival_residents: int = 0  # residents who settled after festivals (순례자의 길)
+var outer_state: String = "none"  # none (not built), standing, fallen
+var outer_hp: float = 0.0
+var outer_safe_since: int = -1  # day the outer wall was built or last rebuilt
+var outer_safe_rewarded := false  # the fame for this unbroken stretch was given
+var outer_refugees: int = 0  # residents who fled when monsters took the outer wall; back on rebuild
+var outer_fall_tax: float = 0.0  # daily tax just before the fall (the rebuild cost is based on it)
+var outer_hold_used := false  # 불굴의 요새 holds the outer wall once a run
+var outer_built_year: int = 0
 
 var scouts: Array = []  # {id, level, xp, busy}
 var missions: Array = []  # {scouts, dir, eff, phase, timer, found, report, lost}
@@ -107,6 +115,7 @@ func unlock_stats() -> Dictionary:
 	out.years = day / days_per_year()
 	out.festivals = festival_count
 	out.decisive_wins = int(fame_sources.get("decisive", 0)) / max(1, int(balance.fame.decisive))
+	out.outer_safe_years = max(int(stats.get("outer_safe_years", 0)), outer_safe_years())
 	return out
 
 
@@ -278,6 +287,7 @@ func advance_day() -> bool:
 	_pay_upkeep()
 	if day % int(balance.days_per_season) == 0:
 		_season_start()
+	_check_outer_safe()
 	_progress_jobs()
 	_progress_missions()
 	_check_rumors()
@@ -492,12 +502,15 @@ func start_repair() -> String:
 	if not jobs.build.is_empty():
 		return "건설 작업이 이미 진행 중입니다."
 	var dmg_pct := 1.0 - wall_hp / wall_max()
-	if dmg_pct <= 0.0:
+	var outer_pct := 1.0 - outer_hp / outer_max() if outer_state == "standing" else 0.0
+	if dmg_pct <= 0.0 and outer_pct <= 0.0:
 		return "성벽이 멀쩡합니다."
+	# One job mends both walls: it takes as long as the worse one and costs for both.
 	var p: Dictionary = balance.prep
-	var days := int(ceil(dmg_pct * 100.0 / float(p.repair_pct_per_day)))
+	var days := int(ceil(max(dmg_pct, outer_pct) * 100.0 / float(p.repair_pct_per_day)))
 	days = clamp(days - int(mod("repair_days_minus")), 1, int(p.repair_max_days))
-	var cost := tax_days(ceil(dmg_pct * 10.0) * float(p.repair_cost_tax_days_per_10pct)) * (1.0 - mod("repair_cost_cut"))
+	var tenths: float = ceil(dmg_pct * 10.0) + ceil(outer_pct * 10.0)
+	var cost := tax_days(tenths * float(p.repair_cost_tax_days_per_10pct)) * (1.0 - mod("repair_cost_cut"))
 	cost = round(cost)
 	if gold < cost:
 		return "골드가 부족합니다 (%d 필요)." % cost
@@ -579,6 +592,8 @@ func _progress_jobs() -> void:
 		match job.kind:
 			"repair":
 				wall_hp = wall_max()
+				if outer_state == "standing":
+					outer_hp = outer_max()
 				_event("성벽 보수가 끝났습니다.")
 			"major_repair":
 				var before := wall_max()
@@ -589,6 +604,14 @@ func _progress_jobs() -> void:
 				_finish_facility(job)
 			"expand":
 				_finish_expansion()
+			"outer":
+				_finish_outer()
+			"facility_repair":
+				facilities[int(job.index)].damaged = false
+				_refresh_residents()
+				if facilities[int(job.index)].id == "scout_lodge":
+					_sync_scout_count()
+				_event("%s 수리가 끝났습니다." % facility_def(facilities[int(job.index)].id).name)
 			"hire":
 				troops[job.unit] += int(job.count)
 				_event("%s %d명이 합류했습니다." % [UNIT_NAMES[job.unit], int(job.count)])
@@ -615,7 +638,7 @@ func is_special(id: String) -> bool:
 func facility_level(id: String) -> int:
 	var lv := 0
 	for f in facilities:
-		if f.id == id:
+		if f.id == id and not f.get("damaged", false):
 			lv = max(lv, int(f.level))
 	return lv
 
@@ -624,7 +647,7 @@ func facility_level(id: String) -> int:
 func facility_mod(key: String) -> float:
 	var total := 0.0
 	for f in facilities:
-		if is_special(f.id):
+		if is_special(f.id) or f.get("damaged", false):
 			continue
 		var effect: Dictionary = facility_def(f.id).levels[int(f.level) - 1].effect
 		total += float(effect.get(key, 0.0))
@@ -634,6 +657,21 @@ func facility_mod(key: String) -> float:
 func slots() -> int:
 	var rules: Dictionary = balance.facilities.rules
 	return min(int(rules.max_inner_slots), int(rules.base_slots) + expansions)
+
+
+## Building slots behind the outer wall: none until it is built and the town has grown past 3 expansions.
+func outer_slots() -> int:
+	if outer_state == "none" or expansions == 0:
+		return 0
+	return int(balance.facilities.rules.expansions[expansions - 1].get("outer_slots", 0))
+
+
+func inner_count() -> int:
+	return facilities.filter(func(f): return not f.get("outer", false)).size()
+
+
+func outer_count() -> int:
+	return facilities.filter(func(f): return f.get("outer", false)).size()
 
 
 func special_cap() -> int:
@@ -656,7 +694,7 @@ func _refresh_residents() -> void:
 	var total := int(rules.base_residents) + int(facility_mod("residents")) + festival_residents
 	for i in expansions:
 		total += int(rules.expansions[i].residents)
-	residents = total
+	residents = max(0, total - outer_refugees)
 
 
 ## Days and gold to build (index -1) or upgrade facilities[index] of type id.
@@ -673,10 +711,12 @@ func facility_cost(id: String, index: int = -1) -> Dictionary:
 
 
 ## Why facilities[index] (or a new id when index is -1) cannot be built now; "" if it can.
-func facility_check(id: String, index: int = -1) -> String:
+func facility_check(id: String, index: int = -1, outer: bool = false) -> String:
 	if not jobs.build.is_empty():
 		return "건설 작업이 이미 진행 중입니다."
 	var d := facility_def(id)
+	if index >= 0 and facilities[index].get("damaged", false):
+		return "%s이(가) 파손되었습니다. 먼저 수리하세요." % d.name
 	if index < 0:
 		if facility_level(id) > 0 and not d.get("multiple", false):
 			return "%s은(는) 이미 있습니다. 업그레이드하세요." % d.name
@@ -685,8 +725,15 @@ func facility_check(id: String, index: int = -1) -> String:
 				return "특수 시설은 지금 %d개까지 지을 수 있습니다." % special_cap()
 			if expansions < int(d.needs_expansions):
 				return "%s은(는) 마을을 %d번 확장한 뒤 지을 수 있습니다." % [d.name, int(d.needs_expansions)]
-		if facilities.size() >= slots():
-			return "건물 자리가 없습니다 (%d/%d). 마을을 확장하세요." % [facilities.size(), slots()]
+		if outer:
+			if outer_state == "none":
+				return "외성 자리가 없습니다. 외성을 먼저 지으세요."
+			if outer_state == "fallen":
+				return "외성 자리가 없습니다. 함락된 외성을 먼저 재건하세요."
+			if outer_count() >= outer_slots():
+				return "외성 자리가 없습니다 (%d/%d). 마을을 확장하세요." % [outer_count(), outer_slots()]
+		elif inner_count() >= slots():
+			return "건물 자리가 없습니다 (%d/%d). 마을을 확장하세요." % [inner_count(), slots()]
 	elif int(facilities[index].level) >= 3:
 		return "%s이(가) 최고 레벨입니다." % d.name
 	var c := facility_cost(id, index)
@@ -695,21 +742,22 @@ func facility_check(id: String, index: int = -1) -> String:
 	return ""
 
 
-func start_facility(id: String, index: int = -1) -> String:
-	var why := facility_check(id, index)
+func start_facility(id: String, index: int = -1, outer: bool = false) -> String:
+	var why := facility_check(id, index, outer)
 	if why != "":
 		return why
 	var c := facility_cost(id, index)
 	gold -= float(c.cost)
-	jobs.build = {"kind": "facility", "days_left": int(c.days), "id": id, "index": index, "level": int(c.level)}
-	_log("%s Lv%d %s 시작: %d일, %d골드." % [facility_def(id).name, c.level, "건설" if index < 0 else "업그레이드", c.days, c.cost])
+	jobs.build = {"kind": "facility", "days_left": int(c.days), "id": id, "index": index, "level": int(c.level), "outer": outer}
+	_log("%s Lv%d %s 시작: %d일, %d골드." % [facility_def(id).name, c.level,
+		("외성에 건설" if outer else "건설") if index < 0 else "업그레이드", c.days, c.cost])
 	return ""
 
 
 func _finish_facility(job: Dictionary) -> void:
 	var id: String = job.id
 	if int(job.index) < 0:
-		facilities.append({"id": id, "level": 1})
+		facilities.append({"id": id, "level": 1, "outer": bool(job.get("outer", false))})
 		add_fame("build", int(balance.facilities.rules.build_fame))
 	else:
 		facilities[int(job.index)].level = int(job.level)
@@ -730,7 +778,7 @@ func start_expansion() -> String:
 	if not jobs.build.is_empty():
 		return "건설 작업이 이미 진행 중입니다."
 	if expansions >= max_expansions():
-		return "시제품에서는 마을을 %d번까지 확장할 수 있습니다 (외성은 아직 없음)." % max_expansions()
+		return "마을을 최대(%d번)까지 확장했습니다." % max_expansions()
 	var row: Dictionary = balance.facilities.rules.expansions[expansions]
 	var cost := tax_days(float(row.cost_tax_days))
 	if gold < cost:
@@ -752,8 +800,179 @@ func _finish_expansion() -> void:
 	expansions += 1
 	add_fame("expand", int(balance.facilities.rules.build_fame))
 	_refresh_residents()
-	_event("[b]마을 %d차 확장 완료.[/b] 건물 자리 %d, 주민 +%d, 병력 상한 +%d, 특수 시설 %d개까지." % [
-		expansions, slots(), int(row.residents), int(row.troop_cap), special_cap()])
+	var where := "건물 자리 %d" % slots()
+	if row.has("outer_slots"):
+		where = "외성 자리 %d" % outer_slots() if outer_state != "none" else "외성이 없어 건물 자리는 늘지 않음"
+	_event("[b]마을 %d차 확장 완료.[/b] %s, 주민 +%d, 병력 상한 +%d, 특수 시설 %d개까지." % [
+		expansions, where, int(row.residents), int(row.troop_cap), special_cap()])
+	if expansions == int(outer_rules().needs_expansions) and outer_state == "none":
+		_log("이제 외성을 지을 수 있습니다.")
+
+
+# ---------------------------------------------------------------- outer wall
+
+func outer_rules() -> Dictionary:
+	return balance.facilities.rules.outer_wall
+
+
+func outer_max() -> float:
+	return wall_base_max * float(outer_rules().max_hp_pct) * (1.0 + mod("outer_wall_max_pct"))
+
+
+## Whole years the outer wall has stood since it was built or last rebuilt (0 when it is not standing).
+func outer_safe_years() -> int:
+	if outer_state != "standing":
+		return 0
+	return (day - outer_safe_since) / days_per_year()
+
+
+## Days and gold to build the outer wall, or to rebuild it after a fall.
+func outer_cost() -> Dictionary:
+	var o := outer_rules()
+	if outer_state == "fallen":
+		var days: int = max(1, int(o.rebuild_days) - int(mod("outer_rebuild_days_minus")))
+		return {"days": days, "cost": round(outer_fall_tax * float(o.rebuild_cost_tax_days)), "rebuild": true}
+	return {"days": int(o.build_days), "cost": tax_days(float(o.cost_tax_days)), "rebuild": false}
+
+
+## Why the outer wall cannot be built or rebuilt now; "" if it can.
+func outer_check() -> String:
+	if outer_state == "standing":
+		return "외성이 이미 있습니다."
+	if not jobs.build.is_empty():
+		return "건설 작업이 이미 진행 중입니다."
+	var need := int(outer_rules().needs_expansions)
+	if outer_state == "none" and expansions < need:
+		return "외성은 마을을 %d번 확장한 뒤 지을 수 있습니다 (지금 %d번)." % [need, expansions]
+	var c := outer_cost()
+	if gold < float(c.cost):
+		return "골드가 부족합니다 (%d 필요)." % c.cost
+	return ""
+
+
+func start_outer() -> String:
+	var why := outer_check()
+	if why != "":
+		return why
+	var c := outer_cost()
+	gold -= float(c.cost)
+	jobs.build = {"kind": "outer", "days_left": int(c.days), "rebuild": c.rebuild}
+	_log("외성 %s 시작: %d일, %d골드." % ["재건" if c.rebuild else "건설", c.days, c.cost])
+	return ""
+
+
+func _finish_outer() -> void:
+	var o := outer_rules()
+	var rebuilt := outer_state == "fallen"
+	outer_state = "standing"
+	outer_hp = outer_max()
+	outer_safe_since = day
+	outer_safe_rewarded = false
+	if rebuilt:
+		var back := outer_refugees
+		outer_refugees = 0
+		_refresh_residents()
+		add_stat("outer_rebuilds")
+		# Support from the rear is not in the prototype yet, so every rebuild is the lord's own.
+		add_fame("outer_rebuild", int(o.fame_rebuild))
+		var damaged := facilities.filter(func(f): return f.get("damaged", false)).size()
+		_event("[b]외성 재건 완료.[/b] 스스로 재건해 명성 +%d.%s%s" % [int(o.fame_rebuild),
+			" 피난민 %d명이 돌아왔습니다." % back if back > 0 else "",
+			" 파손된 시설 %d곳은 하나씩 수리해야 합니다." % damaged if damaged > 0 else ""])
+		return
+	add_stat("outer_built")
+	outer_built_year = year()
+	add_fame("outer", int(o.fame_build))
+	_event("[b]외성 완공.[/b] 외성 HP %d, 명성 +%d. 외성이 서 있는 동안 전투 피해를 먼저 받습니다. 계절마다 유지비 세금 %d일치, 외성 자리 %d." % [
+		int(outer_max()), int(o.fame_build), int(o.upkeep_tax_days_per_season), outer_slots()])
+
+
+func _check_outer_safe() -> void:
+	if outer_state != "standing":
+		return
+	var years := outer_safe_years()
+	if years > int(stats.get("outer_safe_years", 0)):
+		stats.outer_safe_years = years
+	var o := outer_rules()
+	if not outer_safe_rewarded and years >= int(o.safe_years):
+		outer_safe_rewarded = true
+		add_fame("outer_safe", int(o.fame_safe))
+		_event("[b]외성 무함락 %d년.[/b] 명성 +%d." % [int(o.safe_years), int(o.fame_safe)])
+
+
+func facility_repair_cost() -> Dictionary:
+	var o := outer_rules()
+	return {"days": int(o.facility_repair_days), "cost": tax_days(float(o.facility_repair_cost_tax_days))}
+
+
+func facility_repair_check(index: int) -> String:
+	if index < 0 or index >= facilities.size() or not facilities[index].get("damaged", false):
+		return "수리할 시설이 아닙니다."
+	if facilities[index].get("outer", false) and outer_state != "standing":
+		return "외성을 먼저 재건해야 수리할 수 있습니다."
+	if not jobs.build.is_empty():
+		return "건설 작업이 이미 진행 중입니다."
+	var c := facility_repair_cost()
+	if gold < float(c.cost):
+		return "골드가 부족합니다 (%d 필요)." % c.cost
+	return ""
+
+
+func start_facility_repair(index: int) -> String:
+	var why := facility_repair_check(index)
+	if why != "":
+		return why
+	var c := facility_repair_cost()
+	gold -= float(c.cost)
+	jobs.build = {"kind": "facility_repair", "days_left": int(c.days), "index": index}
+	_log("%s 수리 시작: %d일, %d골드." % [facility_def(facilities[index].id).name, c.days, c.cost])
+	return ""
+
+
+## While the outer wall stands, the battle's damage share hits it first. Returns the damage
+## that reaches the inner wall.
+func _hit_outer(inv: Dictionary, share: float) -> float:
+	var o := outer_rules()
+	var omax := outer_max()
+	var dmg := share * omax
+	if dmg < outer_hp:
+		outer_hp -= dmg
+		_log("외성이 피해 %d를 막았습니다 (외성 %d / %d)." % [int(dmg), int(outer_hp), int(omax)])
+		return 0.0
+	if field_mod("outer_hold_once") > 0.0 and not outer_hold_used:
+		outer_hold_used = true
+		outer_hp = omax * float(o.hold_hp_pct)
+		_event("[color=#e0b36c][b]불굴의 요새![/b][/color] 무너지던 외성이 HP %d%%로 버텼습니다 (한 판에 한 번)." % int(float(o.hold_hp_pct) * 100))
+		return 0.0
+	var left: float = share - outer_hp / omax
+	outer_hp = 0.0
+	_outer_fall(inv)
+	return max(0.0, left) * wall_max() * float(o.spill_to_inner)
+
+
+func _outer_fall(inv: Dictionary) -> void:
+	var o := outer_rules()
+	outer_fall_tax = daily_tax()
+	outer_state = "fallen"
+	add_stat("outer_falls")
+	var broken: Array = []
+	for f in facilities:
+		if f.get("outer", false) and not f.get("damaged", false):
+			f["damaged"] = true
+			broken.append("%s Lv%d" % [facility_def(f.id).name, int(f.level)])
+	_refresh_residents()
+	var harm := ""
+	if inv.faction == "monster":
+		outer_refugees = int(round(residents * float(o.monster_refugees)))
+		_refresh_residents()
+		harm = "몬스터를 피해 주민 %d명이 피난을 떠났습니다 (외성을 재건하면 돌아옵니다)." % outer_refugees
+	else:
+		var taken: float = round(gold * float(o.invader_plunder))
+		gold -= taken
+		harm = "침략군이 국고에서 %d골드를 약탈했습니다." % taken
+	var c := outer_cost()
+	_event("[color=#e06c6c][b]외성이 함락되었습니다.[/b][/color] 남은 병력이 내성으로 후퇴했습니다. %s%s 재건: %d일, %d골드." % [
+		harm, " 파손된 시설: " + ", ".join(broken) + "." if not broken.is_empty() else "", int(c.days), int(c.cost)])
 
 
 func festival_cost() -> float:
@@ -804,6 +1023,16 @@ func _season_start() -> void:
 		# Lost scouts are replaced by level 1 recruits at the start of each season.
 		_sync_scout_count()
 		_log("새 정찰병이 합류했습니다 (Lv1).")
+	if outer_state == "standing":
+		var o := outer_rules()
+		var upkeep := tax_days(float(o.upkeep_tax_days_per_season))
+		if gold >= upkeep:
+			gold -= upkeep
+			_log("외성 유지비 %d골드를 냈습니다." % upkeep)
+		else:
+			var lost := outer_max() * float(o.unpaid_hp_loss)
+			outer_hp = max(1.0, outer_hp - lost)
+			_event("[color=#e0b36c]외성 유지비 %d골드를 내지 못해 외성이 허물어졌습니다 (HP -%d).[/color]" % [upkeep, int(lost)])
 	special_unpaid = {}
 	for f in facilities:
 		if not is_special(f.id):
@@ -940,6 +1169,8 @@ func fight() -> Dictionary:
 	inv.fought = true
 	pending_battle = {}
 	battle_mods = {}
+	if outer_state == "standing":
+		r.wall_damage = _hit_outer(inv, float(r.wall_share))
 
 	wall_hp -= r.wall_damage
 	var healed := 0

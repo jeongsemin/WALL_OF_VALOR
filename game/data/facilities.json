@@ -12,8 +12,21 @@
     "expansions": [
       { "days": 10, "cost_tax_days": 90,  "residents": 50, "troop_cap": 5, "special_cap": 1 },
       { "days": 10, "cost_tax_days": 135, "residents": 50, "troop_cap": 5, "special_cap": 1 },
-      { "days": 10, "cost_tax_days": 180, "residents": 50, "troop_cap": 5, "special_cap": 2 }
+      { "days": 10, "cost_tax_days": 180, "residents": 50, "troop_cap": 5, "special_cap": 2 },
+      { "days": 10, "cost_tax_days": 225, "residents": 50, "troop_cap": 5, "special_cap": 2, "outer_slots": 4 },
+      { "days": 10, "cost_tax_days": 270, "residents": 50, "troop_cap": 5, "special_cap": 3, "outer_slots": 6 },
+      { "days": 10, "cost_tax_days": 315, "residents": 50, "troop_cap": 5, "special_cap": 3, "outer_slots": 8 }
     ],
+    "_outer_wall": "외성: 3회 확장 뒤 지을 수 있다. 서 있는 동안 전투 피해를 먼저 받는다 (피해 비율 x 외성 최대 HP). 무너지면 남은 피해 비율의 spill_to_inner만큼 내성이 받고, 외성 자리의 시설이 파손되며, 몬스터면 주민 일부가 피난하고 침략군이면 국고 일부를 빼앗긴다. 재건 비용은 함락 직전 세금 기준.",
+    "outer_wall": {
+      "needs_expansions": 3, "build_days": 30, "cost_tax_days": 270,
+      "max_hp_pct": 0.8, "upkeep_tax_days_per_season": 10, "unpaid_hp_loss": 0.25,
+      "spill_to_inner": 0.5, "monster_refugees": 0.2, "invader_plunder": 0.3,
+      "rebuild_days": 20, "rebuild_cost_tax_days": 180,
+      "facility_repair_days": 3, "facility_repair_cost_tax_days": 10,
+      "hold_hp_pct": 0.5,
+      "fame_build": 50, "fame_rebuild": 100, "fame_safe": 100, "safe_years": 10
+    },
     "base_special_cap": 1,
     "festival": { "cost_tax_days": 20, "fame": 20, "max_cost_cut": 0.75 }
   },
@@ -62,7 +75,7 @@
     { "id": "masonry", "name": "석공소", "category": "지원", "levels": [
       { "text": "보수 비용 -20%", "effect": { "repair_cost_cut": 0.20 } },
       { "text": "보수 비용 -35%", "effect": { "repair_cost_cut": 0.35 } },
-      { "text": "보수 비용 -50%, 외성 재건 15일", "effect": { "repair_cost_cut": 0.50 }, "note": "외성" } ] },
+      { "text": "보수 비용 -50%, 외성 재건 15일", "effect": { "repair_cost_cut": 0.50, "outer_rebuild_days_minus": 5 } } ] },
     { "id": "infirmary", "name": "의무소", "category": "지원", "levels": [
       { "text": "전투 후 전사자 10% 회복", "effect": { "heal_losses_pct": 0.10 } },
       { "text": "전투 후 전사자 20% 회복", "effect": { "heal_losses_pct": 0.20 } },

@@ -177,6 +177,7 @@ func _build_ui() -> void:
 	right.add_child(facility_select)
 	_button(right, "build", "건설 / 업그레이드", func(): _build_selected())
 	_button(right, "expand", "마을 확장", func(): _act(func(): return state.start_expansion()))
+	_button(right, "outer", "외성 건설", func(): _act(func(): return state.start_outer()))
 	_button(right, "festival", "축제 열기", func(): _act(func(): return state.hold_festival()))
 
 	_heading(right, "전투")
@@ -254,7 +255,10 @@ func _build_selected() -> void:
 		_set_message("지을 시설을 고르세요.")
 		return
 	var o: Dictionary = facility_options[facility_select.selected]
-	_act(func(): return state.start_facility(o.id, o.index))
+	if o.repair:
+		_act(func(): return state.start_facility_repair(o.index))
+	else:
+		_act(func(): return state.start_facility(o.id, o.index, o.outer))
 
 
 ## Saves any unlock condition the run has just met and tells the player which card it opens.
@@ -306,6 +310,7 @@ func _refresh_status() -> void:
 			int(s.fame_sources.get("decisive", 0)) / max(1, int(s.balance.fame.decisive))],
 		("성벽 %d / %d  (%d%%)" % [s.wall_hp, s.wall_max(), wall_pct]) + (
 			"  [color=#e0b36c]손상 -%d%%[/color]" % int(round(s.wall_scar_pct() * 100)) if s.wall_scar > 0 else ""),
+		_outer_text(),
 		"병력 %d / %d — 보병 %d · 궁수 %d · 기병 %d" % [s.troop_total(), s.troop_cap(), s.troops.infantry, s.troops.archer, s.troops.cavalry],
 		"훈련 단계 %d (공격력 +%d%%)" % [s.train_level, int(s.train_level * float(s.balance.prep.train_atk_per_level) * 100)],
 		"건설: %s" % _job_text(s.jobs.build),
@@ -325,6 +330,17 @@ func _refresh_status() -> void:
 	status_label.text = "\n".join(lines)
 
 
+func _outer_text() -> String:
+	var s = state
+	match s.outer_state:
+		"standing":
+			return "외성 %d / %d  (%d%%) · 무함락 %d년" % [s.outer_hp, s.outer_max(), 100.0 * s.outer_hp / s.outer_max(), s.outer_safe_years()]
+		"fallen":
+			return "[color=#e06c6c]외성 함락됨 — 재건해야 외성 자리를 다시 씁니다[/color]" + (
+				" (피난민 %d명)" % s.outer_refugees if s.outer_refugees > 0 else "")
+	return "외성 없음 (마을 %d회 확장 후 건설 가능)" % int(s.outer_rules().needs_expansions)
+
+
 func _job_text(job: Dictionary) -> String:
 	if job.is_empty():
 		return "없음"
@@ -332,6 +348,10 @@ func _job_text(job: Dictionary) -> String:
 	var what: String = names.get(job.kind, "")
 	if job.kind == "facility":
 		what = "%s Lv%d" % [state.facility_def(job.id).name, job.level]
+	elif job.kind == "outer":
+		what = "외성 재건" if job.rebuild else "외성 건설"
+	elif job.kind == "facility_repair":
+		what = "%s 수리" % state.facility_def(state.facilities[job.index].id).name
 	return "%s (%d일 남음)" % [what, job.days_left]
 
 
@@ -354,12 +374,19 @@ func _refresh_scouts() -> void:
 
 func _refresh_facilities() -> void:
 	var s = state
-	var lines: Array = ["자리 %d/%d · 특수 시설 %d/%d · 마을 확장 %d/%d · 주민 %d" % [
-		s.facilities.size(), s.slots(), s.special_count(), s.special_cap(), s.expansions, s.max_expansions(), s.residents]]
+	var where := "자리 %d/%d" % [s.inner_count(), s.slots()]
+	if s.outer_state != "none":
+		where += " · 외성 자리 %d/%d" % [s.outer_count(), s.outer_slots()]
+	var lines: Array = ["%s · 특수 시설 %d/%d · 마을 확장 %d/%d · 주민 %d" % [
+		where, s.special_count(), s.special_cap(), s.expansions, s.max_expansions(), s.residents]]
 	var parts: Array = []
 	for f in s.facilities:
 		var d: Dictionary = s.facility_def(f.id)
 		var name := "%s Lv%d" % [d.name, f.level]
+		if f.get("outer", false):
+			name += " (외성)"
+		if f.get("damaged", false):
+			name = "[color=#e06c6c]%s 파손[/color]" % name
 		if s.is_special(f.id):
 			name = "[color=#b07ce0]%s[/color]" % name
 			if s.special_unpaid.has(f.id):
@@ -374,16 +401,23 @@ func _refresh_facilities() -> void:
 		keep = facility_options[facility_select.selected]
 	facility_options = []
 	facility_select.clear()
+	for i in s.facilities.size():
+		if s.facilities[i].get("damaged", false):
+			_add_repair_option(i)
 	var defs: Array = s.balance.facilities.general + s.balance.facilities.special
 	for d in defs:
 		for i in s.facilities.size():
-			if s.facilities[i].id == d.id and int(s.facilities[i].level) < 3:
+			if s.facilities[i].id == d.id and int(s.facilities[i].level) < 3 and not s.facilities[i].get("damaged", false):
 				_add_facility_option(d, i)
-		if s.facility_level(d.id) == 0 or d.get("multiple", false):
+		var built: bool = s.facilities.any(func(f): return f.id == d.id)
+		if not built or d.get("multiple", false):
 			_add_facility_option(d, -1)
+			_add_facility_option(d, -1, true)
 	var pick := 0
 	for i in facility_options.size():
-		if facility_options[i].id == keep.get("id", "") and facility_options[i].index == keep.get("index", -2):
+		var o: Dictionary = facility_options[i]
+		if o.id == keep.get("id", "") and o.index == keep.get("index", -2) and o.outer == keep.get("outer", false) \
+				and o.repair == keep.get("repair", false):
 			pick = i
 	if facility_options.size() > 0:
 		facility_select.select(pick)
@@ -392,6 +426,17 @@ func _refresh_facilities() -> void:
 		if s.wall_scar > 0 else "성벽 대보수 (손상 없음)"
 	var exp_cost: float = s.expansion_cost()
 	buttons.expand.text = "마을 확장 (%d골드, 10일)" % exp_cost if exp_cost >= 0 else "마을 확장 (최대)"
+	var oc: Dictionary = s.outer_cost()
+	match s.outer_state:
+		"standing":
+			buttons.outer.text = "외성 (서 있음)"
+		"fallen":
+			buttons.outer.text = "외성 재건 (%d골드, %d일)" % [oc.cost, oc.days]
+		_:
+			buttons.outer.text = "외성 건설 (%d골드, %d일)" % [oc.cost, oc.days] \
+				if s.expansions >= int(s.outer_rules().needs_expansions) \
+				else "외성 건설 (마을 %d회 확장 후)" % int(s.outer_rules().needs_expansions)
+	buttons.outer.tooltip_text = "외성이 서 있는 동안 전투 피해를 먼저 받습니다. 함락되면 외성 시설이 파손되고, 몬스터면 주민이 피난하고 침략군이면 국고를 약탈당합니다. 계절마다 유지비 세금 %d일치." % int(s.outer_rules().upkeep_tax_days_per_season)
 	if s.facility_mod("festival") <= 0:
 		buttons.festival.text = "축제 열기 (광장 필요)"
 	elif s.festival_year == s.year():
@@ -400,11 +445,26 @@ func _refresh_facilities() -> void:
 		buttons.festival.text = "축제 열기 (%d골드, 명성 +%d)" % [s.festival_cost(), s.festival_fame()]
 
 
-func _add_facility_option(d: Dictionary, index: int) -> void:
+func _add_repair_option(index: int) -> void:
+	var s = state
+	var why: String = s.facility_repair_check(index)
+	if why != "" and not why.begins_with("건설 작업이") and not why.begins_with("골드가"):
+		return  # an outer facility cannot be repaired until the outer wall is rebuilt
+	var c: Dictionary = s.facility_repair_cost()
+	var f: Dictionary = s.facilities[index]
+	facility_select.add_item("%s Lv%d 수리 (%d골드, %d일)" % [s.facility_def(f.id).name, f.level, c.cost, c.days])
+	facility_select.set_item_tooltip(facility_select.item_count - 1, "파손된 시설은 수리할 때까지 효과가 없습니다.")
+	facility_options.append({"id": f.id, "index": index, "outer": false, "repair": true})
+
+
+func _add_facility_option(d: Dictionary, index: int, outer: bool = false) -> void:
 	var s = state
 	var c: Dictionary = s.facility_cost(d.id, index)
-	var text := "%s %s (%d골드, %d일)" % [d.name, "건설" if index < 0 else "Lv%d로" % c.level, c.cost, c.days]
-	var why: String = s.facility_check(d.id, index)
+	var verb: String = ("외성에 건설" if outer else "건설") if index < 0 else "Lv%d로" % c.level
+	var text := "%s %s (%d골드, %d일)" % [d.name, verb, c.cost, c.days]
+	if index >= 0 and s.facilities[index].get("outer", false):
+		text = "%s (외성) %s (%d골드, %d일)" % [d.name, verb, c.cost, c.days]
+	var why: String = s.facility_check(d.id, index, outer)
 	if why != "" and not why.begins_with("건설 작업이") and not why.begins_with("골드가"):
 		return  # hide what cannot be built at all right now (no slot, cap, already built)
 	facility_select.add_item(text)
@@ -416,7 +476,7 @@ func _add_facility_option(d: Dictionary, index: int) -> void:
 	else:
 		effect_text = "%s 카드 사용 · 계절마다 유지비 세금 %d일치" % [d.school, int(d.upkeep_tax_days_per_season)]
 	facility_select.set_item_tooltip(facility_select.item_count - 1, effect_text)
-	facility_options.append({"id": d.id, "index": index})
+	facility_options.append({"id": d.id, "index": index, "outer": outer, "repair": false})
 
 
 func _refresh_threats() -> void:
@@ -491,7 +551,7 @@ func _refresh_buttons() -> void:
 	var ended: bool = s.game_over or s.victory
 	for key in ["day", "event", "season"]:
 		buttons[key].disabled = blocked
-	for key in ["scout1", "scout2", "repair", "major_repair", "infantry", "archer", "cavalry", "train", "build", "expand", "festival",
+	for key in ["scout1", "scout2", "repair", "major_repair", "infantry", "archer", "cavalry", "train", "build", "expand", "outer", "festival",
 			"dismiss_infantry", "dismiss_archer", "dismiss_cavalry"]:
 		buttons[key].disabled = ended or battle
 	buttons.fight.disabled = not battle

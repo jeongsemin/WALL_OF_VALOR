@@ -77,7 +77,10 @@ static func met(state) -> Array:
 static func _check(state, st: Dictionary, requires: Array) -> bool:
 	for r in requires:
 		if r.has("stat"):
-			if int(st.get(r.stat, 0)) < int(r.min):
+			var v := int(st.get(r.stat, 0))
+			if r.has("min") and v < int(r.min):
+				return false
+			if r.has("max") and v > int(r.max):
 				return false
 		elif r.has("facility"):
 			if state.facility_level(r.facility) < int(r.min_level):

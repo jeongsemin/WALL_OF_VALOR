@@ -71,6 +71,28 @@ func _init() -> void:
 		presses += 1
 		await process_frame
 
+	# Outer wall: the button builds it after 3 expansions; outer slots show up in the build menu.
+	main.new_run(7)
+	var o = main.state
+	o.expansions = 4
+	o.gold = 1000000.0
+	main.refresh()
+	if not main.buttons.outer.text.begins_with("외성 건설 ("):
+		push_error("outer wall button should offer the build: " + main.buttons.outer.text)
+	main.buttons.outer.pressed.emit()
+	for i in 40:
+		o.advance_day()
+	main.refresh()
+	if o.outer_state != "standing" or not main.status_label.get_parsed_text().contains("외성 "):
+		push_error("the outer wall should stand and show in the status")
+	var outer_items := 0
+	for i in main.facility_select.item_count:
+		if main.facility_select.get_item_text(i).contains("외성에 건설"):
+			outer_items += 1
+	if outer_items == 0:
+		push_error("the build menu should offer outer slots")
+	print("outer wall: %s, %d outer build options" % [main.buttons.outer.text, outer_items])
+
 	# Unlock progress: meeting a condition saves it and opens the card on the pool screen.
 	main.state.fame = 2600
 	main.refresh()

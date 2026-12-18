@@ -35,6 +35,7 @@ func _init() -> void:
 	test_wall_scar()
 	test_fame()
 	test_festival()
+	test_outer_wall()
 	test_upkeep()
 	test_difficulty_presets()
 	test_full_run_simulation()
@@ -516,6 +517,176 @@ func test_festival() -> void:
 	check(s.residents == before + 10, "pilgrims settle after a festival (%d -> %d)" % [before, s.residents])
 	s._refresh_residents()
 	check(s.residents == before + 10, "settled pilgrims stay when residents are recounted")
+
+
+func _monster(s) -> Dictionary:
+	for inv in s.invasions:
+		if inv.faction == "monster" and not inv.fought and not "flying" in inv.traits and not "siege" in inv.traits:
+			return inv
+	return {}
+
+
+func _invader(s) -> Dictionary:
+	for inv in s.invasions:
+		if inv.faction == "invader" and not inv.fought and not "flying" in inv.traits and not "siege" in inv.traits:
+			return inv
+	return {}
+
+
+## Infantry for a power ratio of about `ratio` against inv (a moderate defeat breaks the outer wall
+## without also breaking the inner one).
+func _infantry_for(s, inv: Dictionary, ratio: float) -> int:
+	var b: Dictionary = s.balance.battle
+	var enemy: float = inv.count * float(b.enemy_unit_power) + (float(b.epic_power) if inv.epic != "" else 0.0) \
+		+ (float(b.boss_power) if inv.boss != "" else 0.0)
+	return int(ceil(enemy * ratio / float(b.unit_power.infantry)))
+
+
+func test_outer_wall() -> void:
+	print("outer wall")
+	var o: Dictionary = data.balance.facilities.rules.outer_wall
+	var s := RunState.new()
+	s.setup(data.balance, data.cards, data.enemies, 51)
+	s.gold = 1000000.0
+	check(s.outer_check().begins_with("외성은 마을을"), "no outer wall before 3 expansions")
+	for i in 3:
+		check(s.start_expansion() == "", "expansion %d" % (i + 1))
+		_finish_build_job(s)
+	check(s.outer_slots() == 0 and s.facility_check("market", -1, true).begins_with("외성 자리"), "no outer slots without an outer wall")
+	var fame_before := s.fame
+	var cost: float = s.outer_cost().cost
+	check(is_equal_approx(cost, s.tax_days(float(o.cost_tax_days))), "the outer wall costs its tax days")
+	check(s.start_outer() == "" and s.jobs.build.days_left == int(o.build_days), "the outer wall takes its build days")
+	_finish_build_job(s)
+	check(s.outer_state == "standing" and is_equal_approx(s.outer_hp, s.outer_max()), "the outer wall stands at full HP")
+	check(is_equal_approx(s.outer_max(), 1000.0 * float(o.max_hp_pct)), "outer max HP is a share of the wall's base HP")
+	check(s.fame == fame_before + int(o.fame_build), "building the outer wall gives fame")
+	check(s.outer_check() != "", "only one outer wall")
+	check(s.outer_slots() == 0, "outer slots come with the 4th expansion")
+	check(s.start_expansion() == "", "4th expansion")
+	_finish_build_job(s)
+	check(s.outer_slots() == 4 and s.slots() == 8, "the 4th expansion opens 4 outer slots, the inner stays at 8")
+	s.gold = 1000000.0
+	check(s.start_facility("market", -1, true) == "", "a market behind the outer wall")
+	_finish_build_job(s)
+	check(s.facilities[-1].outer and s.outer_count() == 1, "the market sits in an outer slot")
+	var tax_with_market := s.daily_tax()
+
+	# A battle hits the outer wall first.
+	var inv := _monster(s)
+	s.pending_battle = inv
+	s.troops.infantry = 60
+	var wall_before := s.wall_hp
+	var r: Dictionary = s.fight()
+	check(is_equal_approx(s.wall_hp, wall_before) and s.outer_hp < s.outer_max(), "the outer wall takes the battle's damage")
+	check(is_equal_approx(s.outer_max() - s.outer_hp, float(r.wall_share) * s.outer_max()), "outer damage = damage share x outer max HP")
+	s.pending_pack = []
+
+	# Repair mends both walls.
+	s.gold = 1000000.0
+	check(s.start_repair() == "", "repair starts with only the outer wall hurt")
+	_finish_build_job(s)
+	check(is_equal_approx(s.outer_hp, s.outer_max()), "repair restores the outer wall")
+
+	# A monster attack breaks the outer wall.
+	s.outer_hp = 1.0
+	inv = _monster(s)
+	s.troops = {"infantry": _infantry_for(s, inv, 0.8), "archer": 0, "cavalry": 0}
+	s.pending_battle = inv
+	var residents_before := s.residents
+	r = s.fight()
+	s.pending_pack = []
+	check(s.outer_state == "fallen" and s.outer_hp == 0.0, "the outer wall falls")
+	check(int(s.stats.get("outer_falls", 0)) == 1, "the fall is counted")
+	check(s.wall_hp < wall_before and s.wall_hp > 0.0, "part of the rest of the damage reaches the inner wall")
+	check(is_equal_approx(wall_before - s.wall_hp, r.wall_damage), "the inner wall takes the spilled damage")
+	check(s.facilities[-1].damaged and s.facility_level("market") == 0, "the outer market is damaged and stops working")
+	check(s.outer_refugees > 0 and s.residents < residents_before, "monsters drive residents away")
+	check(s.daily_tax() < tax_with_market, "less tax after the fall")
+	check(s.facility_repair_check(s.facilities.size() - 1).begins_with("외성을 먼저"), "outer facilities wait for the rebuild")
+	check(s.facility_check("market", -1, true).begins_with("외성 자리"), "no building behind a fallen outer wall")
+	var rebuild: Dictionary = s.outer_cost()
+	check(rebuild.rebuild and rebuild.days == int(o.rebuild_days), "rebuilding takes its days")
+	check(is_equal_approx(float(rebuild.cost), round(s.outer_fall_tax * float(o.rebuild_cost_tax_days))), "rebuild cost uses the tax before the fall")
+	s.gold = 1000000.0
+	fame_before = s.fame
+	check(s.start_outer() == "", "rebuild starts")
+	_finish_build_job(s)
+	check(s.outer_state == "standing" and s.outer_refugees == 0, "rebuilt; the refugees come back")
+	check(s.fame == fame_before + int(o.fame_rebuild), "rebuilding on our own gives fame")
+	check(s.facility_repair_check(s.facilities.size() - 1) == "", "the market can be repaired now")
+	s.start_facility_repair(s.facilities.size() - 1)
+	_finish_build_job(s)
+	check(not s.facilities[-1].damaged and s.facility_level("market") == 1, "the market works again")
+
+	# Invaders plunder instead.
+	s.outer_hp = 1.0
+	s.gold = 1000.0
+	inv = _invader(s)
+	s.troops = {"infantry": _infantry_for(s, inv, 0.8), "archer": 0, "cavalry": 0}
+	s.pending_battle = inv
+	s.wall_hp = s.wall_max()
+	s.fight()
+	s.pending_pack = []
+	check(s.outer_state == "fallen" and s.outer_refugees == 0, "invaders take the outer wall without refugees")
+	check(s.gold < 1000.0 * (1.0 - float(o.invader_plunder)) + float(inv.count) * 2.0 + 1.0, "invaders plunder the treasury")
+
+	# Ten unbroken years: fame and the hero unlock.
+	var t := RunState.new()
+	t.setup(data.balance, data.cards, data.enemies, 52)
+	t.expansions = 3
+	t.gold = 1000000.0
+	t.start_outer()
+	_finish_build_job(t)
+	check(not "outer_wall_safe_10" in Unlocks.met(t), "not yet ten years")
+	fame_before = t.fame
+	t.day = t.outer_safe_since + 10 * t.days_per_year() - 1
+	t.advance_day()
+	check(t.fame >= fame_before + int(o.fame_safe), "ten years without a fall gives fame")
+	check("outer_wall_safe_10" in Unlocks.met(t), "ten unbroken years meet the hero condition")
+	t.victory = true
+	t.difficulty = "hard"
+	check("hard_clear_outer_safe" in Unlocks.met(t), "a hard clear with the outer wall never taken")
+	t.stats.outer_falls = 1
+	check(not "hard_clear_outer_safe" in Unlocks.met(t), "a fall breaks the legend condition")
+	check("outer_wall_safe_10" in Unlocks.met(t), "the best stretch still counts for the hero condition")
+
+	# Cards and masonry.
+	var u := RunState.new()
+	u.setup(data.balance, data.cards, data.enemies, 53)
+	u.expansions = 3
+	u.gold = 1000000.0
+	u.start_outer()
+	_finish_build_job(u)
+	var plain_max := u.outer_max()
+	u.field.append({"id": "iron_wall", "enhanced": false})
+	check(is_equal_approx(u.outer_max(), plain_max * 1.4), "철벽 adds 40% outer max HP")
+	u.field.append({"id": "unyielding_fortress", "enhanced": false})
+	u.outer_hp = 1.0
+	u.pending_battle = _monster(u)
+	u.troops = {"infantry": _infantry_for(u, u.pending_battle, 0.8), "archer": 0, "cavalry": 0}
+	u.fight()
+	u.pending_pack = []
+	check(u.outer_state == "standing" and is_equal_approx(u.outer_hp, u.outer_max() * float(o.hold_hp_pct)), "불굴의 요새 holds the wall at 50%")
+	u.outer_hp = 1.0
+	u.pending_battle = _monster(u)
+	u.troops = {"infantry": _infantry_for(u, u.pending_battle, 0.8), "archer": 0, "cavalry": 0}
+	u.wall_hp = u.wall_max()
+	u.fight()
+	u.pending_pack = []
+	check(u.outer_state == "fallen", "불굴의 요새 holds only once a run")
+	u.facilities.append({"id": "masonry", "level": 3})
+	check(u.outer_cost().days == int(o.rebuild_days) - 5, "masonry Lv3 rebuilds in 15 days")
+
+	# Unpaid upkeep wears the wall down.
+	u.gold = 1000000.0
+	u.start_outer()
+	_finish_build_job(u)
+	u.gold = 0.0
+	u.day = (u.day / 90 + 1) * 90 - 1
+	var hp := u.outer_hp
+	u.advance_day()
+	check(u.outer_hp < hp, "unpaid outer upkeep costs outer HP")
 
 
 func test_upkeep() -> void:

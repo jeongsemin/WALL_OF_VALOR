@@ -3,6 +3,7 @@ extends SceneTree
 ##   godot --headless --path game -s tests/balance_sim.gd [-- runs [difficulty overrides_json]]
 ## overrides_json replaces the "overrides" of that preset, for trying numbers, e.g.
 ##   -- 50 hard '{"battle": {"enemy_unit_power": 13}}'
+## With the environment variable BOT_OUTER=1 the bot also builds (and rebuilds) the outer wall.
 
 const DataLoader = preload("res://scripts/core/data_loader.gd")
 const RunState = preload("res://scripts/core/run_state.gd")
@@ -17,6 +18,9 @@ func _init() -> void:
 		runs = int(args[0])
 	var data := DataLoader.load_all()
 	var only := ""
+	if OS.get_environment("BOT_OUTER") == "1":
+		Bot.build_outer = true
+		print("the bot builds the outer wall")
 	if args.size() > 2:
 		only = args[1]
 		data.balance.difficulties[only].overrides = JSON.parse_string(args[2])
@@ -29,6 +33,9 @@ func _init() -> void:
 			Difficulty.label(data.balance, key), key, r.wins, runs, 100.0 * r.wins / runs, r.avg_year, r.earliest])
 		print("  fame of a clear: average %d, %d-%d · clears with 2,500+: %d · festivals per run %.1f" % [
 			r.win_fame_avg, r.win_fame_min, r.win_fame_max, r.fame_2500, r.festivals])
+		if Bot.build_outer:
+			print("  outer wall built in %d runs (average year %.1f) · falls per run %.2f · runs with no fall after building %d" % [
+				r.outer_built, r.outer_year, r.outer_falls, r.outer_safe])
 	quit(0)
 
 
@@ -38,6 +45,10 @@ static func simulate(data: Dictionary, key: String, runs: int) -> Dictionary:
 	var earliest := 31
 	var fames: Array = []
 	var festivals := 0
+	var outer_built := 0
+	var outer_year := 0
+	var outer_falls := 0
+	var outer_safe := 0
 	for seed_value in range(1, runs + 1):
 		var s := RunState.new()
 		s.setup(data.balance, data.cards, data.enemies, seed_value, [], key)
@@ -50,6 +61,12 @@ static func simulate(data: Dictionary, key: String, runs: int) -> Dictionary:
 			earliest = min(earliest, reached)
 		total += reached
 		festivals += s.festival_count
+		if int(s.stats.get("outer_built", 0)) > 0:
+			outer_built += 1
+			outer_year += s.outer_built_year
+			outer_falls += int(s.stats.get("outer_falls", 0))
+			if int(s.stats.get("outer_falls", 0)) == 0:
+				outer_safe += 1
 	var fame_sum := 0
 	for f in fames:
 		fame_sum += f
@@ -60,4 +77,6 @@ static func simulate(data: Dictionary, key: String, runs: int) -> Dictionary:
 		"win_fame_max": fames.max() if not fames.is_empty() else 0,
 		"fame_2500": fames.filter(func(f): return f >= 2500).size(),
 		"festivals": float(festivals) / runs,
+		"outer_built": outer_built, "outer_year": float(outer_year) / max(1, outer_built),
+		"outer_falls": float(outer_falls) / max(1, outer_built), "outer_safe": outer_safe,
 	}
