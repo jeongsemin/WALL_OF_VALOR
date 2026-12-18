@@ -1,16 +1,23 @@
 extends RefCounted
 ## A simple rule-based player used by the headless tests and the balance simulation.
 ## It is not clever: it keeps scouts moving, repairs, builds down a fixed list, hires,
-## trains and uses every card.
+## trains, uses every card and holds a festival each year once the town is settled.
 
 ## Build order: [facility id, level] or "expand". Skipped when it cannot be done.
 const BUILD_ORDER := [
 	["scout_lodge", 1], ["market", 1], ["archery", 1], "expand", ["training_ground", 1],
 	"expand", ["armory", 1], ["market", 2], ["barracks", 2], ["training_ground", 2], "expand",
-	["infirmary", 1], ["scout_lodge", 2], ["armory", 2], ["housing", 2], ["market", 3],
+	["plaza", 1], ["infirmary", 1], ["scout_lodge", 2], ["armory", 2], ["housing", 2], ["market", 3],
 	["barracks", 3], ["training_ground", 3], ["armory", 3], ["scout_lodge", 3], ["housing", 3],
-	["archery", 2], ["infirmary", 2], ["archery", 3], ["infirmary", 3],
+	["archery", 2], ["plaza", 2], ["infirmary", 2], ["archery", 3], ["plaza", 3], ["infirmary", 3],
 ]
+
+## Festivals cost gold the early defence needs, so the bot waits until this year.
+static var festival_from_year := 8
+## Days of troop upkeep the bot keeps in hand after paying for a festival.
+static var festival_reserve_days := 180
+## Set false to leave the plaza out of the build order (for comparing).
+static var build_plaza := true
 
 
 ## Share of the tax the bot lets troop upkeep take, so the rest pays for buildings.
@@ -48,7 +55,15 @@ static func turn(s) -> void:
 		s.start_major_repair()
 	else:
 		_build_next(s)
+	_hold_festival(s)
 	_hire_or_train(s)
+
+
+static func _hold_festival(s) -> void:
+	if s.year() < festival_from_year or s.wall_hp < s.wall_max() * 0.95:
+		return
+	if s.festival_check() == "" and s.gold >= s.festival_cost() + s.daily_upkeep() * festival_reserve_days:
+		s.hold_festival()
 
 
 static func _build_next(s) -> void:
@@ -62,6 +77,8 @@ static func _build_next(s) -> void:
 			return
 		var id: String = step[0]
 		var level: int = step[1]
+		if id == "plaza" and not build_plaza:
+			continue
 		if s.facility_level(id) >= level:
 			continue
 		var index := -1

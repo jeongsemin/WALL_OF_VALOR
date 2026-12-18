@@ -40,6 +40,7 @@ var facilities: Array = []  # {id, level}; one entry per building slot used
 var expansions: int = 0
 var special_unpaid := {}  # special facility ids whose upkeep was not paid this season
 var festival_year: int = -1  # year of the last festival (one festival a year)
+var festival_count: int = 0
 var festival_residents: int = 0  # residents who settled after festivals (순례자의 길)
 
 var scouts: Array = []  # {id, level, xp, busy}
@@ -769,6 +770,7 @@ func hold_festival() -> String:
 	var cost := festival_cost()
 	gold -= cost
 	festival_year = year()
+	festival_count += 1
 	var gained := festival_fame()
 	add_fame("festival", gained)
 	var settled := int(mod("festival_residents"))

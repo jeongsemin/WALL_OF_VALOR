@@ -27,6 +27,8 @@ func _init() -> void:
 		var r := simulate(data, key, runs)
 		print("%s (%s): wins %d/%d (%.0f%%), average year reached %.1f, earliest defeat year %d" % [
 			Difficulty.label(data.balance, key), key, r.wins, runs, 100.0 * r.wins / runs, r.avg_year, r.earliest])
+		print("  fame of a clear: average %d, %d-%d · clears with 2,500+: %d · festivals per run %.1f" % [
+			r.win_fame_avg, r.win_fame_min, r.win_fame_max, r.fame_2500, r.festivals])
 	quit(0)
 
 
@@ -34,6 +36,8 @@ static func simulate(data: Dictionary, key: String, runs: int) -> Dictionary:
 	var wins := 0
 	var total := 0
 	var earliest := 31
+	var fames: Array = []
+	var festivals := 0
 	for seed_value in range(1, runs + 1):
 		var s := RunState.new()
 		s.setup(data.balance, data.cards, data.enemies, seed_value, [], key)
@@ -41,7 +45,19 @@ static func simulate(data: Dictionary, key: String, runs: int) -> Dictionary:
 		var reached: int = 31 if s.victory else s.year()
 		if s.victory:
 			wins += 1
+			fames.append(s.fame)
 		else:
 			earliest = min(earliest, reached)
 		total += reached
-	return {"wins": wins, "avg_year": float(total) / runs, "earliest": earliest}
+		festivals += s.festival_count
+	var fame_sum := 0
+	for f in fames:
+		fame_sum += f
+	return {
+		"wins": wins, "avg_year": float(total) / runs, "earliest": earliest,
+		"win_fame_avg": fame_sum / max(1, fames.size()),
+		"win_fame_min": fames.min() if not fames.is_empty() else 0,
+		"win_fame_max": fames.max() if not fames.is_empty() else 0,
+		"fame_2500": fames.filter(func(f): return f >= 2500).size(),
+		"festivals": float(festivals) / runs,
+	}
