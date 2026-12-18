@@ -39,12 +39,15 @@ static func resolve(state, inv: Dictionary, mods: Dictionary) -> Dictionary:
 	enemy_power *= max(0.3, 1.0 - enemy_cut)
 
 	var ratio: float = my_power / max(enemy_power, 1.0)
-	var dmg: float = enemy_power * float(b.wall_damage_scale) / pow(max(ratio, 0.2), float(b.wall_damage_exponent))
+	# Wall damage is a share of the wall's max HP that depends only on the power ratio,
+	# so the same ratio hurts the same in year 1 and year 30.
+	var share: float = float(b.wall_damage_at_even) / pow(max(ratio, 0.2), float(b.wall_damage_exponent))
 	if "siege" in traits:
-		dmg *= float(b.siege_wall_mult_with_cavalry) if state.troops.cavalry > 0 else float(b.siege_wall_mult)
+		share *= float(b.siege_wall_mult_with_cavalry) if state.troops.cavalry > 0 else float(b.siege_wall_mult)
 	var reduce: float = state.mod("def_pct") + state.field_mod("wall_reduce") + float(mods.get("wall_reduce", 0.0))
-	dmg *= max(0.2, 1.0 - reduce)
-	dmg = min(dmg, enemy_power * 4.0)
+	share *= max(0.2, 1.0 - reduce)
+	share = soft_cap(share, float(b.wall_damage_soft_cap), float(b.wall_damage_over_cap_mult))
+	var dmg: float = share * state.wall_max()
 
 	var loss_frac: float = clamp(0.25 / max(ratio, 0.1), 0.02, 0.6)
 	var losses := {}
@@ -59,3 +62,11 @@ static func resolve(state, inv: Dictionary, mods: Dictionary) -> Dictionary:
 		"losses": losses,
 		"kills": int(inv.count),
 	}
+
+
+## Damage share above cap counts only over_mult as much, so one battle wipes out a full wall
+## only when the defenders are badly outmatched.
+static func soft_cap(share: float, cap: float, over_mult: float) -> float:
+	if share <= cap:
+		return share
+	return cap + (share - cap) * over_mult

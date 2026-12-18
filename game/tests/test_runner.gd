@@ -11,6 +11,7 @@ const CardPack = preload("res://scripts/core/card_pack.gd")
 const Planner = preload("res://scripts/core/invasion_planner.gd")
 const Difficulty = preload("res://scripts/core/difficulty.gd")
 const BalanceSim = preload("res://tests/balance_sim.gd")
+const Battle = preload("res://scripts/core/battle.gd")
 
 var data: Dictionary
 var failures := 0
@@ -26,6 +27,7 @@ func _init() -> void:
 	test_card_pack()
 	test_scout_mission_flow()
 	test_facilities()
+	test_wall_damage_curve()
 	test_upkeep()
 	test_difficulty_presets()
 	test_full_run_simulation()
@@ -233,6 +235,25 @@ func test_facilities() -> void:
 	var r: Dictionary = t.fight()
 	var lost: int = r.losses.infantry
 	check(t.troops.infantry == 100 - lost + int(round(lost * 0.1)), "infirmary Lv1 brings back 10% of the dead")
+
+
+func test_wall_damage_curve() -> void:
+	print("wall damage curve")
+	check(is_equal_approx(Battle.soft_cap(0.5, 0.6, 0.5), 0.5), "below the soft cap nothing changes")
+	check(is_equal_approx(Battle.soft_cap(1.0, 0.6, 0.5), 0.8), "above the soft cap the excess is halved")
+	var s := RunState.new()
+	s.setup(data.balance, data.cards, data.enemies, 31)
+	var early: Dictionary = s.invasions[0]
+	var late: Dictionary = s.invasions[s.invasions.size() - 2]
+	for inv in [early, late]:
+		# Same 1:1 power ratio in any year: give exactly the enemy's power in infantry.
+		var r0: Dictionary = Battle.resolve(s, inv, {})
+		var per_unit: float = r0.my_power / max(1, s.troops.infantry)
+		s.troops.infantry = int(round(r0.enemy_power / per_unit))
+		var r: Dictionary = Battle.resolve(s, inv, {})
+		inv["share"] = r.wall_damage / s.wall_max() * pow(r.ratio, float(s.balance.battle.wall_damage_exponent))
+	check(absf(float(early.share) - float(late.share)) < 0.05 or "siege" in early.traits or "siege" in late.traits,
+		"the same power ratio costs the same share of the wall early and late")
 
 
 func test_upkeep() -> void:

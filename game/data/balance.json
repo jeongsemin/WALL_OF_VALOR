@@ -8,7 +8,7 @@
     "easy": {
       "label": "초급",
       "summary": "적이 약하고 세금이 넉넉합니다. 정찰병이 덜 죽고 소문은 3일 전에 들립니다.",
-      "overrides": {"start": {"gold": 400}, "tax_per_resident_per_day": 0.06, "rumor_days": 3, "scout_levels": {"1": {"death": 0.15}, "2": {"death": 0.08}, "3": {"death": 0.03}}, "battle": {"enemy_unit_power": 10, "boss_power": 250}}
+      "overrides": {"start": {"gold": 400}, "tax_per_resident_per_day": 0.06, "rumor_days": 3, "scout_levels": {"1": {"death": 0.15}, "2": {"death": 0.08}, "3": {"death": 0.03}}, "battle": {"enemy_unit_power": 22, "boss_power": 250}}
     },
     "normal": {
       "label": "중급",
@@ -18,7 +18,7 @@
     "hard": {
       "label": "고급",
       "summary": "적이 훨씬 강하고 정예가 자주 나옵니다. 시작 골드가 적고 소문은 1일 전에야 들립니다.",
-      "overrides": {"start": {"gold": 200}, "rumor_days": 1, "epic_chance": 0.6, "battle": {"enemy_unit_power": 16}}
+      "overrides": {"start": {"gold": 200}, "rumor_days": 1, "epic_chance": 0.6, "battle": {"enemy_unit_power": 33}}
     }
   },
 
@@ -47,7 +47,7 @@
     { "from": 26, "to": 30, "count": 4, "factions": ["monster", "invader"], "boss_year": 30 }
   ],
   "first_invasion_min_day": 20,
-  "enemy_size": { "base": 20, "per_year": 4 },
+  "enemy_size": { "base": 12, "per_year": 4.3 },
   "epic_chance": 0.4,
 
   "scout_levels": {
@@ -74,11 +74,14 @@
 
   "battle": {
     "unit_power": { "infantry": 10, "archer": 10, "cavalry": 12 },
-    "enemy_unit_power": 12,
+    "enemy_unit_power": 28,
     "epic_power": 60,
     "boss_power": 300,
-    "wall_damage_scale": 0.6,
+    "_wall_note": "Wall damage = wall max HP x wall_damage_at_even / ratio^wall_damage_exponent (ratio = our power / enemy power), then siege and defense, then the soft cap: the part above wall_damage_soft_cap counts x wall_damage_over_cap_mult.",
+    "wall_damage_at_even": 0.5,
     "wall_damage_exponent": 1.5,
+    "wall_damage_soft_cap": 0.6,
+    "wall_damage_over_cap_mult": 0.5,
     "siege_wall_mult": 1.5,
     "siege_wall_mult_with_cavalry": 1.2,
     "bounty_gold_per_kill": 2

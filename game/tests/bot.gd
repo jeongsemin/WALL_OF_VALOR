@@ -13,6 +13,10 @@ const BUILD_ORDER := [
 ]
 
 
+## Share of the tax the bot lets troop upkeep take, so the rest pays for buildings.
+const HIRE_SHARE := 0.75
+
+
 static func play_run(s) -> void:
 	var guard := 0
 	while not s.game_over and not s.victory and guard < 20000:
@@ -83,7 +87,8 @@ static func _hire_or_train(s) -> void:
 	var cost: float = float(s.balance.prep.hire_cost_per_unit[unit]) * batch
 	var days_left: int = int(s.balance.term_years) * s.days_per_year() - s.day
 	var deficit: float = max(0.0, upkeep_after - s.daily_tax())
-	if s.troop_total() + batch <= s.troop_cap() and s.gold >= cost + deficit * days_left + upkeep_after * 30:
+	var budget_ok: bool = upkeep_after <= s.daily_tax() * HIRE_SHARE or s.gold >= cost + deficit * days_left + upkeep_after * 30 + 3000
+	if s.troop_total() + batch <= s.troop_cap() and budget_ok and s.gold >= cost + upkeep_after * 30:
 		s.start_hire(unit)
 	else:
 		s.start_train()
