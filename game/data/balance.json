@@ -4,11 +4,14 @@
   "seasons_per_year": 4,
   "term_years": 30,
 
+  "_unlocks": "Highest rarity a run on this difficulty can unlock (easy overrides it).",
+  "unlocks": {"max_rarity": "legend"},
+
   "difficulties": {
     "easy": {
       "label": "초급",
-      "summary": "적이 약하고 세금이 넉넉합니다. 정찰병이 덜 죽고 소문은 3일 전에 들립니다.",
-      "overrides": {"start": {"gold": 400}, "tax_per_resident_per_day": 0.06, "rumor_days": 3, "scout_levels": {"1": {"death": 0.15}, "2": {"death": 0.08}, "3": {"death": 0.03}}, "battle": {"enemy_unit_power": 22, "boss_power": 250}}
+      "summary": "적이 약하고 세금이 넉넉합니다. 정찰병이 덜 죽고 소문은 3일 전에 들립니다. 전설 카드는 해금되지 않습니다.",
+      "overrides": {"start": {"gold": 400}, "tax_per_resident_per_day": 0.06, "rumor_days": 3, "scout_levels": {"1": {"death": 0.15}, "2": {"death": 0.08}, "3": {"death": 0.03}}, "battle": {"enemy_unit_power": 22, "boss_power": 250}, "unlocks": {"max_rarity": "hero"}}
     },
     "normal": {
       "label": "중급",

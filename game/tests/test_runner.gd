@@ -151,6 +151,26 @@ func test_unlocks() -> void:
 	check(Unlocks.TRACKED.size() + Unlocks.WAITING.size() == data.cards.filter(func(c): return c.unlock != null).size(),
 		"every unlock card is either tracked or waiting for its system")
 
+	check(Unlocks.blocked(s).is_empty(), "normal can unlock every rarity")
+
+	var e := RunState.new()
+	e.setup(data.balance, data.cards, data.enemies, 9, [], "easy")
+	e.day = 10 * e.days_per_year()
+	e.fame = 4000
+	e.victory = true
+	var got := Unlocks.achieved(e)
+	got.sort()
+	check(got == ["fame_2500", "survive_10"], "easy unlocks the rare and hero cards: %s" % str(got))
+	var no := Unlocks.blocked(e)
+	no.sort()
+	check(no == ["fame_4000", "survive_30"], "easy does not unlock legend cards: %s" % str(no))
+	check(Unlocks.excluded_difficulties(data.balance, "legend") == [Difficulty.label(data.balance, "easy")], "only easy excludes legends")
+	check(Unlocks.excluded_difficulties(data.balance, "hero").is_empty(), "every difficulty can unlock hero cards")
+	var h := RunState.new()
+	h.setup(data.balance, data.cards, data.enemies, 9, [], "hard")
+	h.victory = true
+	check("survive_30" in Unlocks.achieved(h), "hard unlocks legends")
+
 	var path := "user://test_progress.json"
 	if FileAccess.file_exists(path):
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(path))

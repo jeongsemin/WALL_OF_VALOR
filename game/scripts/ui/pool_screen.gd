@@ -262,6 +262,10 @@ func refresh() -> void:
 			tip += "\n(시제품에서 아직 효과가 없는 카드)"
 		if not unlocked_card and Unlocks.WAITING.has(c.unlock):
 			tip += "\n(%s)" % Unlocks.WAITING[c.unlock]
+		if not unlocked_card:
+			var excluded := Unlocks.excluded_difficulties(balance, c.rarity)
+			if not excluded.is_empty():
+				tip += "\n(%s에서 달성하면 해금되지 않습니다)" % ", ".join(excluded)
 		b.tooltip_text = tip
 
 	for child in pool_list.get_children():

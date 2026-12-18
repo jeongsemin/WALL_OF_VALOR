@@ -38,6 +38,7 @@ var chosen_pool: Array = []  # card ids the next run uses; set on the pool scree
 var pool_screen
 var unlocked: Array = []  # unlock conditions met in any run so far, saved in Unlocks.PATH
 var unlock_path: String = Unlocks.PATH
+var blocked_told: Array = []  # conditions met this run that the difficulty did not unlock, already told
 
 
 func _ready() -> void:
@@ -65,6 +66,7 @@ func _on_pool_chosen(ids: Array) -> void:
 
 func new_run(seed_value: int = -1) -> void:
 	state = RunState.new()
+	blocked_told = []
 	state.logged.connect(_on_logged)
 	log_label.clear()
 	if seed_value < 0:
@@ -257,6 +259,14 @@ func _build_selected() -> void:
 
 ## Saves any unlock condition the run has just met and tells the player which card it opens.
 func _check_unlocks() -> void:
+	for cond in Unlocks.blocked(state):
+		if cond in unlocked or cond in blocked_told:
+			continue
+		blocked_told.append(cond)
+		for c in data.cards:
+			if c.unlock == cond:
+				_on_logged("[%s] " % state.date_text() + "%s 달성 — 하지만 %s에서는 '%s'(%s) 카드가 해금되지 않습니다. 더 높은 난이도에서 달성하세요." % [
+					CardPool.UNLOCK_TEXT.get(cond, cond), Difficulty.label(state.balance, state.difficulty), c.name, RARITY_NAMES[c.rarity]])
 	for cond in Unlocks.record(state, unlocked, unlock_path):
 		for c in data.cards:
 			if c.unlock == cond:

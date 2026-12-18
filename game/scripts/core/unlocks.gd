@@ -15,8 +15,44 @@ const WAITING := {
 }
 
 
-## Conditions this run has met so far.
+const RARITY_ORDER := ["common", "rare", "hero", "legend"]
+
+
+## Conditions this run has met and may unlock on its difficulty.
 static func achieved(state) -> Array:
+	return met(state).filter(func(cond): return allowed(state.balance, _rarity(state, cond)))
+
+
+## Conditions this run has met that its difficulty is too easy to unlock.
+static func blocked(state) -> Array:
+	return met(state).filter(func(cond): return not allowed(state.balance, _rarity(state, cond)))
+
+
+## Whether a card of this rarity can be unlocked under this (difficulty-merged) balance.
+static func allowed(balance: Dictionary, rarity: String) -> bool:
+	return RARITY_ORDER.find(rarity) <= RARITY_ORDER.find(String(balance.unlocks.max_rarity))
+
+
+## Labels of the difficulties on which a card of this rarity cannot be unlocked.
+static func excluded_difficulties(balance: Dictionary, rarity: String) -> Array:
+	var out: Array = []
+	for key in balance.difficulties:
+		var d: Dictionary = balance.difficulties[key]
+		var max_rarity: String = d.overrides.get("unlocks", {}).get("max_rarity", balance.unlocks.max_rarity)
+		if RARITY_ORDER.find(rarity) > RARITY_ORDER.find(max_rarity):
+			out.append(d.label)
+	return out
+
+
+static func _rarity(state, cond: String) -> String:
+	for c in state.cards_by_id.values():
+		if c.unlock == cond:
+			return c.rarity
+	return "legend"
+
+
+## Conditions this run has met so far, whatever its difficulty.
+static func met(state) -> Array:
 	var out: Array = []
 	# Ten full years have passed once day 0 of year 11 comes, whatever happens that day.
 	if int(state.day) >= 10 * int(state.days_per_year()):

@@ -80,6 +80,16 @@ func _init() -> void:
 	if main.pool_screen.catalog_buttons.legendary_bard.disabled:
 		push_error("the unlocked card should be pickable")
 	print("unlocks: %s, pool screen shows %d unlocked cards" % [str(main.unlocked), main.pool_screen.unlock_count()])
+	# Easy does not unlock legend cards, and says so once.
+	main.difficulty_select.select(0)
+	main.new_run(5)
+	main.state.fame = 4000
+	main.refresh()
+	main.refresh()
+	var told: int = main.log_label.get_parsed_text().count("해금되지 않습니다")
+	if "fame_4000" in main.unlocked or told != 1:
+		push_error("easy should not unlock fame 4,000 (told %d times)" % told)
+	print("easy unlocks: %s" % str(main.unlocked))
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(main.unlock_path))
 
 	var s = main.state
