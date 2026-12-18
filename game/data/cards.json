@@ -20,7 +20,7 @@
     {"id": "sow_discord", "name": "이간계", "rarity": "hero", "kind": "active", "facility": null, "unlock": "invader_decisive_3", "text": "침략군 일부가 아군으로 돌아섬 (침략군 전용)", "effect": {"enemy_dmg": 0.25}},
     {"id": "gunpowder_blast", "name": "화약 폭발", "rarity": "legend", "kind": "active", "facility": null, "unlock": "hard_clear_armory3", "text": "한 방향의 적에게 큰 피해", "effect": {"enemy_dmg": 0.4}},
     {"id": "royal_knights", "name": "황실 기사단", "rarity": "legend", "kind": "active", "facility": null, "unlock": "hard_clear_cavalry30", "text": "최정예 기사 10명 소환 (이번 전투)", "effect": {"temp_troops": 40}},
-    {"id": "rear_mobilization", "name": "후방 총동원령", "rarity": "legend", "kind": "active", "facility": null, "unlock": "hard_clear_support10", "text": "지원 요청 1번을 즉시 처리하고 난수 +30", "effect": null},
+    {"id": "rear_mobilization", "name": "후방 총동원령", "rarity": "legend", "kind": "active", "facility": null, "unlock": "hard_clear_support10", "text": "지원 요청 1번을 즉시 처리하고 난수 +30", "effect": {"support_now": 30}},
     {"id": "blacksmith", "name": "대장간", "rarity": "common", "kind": "passive", "facility": null, "unlock": null, "text": "아군 공격력 +10%", "effect": {"atk_pct": 0.1}},
     {"id": "shield_supply", "name": "방패 보급", "rarity": "common", "kind": "passive", "facility": null, "unlock": null, "text": "아군 방어력 +10%", "effect": {"def_pct": 0.1}},
     {"id": "granary", "name": "곡물 창고", "rarity": "common", "kind": "passive", "facility": null, "unlock": null, "text": "세금 +10%", "effect": {"tax_pct": 0.1}},
@@ -35,7 +35,7 @@
     {"id": "supply_line", "name": "병참선", "rarity": "rare", "kind": "passive", "facility": null, "unlock": null, "text": "고용·훈련 기간 -1일", "effect": {"troop_days_minus": 1}},
     {"id": "moat", "name": "해자", "rarity": "rare", "kind": "passive", "facility": null, "unlock": null, "text": "적 이동 속도 -20%", "effect": {"wall_reduce": 0.1}},
     {"id": "festival_square", "name": "축제 광장", "rarity": "rare", "kind": "passive", "facility": null, "unlock": null, "text": "축제 비용 절반, 축제 명성 +10", "effect": {"festival_cost_cut": 0.5, "festival_fame": 10}},
-    {"id": "diplomatic_envoy", "name": "외교 사절", "rarity": "hero", "kind": "passive", "facility": null, "unlock": "support_success_5", "text": "지원 난수 +15", "effect": null},
+    {"id": "diplomatic_envoy", "name": "외교 사절", "rarity": "hero", "kind": "passive", "facility": null, "unlock": "support_success_5", "text": "지원 난수 +15", "effect": {"support_roll_plus": 15}},
     {"id": "wall_extension", "name": "성벽 증축", "rarity": "hero", "kind": "passive", "facility": null, "unlock": "major_repairs_3", "text": "성벽 최대 HP +25%", "effect": {"wall_max_pct": 0.25}},
     {"id": "war_hero_statue", "name": "전쟁 영웅 동상", "rarity": "hero", "kind": "passive", "facility": null, "unlock": "decisive_wins_10", "text": "전투가 시작될 때 \"함성\" 자동 발동", "effect": {"atk_pct": 0.1}},
     {"id": "repeating_ballista", "name": "연발 쇠뇌탑", "rarity": "hero", "kind": "passive", "facility": null, "unlock": "archery3_kills_1000", "text": "전투마다 무작위 적 3마리 공격", "effect": {"enemy_dmg_auto": 0.05}},
@@ -68,6 +68,6 @@
     {"id": "legendary_bard", "name": "전설의 음유시인", "rarity": "hero", "kind": "passive", "facility": null, "unlock": "fame_2500", "text": "음유시인의 추가 곡 모두 무료", "effect": null},
     {"id": "peoples_hero", "name": "백성의 영웅", "rarity": "legend", "kind": "passive", "facility": null, "unlock": "hard_clear_fame3000", "text": "적 처치 명성 2배, 세금 +20%", "effect": {"tax_pct": 0.2}},
     {"id": "monster_bait", "name": "몬스터 미끼", "rarity": "hero", "kind": "active", "facility": null, "unlock": "clash_flawless", "text": "몬스터가 침략군을 공격 (협공을 충돌로 바꿈)", "effect": null},
-    {"id": "self_reliance", "name": "자급자족", "rarity": "legend", "kind": "passive", "facility": null, "unlock": "hard_clear_no_support", "text": "세금 +30%, 대신 지원 요청 불가", "effect": {"tax_pct": 0.3}}
+    {"id": "self_reliance", "name": "자급자족", "rarity": "legend", "kind": "passive", "facility": null, "unlock": "hard_clear_no_support", "text": "세금 +30%, 대신 지원 요청 불가", "effect": {"tax_pct": 0.3, "no_support": 1}}
   ]
 }

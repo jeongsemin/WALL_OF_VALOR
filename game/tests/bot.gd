@@ -75,6 +75,8 @@ static func _hold_festival(s) -> void:
 static func _build_next(s) -> void:
 	var reserve: float = s.daily_upkeep() * 30
 	if build_outer and s.outer_state != "standing" and s.expansions >= int(s.outer_rules().needs_expansions):
+		if s.outer_state == "fallen" and s.support_check() == "":
+			s.request_support()  # ask the rear first: it costs only a scout's time
 		var why: String = s.outer_check()
 		if why == "" and s.gold >= float(s.outer_cost().cost) + reserve:
 			s.start_outer()

@@ -92,6 +92,17 @@ func _init() -> void:
 	if outer_items == 0:
 		push_error("the build menu should offer outer slots")
 	print("outer wall: %s, %d outer build options" % [main.buttons.outer.text, outer_items])
+	# Support from the rear: once the outer wall has fallen, the button sends a scout.
+	o.facilities.append({"id": "scout_lodge", "level": 1})
+	o._sync_scout_count()
+	o.outer_state = "fallen"
+	o.outer_fall_tax = o.daily_tax()
+	main.refresh()
+	var support_text: String = main.buttons.support.text
+	main.buttons.support.pressed.emit()
+	if o.support_trips.size() != 1 or not main.scouts_label.get_parsed_text().contains("후방 지원 요청 중"):
+		push_error("the support button should send a scout to the rear")
+	print("support: %s -> %s" % [support_text, main.buttons.support.text])
 
 	# Unlock progress: meeting a condition saves it and opens the card on the pool screen.
 	main.state.fame = 2600

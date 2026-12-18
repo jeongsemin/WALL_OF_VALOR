@@ -143,8 +143,13 @@
   },
   {
    "id": "support_success_5",
-   "text": "한 판에서 후방 지원 5번 받기",
-   "waiting": "후방 지원이 생기면 달성할 수 있습니다"
+   "text": "한 판에서 후방 지원을 3번 모두 받기",
+   "requires": [
+    {
+     "stat": "support_received",
+     "min": 3
+    }
+   ]
   },
   {
    "id": "major_repairs_3",
@@ -309,8 +314,19 @@
   },
   {
    "id": "hard_clear_support10",
-   "text": "고급을 후방 지원 10번 이상 받고 클리어",
-   "waiting": "후방 지원이 생기면 달성할 수 있습니다"
+   "text": "고급을 후방 지원 3번을 모두 받고 클리어",
+   "requires": [
+    {
+     "clear": true
+    },
+    {
+     "difficulty": "hard"
+    },
+    {
+     "stat": "support_received",
+     "min": 3
+    }
+   ]
   },
   {
    "id": "hard_clear_near_death3",
@@ -397,8 +413,23 @@
   },
   {
    "id": "hard_clear_no_support",
-   "text": "고급을 후방 지원 없이 클리어",
-   "waiting": "후방 지원이 생기면 달성할 수 있습니다"
+   "text": "고급을 외성이 함락되고도 후방 지원을 요청하지 않고 클리어",
+   "requires": [
+    {
+     "clear": true
+    },
+    {
+     "difficulty": "hard"
+    },
+    {
+     "stat": "outer_falls",
+     "min": 1
+    },
+    {
+     "stat": "support_requests",
+     "max": 0
+    }
+   ]
   },
   {
    "id": "hard_clear_cathedral_only",

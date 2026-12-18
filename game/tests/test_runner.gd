@@ -36,6 +36,7 @@ func _init() -> void:
 	test_fame()
 	test_festival()
 	test_outer_wall()
+	test_support()
 	test_upkeep()
 	test_difficulty_presets()
 	test_full_run_simulation()
@@ -687,6 +688,103 @@ func test_outer_wall() -> void:
 	var hp := u.outer_hp
 	u.advance_day()
 	check(u.outer_hp < hp, "unpaid outer upkeep costs outer HP")
+
+
+## A run whose outer wall has just fallen to monsters, with a scout lodge (2 scouts).
+func _fallen_run(seed_value: int) -> RunState:
+	var s := RunState.new()
+	s.setup(data.balance, data.cards, data.enemies, seed_value)
+	s.expansions = 3
+	_build(s, "scout_lodge")
+	s.gold = 1000000.0
+	s.start_outer()
+	_finish_build_job(s)
+	s.outer_hp = 1.0
+	var inv := _monster(s)
+	s.troops = {"infantry": _infantry_for(s, inv, 0.8), "archer": 0, "cavalry": 0}
+	s.wall_hp = s.wall_max()
+	s.pending_battle = inv
+	s.fight()
+	s.pending_pack = []
+	return s
+
+
+func test_support() -> void:
+	print("support from the rear")
+	var r: Dictionary = data.balance.support
+	var s := RunState.new()
+	s.setup(data.balance, data.cards, data.enemies, 61)
+	check(s.support_check(false).begins_with("후방 지원은 외성이"), "no support before the outer wall falls")
+
+	# The table: about 87 days of tax on average with no bonus, as the design says.
+	var total := 0.0
+	var lost := 0
+	for i in 20000:
+		var res: Dictionary = s._support_result(0)
+		total += float(res.row.tax_days)
+		if res.row.get("scout", "") == "lost":
+			lost += 1
+	check(abs(total / 20000.0 - 87.0) < 6.0, "average support about 87 tax days (got %.1f)" % (total / 20000.0))
+	check(abs(lost / 20000.0 - 0.058) < 0.01, "about 5.8%% of scouts do not return (got %.3f)" % (lost / 20000.0))
+	check(s._support_result(1000).row.tax_days == 360, "a high total gives a year of tax")
+	check(s._support_result(-1000).row.get("scout", "") == "lost", "below the range is a failure")
+
+	s = _fallen_run(62)
+	check(s.outer_state == "fallen" and s.scouts.size() == 2, "outer wall fallen, 2 scouts at hand")
+	check(s.support_roll_bonus() == -int(r.fall_penalty), "each fall takes %d off the roll" % int(r.fall_penalty))
+	s.field.append({"id": "diplomatic_envoy", "enhanced": false})
+	check(s.support_roll_bonus() == -int(r.fall_penalty) + 15, "외교 사절 adds 15")
+	check(s.request_support() == "", "a scout goes to the rear")
+	check(s.idle_scouts().size() == 1 and s.support_left() == 2, "the scout is away; 2 requests left")
+	var trip: Dictionary = s.support_trips[0]
+	var gold_before := s.gold
+	var gained := 0.0
+	for i in int(r.trip_days):
+		gained += s.daily_tax() - s.daily_upkeep()
+		s.advance_day()
+	check(s.support_trips.size() <= 1 and not s.support_trips.has(trip) or trip.phase == "injured", "the trip ends after its days")
+	check(s.gold >= gold_before + gained - 1.0, "support never takes gold")
+
+	# Rows: a lost scout and an injured one.
+	var t := _fallen_run(63)
+	t.request_support()
+	var tr: Dictionary = t.support_trips[0]
+	t._apply_support({"roll": -95, "value": -95, "row": r.rows[0]}, tr)
+	check(t.scouts.size() == 1 and t.support_trips.is_empty(), "a failed request loses the scout")
+	t.request_support()
+	tr = t.support_trips[0]
+	var g := t.gold
+	t._apply_support({"roll": -60, "value": -60, "row": r.rows[1]}, tr)
+	check(is_equal_approx(t.gold - g, round(t.outer_fall_tax * 5.0)), "a poor result pays 5 days of the tax before the fall")
+	check(tr.phase == "injured" and t.idle_scouts().is_empty(), "the injured scout rests")
+	t.advance_day()
+	t.advance_day()
+	check(t.idle_scouts().size() == 1, "the injured scout is back after 2 days")
+	check(t.request_support() == "", "third request")
+	check(t.support_left() == 0 and t.support_check(false).begins_with("지원 요청은 한 판에"), "three requests a run")
+	t.stats.support_received = 3
+	check("support_success_5" in Unlocks.met(t), "three supports received meet the hero condition")
+
+	# Rebuild fame only without support; 자급자족 blocks requests; 후방 총동원령 needs no scout.
+	var u := _fallen_run(64)
+	u.field.append({"id": "self_reliance", "enhanced": false})
+	check(u.support_check().begins_with("자급자족"), "자급자족 blocks support")
+	u.field.clear()
+	u.hand = ["rear_mobilization"]
+	var before := u.gold
+	check(u.use_card("rear_mobilization") == "", "후방 총동원령 is used")
+	check(int(u.stats.support_requests) == 1 and u.idle_scouts().size() == 2, "it counts as a request without a scout")
+	check(u.gold >= before, "it pays out at once")
+	var fame := u.fame
+	u.gold = 1000000.0
+	u.start_outer()
+	_finish_build_job(u)
+	check(u.fame == fame, "no self-rebuild fame after asking for support")
+	u.victory = true
+	u.difficulty = "hard"
+	check(not "hard_clear_no_support" in Unlocks.met(u), "asking for support breaks 자급자족's condition")
+	u.stats.support_requests = 0
+	check("hard_clear_no_support" in Unlocks.met(u), "a hard clear after a fall, never asking, meets it")
 
 
 func test_upkeep() -> void:

@@ -51,6 +51,8 @@ var outer_refugees: int = 0  # residents who fled when monsters took the outer w
 var outer_fall_tax: float = 0.0  # daily tax just before the fall (the rebuild cost is based on it)
 var outer_hold_used := false  # 불굴의 요새 holds the outer wall once a run
 var outer_built_year: int = 0
+var support_trips: Array = []  # {scout, timer, phase}: phase "trip" (to the rear and back) or "injured"
+var support_since_fall: int = 0  # support requests since the outer wall last fell
 
 var scouts: Array = []  # {id, level, xp, busy}
 var missions: Array = []  # {scouts, dir, eff, phase, timer, found, report, lost}
@@ -290,6 +292,7 @@ func advance_day() -> bool:
 	_check_outer_safe()
 	_progress_jobs()
 	_progress_missions()
+	_progress_support()
 	_check_rumors()
 	for inv in invasions:
 		if not inv.fought and inv.day == day:
@@ -873,10 +876,12 @@ func _finish_outer() -> void:
 		outer_refugees = 0
 		_refresh_residents()
 		add_stat("outer_rebuilds")
-		# Support from the rear is not in the prototype yet, so every rebuild is the lord's own.
-		add_fame("outer_rebuild", int(o.fame_rebuild))
+		var how := "후방 지원을 받아 재건했습니다."
+		if support_since_fall == 0:
+			add_fame("outer_rebuild", int(o.fame_rebuild))
+			how = "지원 요청 없이 스스로 재건해 명성 +%d." % int(o.fame_rebuild)
 		var damaged := facilities.filter(func(f): return f.get("damaged", false)).size()
-		_event("[b]외성 재건 완료.[/b] 스스로 재건해 명성 +%d.%s%s" % [int(o.fame_rebuild),
+		_event("[b]외성 재건 완료.[/b] %s%s%s" % [how,
 			" 피난민 %d명이 돌아왔습니다." % back if back > 0 else "",
 			" 파손된 시설 %d곳은 하나씩 수리해야 합니다." % damaged if damaged > 0 else ""])
 		return
@@ -954,6 +959,7 @@ func _outer_fall(inv: Dictionary) -> void:
 	var o := outer_rules()
 	outer_fall_tax = daily_tax()
 	outer_state = "fallen"
+	support_since_fall = 0
 	add_stat("outer_falls")
 	var broken: Array = []
 	for f in facilities:
@@ -971,8 +977,118 @@ func _outer_fall(inv: Dictionary) -> void:
 		gold -= taken
 		harm = "침략군이 국고에서 %d골드를 약탈했습니다." % taken
 	var c := outer_cost()
-	_event("[color=#e06c6c][b]외성이 함락되었습니다.[/b][/color] 남은 병력이 내성으로 후퇴했습니다. %s%s 재건: %d일, %d골드." % [
-		harm, " 파손된 시설: " + ", ".join(broken) + "." if not broken.is_empty() else "", int(c.days), int(c.cost)])
+	_event("[color=#e06c6c][b]외성이 함락되었습니다.[/b][/color] 남은 병력이 내성으로 후퇴했습니다. %s%s 재건: %d일, %d골드.%s" % [
+		harm, " 파손된 시설: " + ", ".join(broken) + "." if not broken.is_empty() else "", int(c.days), int(c.cost),
+		" 정찰병을 후방으로 보내 지원을 요청할 수 있습니다 (%d번 남음)." % support_left() if support_left() > 0 else ""])
+
+
+# ---------------------------------------------------------------- support from the rear
+
+func support_rules() -> Dictionary:
+	return balance.support
+
+
+func support_left() -> int:
+	return int(support_rules().max_requests) - int(stats.get("support_requests", 0))
+
+
+## Added to every support roll: -fall_penalty for each time the outer wall fell, plus cards.
+func support_roll_bonus() -> int:
+	return -int(support_rules().fall_penalty) * int(stats.get("outer_falls", 0)) + int(mod("support_roll_plus"))
+
+
+## Why support cannot be requested now; "" if it can. need_scout is false for the card that needs no scout.
+func support_check(need_scout: bool = true) -> String:
+	if mod("no_support") > 0.0:
+		return "자급자족이 필드에 있어 지원을 요청할 수 없습니다."
+	if outer_state != "fallen":
+		return "후방 지원은 외성이 함락된 동안에만 요청할 수 있습니다."
+	if support_left() <= 0:
+		return "지원 요청은 한 판에 %d번까지입니다." % int(support_rules().max_requests)
+	if not pending_battle.is_empty():
+		return "전투 중에는 지원을 요청할 수 없습니다."
+	if need_scout:
+		if scouts.is_empty():
+			return "후방으로 보낼 정찰병이 없습니다."
+		if idle_scouts().is_empty():
+			return "쉬고 있는 정찰병이 없습니다."
+	return ""
+
+
+func request_support() -> String:
+	var why := support_check()
+	if why != "":
+		return why
+	var scout: Dictionary = idle_scouts()[0]
+	scout.busy = true
+	_begin_request()
+	var days := int(support_rules().trip_days)
+	support_trips.append({"scout": scout.id, "timer": days, "phase": "trip"})
+	_log("Lv%d 정찰병을 후방으로 보내 지원을 요청했습니다. 돌아오기까지 %d일 (남은 요청 %d번, 난수 보정 %+d)." % [
+		int(scout.level), days, support_left(), support_roll_bonus()])
+	return ""
+
+
+func _begin_request() -> void:
+	add_stat("support_requests")
+	support_since_fall += 1
+
+
+func _progress_support() -> void:
+	for t in support_trips.duplicate():
+		t.timer -= 1
+		if t.timer > 0:
+			continue
+		if t.phase == "trip":
+			_apply_support(_support_result(0), t)
+		else:
+			support_trips.erase(t)
+			var s := _scout(int(t.scout))
+			if not s.is_empty():
+				s.busy = false
+			_log("다친 정찰병이 회복했습니다.")
+
+
+## Rolls a support request: the roll, the total with the bonus and the matching row.
+func _support_result(extra: int) -> Dictionary:
+	var r := support_rules()
+	var roll := rng.randi_range(int(r.roll_min), int(r.roll_max))
+	var value := roll + support_roll_bonus() + extra
+	var row: Dictionary = r.rows[0]
+	if value >= int(r.roll_min):
+		for candidate in r.rows:
+			if value <= int(candidate.max):
+				row = candidate
+				break
+	return {"roll": roll, "value": value, "row": row}
+
+
+## Pays out a support result. trip is the scout's trip ({} for the card that needs no scout).
+func _apply_support(res: Dictionary, trip: Dictionary) -> void:
+	var row: Dictionary = res.row
+	var amount: float = round(outer_fall_tax * float(row.tax_days))
+	gold += amount
+	if amount > 0.0:
+		add_stat("support_received")
+	var scout_text := ""
+	if not trip.is_empty():
+		var s := _scout(int(trip.scout))
+		match String(row.get("scout", "")):
+			"lost":
+				support_trips.erase(trip)
+				scouts = scouts.filter(func(x): return x.id != int(trip.scout))
+				scout_text = " 정찰병은 돌아오지 않았습니다."
+			"injured":
+				trip.phase = "injured"
+				trip.timer = int(support_rules().injured_days)
+				scout_text = " 정찰병이 다쳐서 %d일 뒤에 다시 나갈 수 있습니다." % int(support_rules().injured_days)
+			_:
+				support_trips.erase(trip)
+				if not s.is_empty():
+					s.busy = false
+	var got := "%s: %d골드 (함락 전 세금 %d일치)." % [row.text, amount, int(row.tax_days)] if amount > 0.0 else "지원을 받지 못했습니다."
+	_event("[b]후방 지원[/b] — 난수 %d%s = %d. %s%s" % [int(res.roll),
+		" %+d" % (int(res.value) - int(res.roll)) if int(res.value) != int(res.roll) else "", int(res.value), got, scout_text])
 
 
 func festival_cost() -> float:
@@ -1062,6 +1178,10 @@ func can_use(card_id: String) -> String:
 			return "%s 레벨이 더 높아야 합니다." % fname
 	if c.effect == null:
 		return "시제품에서 아직 구현되지 않은 카드입니다."
+	if c.effect.has("support_now"):
+		var why := support_check(false)
+		if why != "":
+			return why
 	if c.kind == "passive":
 		if not pending_battle.is_empty():
 			return "비액티브 카드는 준비 단계에서만 쓸 수 있습니다."
@@ -1093,6 +1213,11 @@ func use_card(card_id: String) -> String:
 				gold += tax_days(float(e[key]))
 			"reveal_next":
 				_reveal_next(int(e[key]))
+			"support_now":
+				_log("카드 사용: [b]%s[/b] — %s" % [c.name, c.text])
+				_begin_request()
+				_apply_support(_support_result(int(e[key])), {})
+				return ""
 			_:
 				battle_mods[key] = float(battle_mods.get(key, 0.0)) + float(e[key])
 	_log("카드 사용: [b]%s[/b] — %s" % [c.name, c.text])

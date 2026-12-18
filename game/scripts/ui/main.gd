@@ -155,6 +155,7 @@ func _build_ui() -> void:
 	right.add_child(dir_select)
 	_button(right, "scout1", "정찰병 1명 보내기", func(): _send_scouts(1))
 	_button(right, "scout2", "정찰병 2명 합동 정찰", func(): _send_scouts(2))
+	_button(right, "support", "후방 지원 요청", func(): _act(func(): return state.request_support()))
 
 	_heading(right, "준비 (건설 / 병력 동시 진행)")
 	_button(right, "repair", "성벽 보수", func(): _act(func(): return state.start_repair()))
@@ -366,6 +367,9 @@ func _refresh_scouts() -> void:
 		for m in s.missions:
 			if sc.id in m.scouts:
 				where = "%s %s (%d일)" % [RunState.DIR_NAMES[m.dir], "탐색 중" if m.phase == "out" else "귀환 중", m.timer]
+		for t in s.support_trips:
+			if t.scout == sc.id:
+				where = ("후방 지원 요청 중 (%d일)" if t.phase == "trip" else "부상 회복 중 (%d일)") % t.timer
 		lines.append("· Lv%d 정찰병 (경험 %d) — %s" % [sc.level, sc.xp, where])
 	if s.scouts.is_empty():
 		lines.append("· 정찰병 없음 (다음 계절에 충원)")
@@ -436,6 +440,16 @@ func _refresh_facilities() -> void:
 			buttons.outer.text = "외성 건설 (%d골드, %d일)" % [oc.cost, oc.days] \
 				if s.expansions >= int(s.outer_rules().needs_expansions) \
 				else "외성 건설 (마을 %d회 확장 후)" % int(s.outer_rules().needs_expansions)
+	var why_support: String = s.support_check()
+	if s.outer_state != "fallen":
+		buttons.support.text = "후방 지원 요청 (외성 함락 때)"
+	elif why_support == "" or why_support.begins_with("쉬고"):
+		buttons.support.text = "후방 지원 요청 (%d번 남음, 보정 %+d)" % [s.support_left(), s.support_roll_bonus()]
+	else:
+		buttons.support.text = "후방 지원 요청 (불가)"
+	buttons.support.tooltip_text = why_support if why_support != "" else \
+		"정찰병 1명이 %d일 동안 후방에 다녀옵니다. 난수 %d~%d에 보정을 더해 지원금이 정해지며, 낮으면 정찰병이 다치거나 돌아오지 않습니다." % [
+			int(s.support_rules().trip_days), int(s.support_rules().roll_min), int(s.support_rules().roll_max)]
 	buttons.outer.tooltip_text = "외성이 서 있는 동안 전투 피해를 먼저 받습니다. 함락되면 외성 시설이 파손되고, 몬스터면 주민이 피난하고 침략군이면 국고를 약탈당합니다. 계절마다 유지비 세금 %d일치." % int(s.outer_rules().upkeep_tax_days_per_season)
 	if s.facility_mod("festival") <= 0:
 		buttons.festival.text = "축제 열기 (광장 필요)"
@@ -551,7 +565,7 @@ func _refresh_buttons() -> void:
 	var ended: bool = s.game_over or s.victory
 	for key in ["day", "event", "season"]:
 		buttons[key].disabled = blocked
-	for key in ["scout1", "scout2", "repair", "major_repair", "infantry", "archer", "cavalry", "train", "build", "expand", "outer", "festival",
+	for key in ["scout1", "scout2", "repair", "major_repair", "infantry", "archer", "cavalry", "train", "build", "expand", "outer", "support", "festival",
 			"dismiss_infantry", "dismiss_archer", "dismiss_cavalry"]:
 		buttons[key].disabled = ended or battle
 	buttons.fight.disabled = not battle

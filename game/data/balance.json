@@ -98,6 +98,19 @@
     "bounty_gold_per_kill": 2
   },
 
+  "_support": "후방 지원: 외성이 함락된 상태에서 정찰병을 후방으로 보낸다 (한 판에 max_requests번). 요청마다 roll_min~roll_max 정수 난수 + 보정(외성 함락 1번마다 -fall_penalty, 카드). 결과가 roll_min 미만이면 실패(첫 줄과 같음). rows: 결과가 max 이하인 첫 줄. 지원금은 함락 직전 세금 x tax_days. scout: lost(돌아오지 않음), injured(injured_days 동안 못 나감).",
+  "support": {
+    "max_requests": 3, "roll_min": -100, "roll_max": 70, "fall_penalty": 20, "trip_days": 10, "injured_days": 2,
+    "rows": [
+      { "max": -91, "tax_days": 0, "scout": "lost", "text": "지원 없음" },
+      { "max": -51, "tax_days": 5, "scout": "injured", "text": "후방도 흉작·전쟁·습격으로 어려움" },
+      { "max": -1, "tax_days": 15, "text": "약간의 지원" },
+      { "max": 0, "tax_days": 1080, "text": "황실 지원금" },
+      { "max": 24, "tax_days": 30, "text": "지원금" },
+      { "max": 49, "tax_days": 180, "text": "넉넉한 지원금" },
+      { "max": 100000, "tax_days": 360, "text": "큰 지원금" }
+    ]
+  },
   "fame": { "kill": 1, "epic": 30, "boss": 100, "decisive": 50, "decisive_max_wall_share": 0.3 },
 
   "cards": {
