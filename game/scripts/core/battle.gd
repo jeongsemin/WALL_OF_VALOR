@@ -59,6 +59,7 @@ static func resolve(state, inv: Dictionary, mods: Dictionary) -> Dictionary:
 		"enemy_power": enemy_power,
 		"ratio": ratio,
 		"wall_damage": dmg,
+		"wall_share": share,  # wall damage as a share of the wall's max HP
 		"losses": losses,
 		"kills": int(inv.count),
 	}

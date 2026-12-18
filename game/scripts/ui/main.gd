@@ -291,7 +291,8 @@ func _refresh_status() -> void:
 		"[b]%s[/b] · 난이도 %s" % [s.date_text(), Difficulty.label(s.balance, s.difficulty)],
 		"골드 %d  (하루: 세금 +%.1f · 유지비 -%.1f = %s%.1f)" % [
 			s.gold, s.daily_tax(), s.daily_upkeep(), "+" if s.daily_net() >= 0 else "", s.daily_net()],
-		"명성 %d · 승리한 전투 %d" % [s.fame, s.battles_won],
+		"명성 %d · 승리한 전투 %d (완승 %d)" % [s.fame, s.battles_won,
+			int(s.fame_sources.get("decisive", 0)) / max(1, int(s.balance.fame.decisive))],
 		("성벽 %d / %d  (%d%%)" % [s.wall_hp, s.wall_max(), wall_pct]) + (
 			"  [color=#e0b36c]손상 -%d%%[/color]" % int(round(s.wall_scar_pct() * 100)) if s.wall_scar > 0 else ""),
 		"병력 %d / %d — 보병 %d · 궁수 %d · 기병 %d" % [s.troop_total(), s.troop_cap(), s.troops.infantry, s.troops.archer, s.troops.cavalry],

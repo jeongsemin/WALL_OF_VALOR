@@ -95,7 +95,7 @@
     "bounty_gold_per_kill": 2
   },
 
-  "fame": { "kill": 1, "epic": 30, "boss": 100 },
+  "fame": { "kill": 1, "epic": 30, "boss": 100, "decisive": 50, "decisive_max_wall_share": 0.3 },
 
   "cards": {
     "hand_max": 5,

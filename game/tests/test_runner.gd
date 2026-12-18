@@ -33,6 +33,7 @@ func _init() -> void:
 	test_facilities()
 	test_wall_damage_curve()
 	test_wall_scar()
+	test_fame()
 	test_upkeep()
 	test_difficulty_presets()
 	test_full_run_simulation()
@@ -395,6 +396,31 @@ func test_wall_scar() -> void:
 	check(s.wall_scar == 0.0 and is_equal_approx(s.wall_hp, s.wall_full()), "major repair restores the full wall")
 	s.wall_scar = s.wall_full() * 5.0
 	check(s.wall_max() >= s.wall_full() * float(w.min_max_pct) - 0.001, "max HP never drops below the floor")
+
+
+func test_fame() -> void:
+	print("fame")
+	var f: Dictionary = data.balance.fame
+	var s := RunState.new()
+	s.setup(data.balance, data.cards, data.enemies, 41)
+	s.troops.infantry = 500
+	s.pending_battle = s.invasions[0]
+	var r: Dictionary = s.fight()
+	check(float(r.wall_share) <= float(f.decisive_max_wall_share), "a huge army barely scratches the wall")
+	check(int(s.fame_sources.get("decisive", 0)) == int(f.decisive), "a decisive win earns its fame")
+	check(int(s.fame_sources.kill) == int(r.kills) * int(f.kill), "kills are counted by source")
+	var total := 0
+	for k in s.fame_sources:
+		total += int(s.fame_sources[k])
+	check(total == s.fame, "fame by source adds up to fame")
+
+	var t := RunState.new()
+	t.setup(data.balance, data.cards, data.enemies, 41)
+	t.troops.infantry = 20
+	t.pending_battle = t.invasions[0]
+	var r2: Dictionary = t.fight()
+	check(float(r2.wall_share) > float(f.decisive_max_wall_share) and not t.fame_sources.has("decisive"),
+		"an even fight is no decisive win (share %.2f)" % float(r2.wall_share))
 
 
 func test_upkeep() -> void:

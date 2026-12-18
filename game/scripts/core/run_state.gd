@@ -30,6 +30,7 @@ var day: int = 0  # days since the term began
 var gold: float = 0.0
 var residents: int = 0
 var fame: int = 0
+var fame_sources := {}  # source -> fame gained this run (kill, epic, boss, build, expand, festival, ...)
 var wall_hp: float = 0.0
 var wall_base_max: float = 0.0
 var wall_scar: float = 0.0  # max HP lost to lasting damage; only a major repair restores it
@@ -90,6 +91,11 @@ func setup(p_balance: Dictionary, cards: Array, enemies: Array, seed_value: int,
 
 func days_per_year() -> int:
 	return int(balance.days_per_season) * int(balance.seasons_per_year)
+
+
+func add_fame(source: String, amount: int) -> void:
+	fame += amount
+	fame_sources[source] = int(fame_sources.get(source, 0)) + amount
 
 
 func year() -> int:
@@ -686,7 +692,7 @@ func _finish_facility(job: Dictionary) -> void:
 	var id: String = job.id
 	if int(job.index) < 0:
 		facilities.append({"id": id, "level": 1})
-		fame += int(balance.facilities.rules.build_fame)
+		add_fame("build", int(balance.facilities.rules.build_fame))
 	else:
 		facilities[int(job.index)].level = int(job.level)
 	var d := facility_def(id)
@@ -726,7 +732,7 @@ func expansion_cost() -> float:
 func _finish_expansion() -> void:
 	var row: Dictionary = balance.facilities.rules.expansions[expansions]
 	expansions += 1
-	fame += int(balance.facilities.rules.build_fame)
+	add_fame("expand", int(balance.facilities.rules.build_fame))
 	_refresh_residents()
 	_event("[b]마을 %d차 확장 완료.[/b] 건물 자리 %d, 주민 +%d, 병력 상한 +%d, 특수 시설 %d개까지." % [
 		expansions, slots(), int(row.residents), int(row.troop_cap), special_cap()])
@@ -750,7 +756,7 @@ func hold_festival() -> String:
 	gold -= cost
 	festival_season = season
 	var gained := int(balance.facilities.rules.festival.fame) + int(facility_mod("festival_fame"))
-	fame += gained
+	add_fame("festival", gained)
 	_log("축제를 열었습니다. %d골드, 명성 +%d." % [cost, gained])
 	return ""
 
@@ -904,11 +910,11 @@ func fight() -> Dictionary:
 	var f: Dictionary = balance.fame
 	var bounty: float = r.kills * float(balance.battle.bounty_gold_per_kill) * (1.0 + mod("bounty_pct"))
 	gold += bounty
-	fame += r.kills * int(f.kill)
+	add_fame("kill", r.kills * int(f.kill))
 	if inv.epic != "":
-		fame += int(f.epic)
+		add_fame("epic", int(f.epic))
 	if inv.boss != "":
-		fame += int(f.boss)
+		add_fame("boss", int(f.boss))
 
 	var names: Array = inv.units.map(func(id): return enemies_by_id[id].name)
 	for key in ["epic", "boss"]:
@@ -934,6 +940,11 @@ func fight() -> Dictionary:
 		_log("성벽에 오래 남는 손상: 최대 HP -%d (보수로는 복구되지 않음, 대보수 필요)." % int(wall_scar - scar_before))
 
 	battles_won += 1
+	# A decisive win (the wall barely scratched) is what a well-scouted, well-prepared defence earns.
+	if float(r.wall_share) <= float(f.decisive_max_wall_share):
+		add_fame("decisive", int(f.decisive))
+		_log("[color=#e0b36c][b]완승![/b][/color] 성벽 피해를 최대 HP의 %d%%로 막아 명성 +%d." % [
+			int(round(float(r.wall_share) * 100)), int(f.decisive)])
 	var pool_cards: Array = pool.map(func(id): return cards_by_id[id])
 	pending_pack = CardPack.draw(pool_cards, balance, year(), rng)
 	_event("카드팩이 도착했습니다. 3장 중 1장을 고르세요.")
