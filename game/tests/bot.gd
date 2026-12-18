@@ -1,6 +1,16 @@
 extends RefCounted
 ## A simple rule-based player used by the headless tests and the balance simulation.
-## It is not clever: it keeps scouts moving, repairs, hires, trains and uses every card.
+## It is not clever: it keeps scouts moving, repairs, builds down a fixed list, hires,
+## trains and uses every card.
+
+## Build order: [facility id, level] or "expand". Skipped when it cannot be done.
+const BUILD_ORDER := [
+	["scout_lodge", 1], ["market", 1], ["training_ground", 1], "expand", ["armory", 1],
+	"expand", ["archery", 1], ["market", 2], ["barracks", 2], ["training_ground", 2], "expand",
+	["infirmary", 1], ["scout_lodge", 2], ["armory", 2], ["housing", 2], ["market", 3],
+	["barracks", 3], ["training_ground", 3], ["armory", 3], ["scout_lodge", 3], ["housing", 3],
+	["archery", 2], ["infirmary", 2], ["archery", 3], ["infirmary", 3],
+]
 
 
 static func play_run(s) -> void:
@@ -30,10 +40,44 @@ static func turn(s) -> void:
 		s.send_scouts(["N", "E", "S", "W"][(s.day / 7 + sc.id) % 4], [sc.id])
 	if s.wall_hp < s.wall_max() * 0.95:
 		s.start_repair()
-	elif s.lodge_level < 3:
-		s.start_lodge_upgrade()
+	else:
+		_build_next(s)
+	_hire_or_train(s)
+
+
+static func _build_next(s) -> void:
+	var reserve: float = s.daily_upkeep() * 30
+	for step in BUILD_ORDER:
+		if step is String:
+			if s.expansions >= s.max_expansions():
+				continue
+			if s.gold >= s.expansion_cost() + reserve:
+				s.start_expansion()
+			return
+		var id: String = step[0]
+		var level: int = step[1]
+		if s.facility_level(id) >= level:
+			continue
+		var index := -1
+		for i in s.facilities.size():
+			if s.facilities[i].id == id:
+				index = i
+		if level > 1 and index < 0:
+			continue
+		var why: String = s.facility_check(id, index)
+		if why.begins_with("건물 자리"):
+			continue  # no room for this one; try the next step
+		if why == "" and s.gold >= float(s.facility_cost(id, index).cost) + reserve:
+			s.start_facility(id, index)
+		return
+
+
+static func _hire_or_train(s) -> void:
 	# Hire only if the treasury can pay the upkeep until the end of the term, plus a month's reserve.
-	var unit: String = ["infantry", "archer", "cavalry"][s.day % 3]
+	var units: Array = ["infantry"]
+	if s.mod("hire_archer") > 0:
+		units.append("archer")
+	var unit: String = units[s.day % units.size()]
 	var batch := int(s.balance.prep.hire_batch)
 	var upkeep_after: float = s.daily_upkeep(unit, batch)
 	var cost: float = float(s.balance.prep.hire_cost_per_unit[unit]) * batch

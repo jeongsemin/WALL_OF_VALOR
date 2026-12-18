@@ -34,8 +34,10 @@ var wall_hp: float = 0.0
 var wall_base_max: float = 0.0
 var troops := {"infantry": 0, "archer": 0, "cavalry": 0}
 var train_level: int = 0
-var lodge_level: int = 1
-var built_facilities: Array = []  # special facilities; none can be built in this prototype
+var facilities: Array = []  # {id, level}; one entry per building slot used
+var expansions: int = 0
+var special_unpaid := {}  # special facility ids whose upkeep was not paid this season
+var festival_season: int = -1  # season number of the last festival
 
 var scouts: Array = []  # {id, level, xp, busy}
 var missions: Array = []  # {scouts, dir, eff, phase, timer, found, report, lost}
@@ -68,12 +70,13 @@ func setup(p_balance: Dictionary, cards: Array, enemies: Array, seed_value: int,
 
 	var start: Dictionary = balance.start
 	gold = float(start.gold)
-	residents = int(start.residents)
 	wall_base_max = float(start.wall_max_hp)
 	wall_hp = wall_base_max
 	for k in troops:
 		troops[k] = int(start.troops[k])
-	lodge_level = int(start.scout_lodge_level)
+	for entry in balance.facilities.rules.start:
+		facilities.append({"id": entry.id, "level": int(entry.level)})
+	_refresh_residents()
 	_sync_scout_count()
 
 	pool = pool_ids if not pool_ids.is_empty() else balance.cards.default_pool.duplicate()
@@ -119,8 +122,13 @@ func field_mod(key: String) -> float:
 	return total
 
 
+## Card field effects plus facility effects.
+func mod(key: String) -> float:
+	return field_mod(key) + facility_mod(key)
+
+
 func daily_tax() -> float:
-	return residents * float(balance.tax_per_resident_per_day) * (1.0 + field_mod("tax_pct"))
+	return residents * float(balance.tax_per_resident_per_day) * (1.0 + mod("tax_pct"))
 
 
 ## Gold the troops cost per day. With extra_unit, as if 1 more of that unit were hired.
@@ -175,12 +183,15 @@ func tax_days(n: float) -> float:
 
 
 func wall_max() -> float:
-	return wall_base_max * (1.0 + field_mod("wall_max_pct"))
+	return wall_base_max * (1.0 + mod("wall_max_pct"))
 
 
 func troop_cap() -> int:
 	var cap: Dictionary = balance.troop_cap
-	return int(cap.base) + int(cap.per_year) * year() + int(field_mod("troop_cap"))
+	var from_expansions := 0
+	for i in expansions:
+		from_expansions += int(balance.facilities.rules.expansions[i].troop_cap)
+	return int(cap.base) + int(cap.per_year) * year() + int(mod("troop_cap")) + from_expansions
 
 
 func troop_total() -> int:
@@ -201,10 +212,8 @@ func advance_day() -> bool:
 	day += 1
 	gold += daily_tax()
 	_pay_upkeep()
-	if day % int(balance.days_per_season) == 0 and scouts.size() < int(lodge_row().scouts):
-		# Lost scouts are replaced by level 1 recruits at the start of each season.
-		_sync_scout_count()
-		_log("새 정찰병이 합류했습니다 (Lv1).")
+	if day % int(balance.days_per_season) == 0:
+		_season_start()
 	_progress_jobs()
 	_progress_missions()
 	_check_rumors()
@@ -240,8 +249,12 @@ func skip_season() -> int:
 
 # ---------------------------------------------------------------- scouting
 
+func lodge_level() -> int:
+	return facility_level("scout_lodge")
+
+
 func lodge_row() -> Dictionary:
-	return balance.scout_lodge[str(lodge_level)]
+	return {"scouts": int(facility_mod("scouts")), "level_cap": int(facility_mod("scout_level_cap"))}
 
 
 func _sync_scout_count() -> void:
@@ -295,7 +308,7 @@ func _progress_missions() -> void:
 
 func _explore(m: Dictionary) -> void:
 	var row: Dictionary = balance.scout_levels[str(m.eff)]
-	var reach := int(row.range) + int(field_mod("scout_range_plus"))
+	var reach := int(row.range) + int(mod("scout_range_plus"))
 	var target := {}
 	for inv in invasions:
 		if inv.fought or inv.dir != m.dir:
@@ -309,7 +322,7 @@ func _explore(m: Dictionary) -> void:
 		return
 	m.found = target.id
 	m.report_level = m.eff
-	var death: float = float(row.death) * Scouting.death_multiplier(m.levels) * (1.0 - field_mod("scout_death_reduce"))
+	var death: float = float(row.death) * Scouting.death_multiplier(m.levels) * (1.0 - mod("scout_death_reduce"))
 	if rng.randf() < death:
 		if m.scouts.size() == 1:
 			m.lost = true
@@ -321,7 +334,7 @@ func _explore(m: Dictionary) -> void:
 			scouts = scouts.filter(func(s): return s.id != dead_id)
 			m.report_level = int(m.levels[0])
 			m["dead_partner"] = true
-	if field_mod("scout_instant_report") > 0.0 and not m.lost:
+	if mod("scout_instant_report") > 0.0 and not m.lost:
 		_deliver_report(m)
 		m["delivered"] = true
 
@@ -419,8 +432,9 @@ func start_repair() -> String:
 		return "성벽이 멀쩡합니다."
 	var p: Dictionary = balance.prep
 	var days := int(ceil(dmg_pct * 100.0 / float(p.repair_pct_per_day)))
-	days = clamp(days - int(field_mod("repair_days_minus")), 1, int(p.repair_max_days))
-	var cost := tax_days(ceil(dmg_pct * 10.0) * float(p.repair_cost_tax_days_per_10pct))
+	days = clamp(days - int(mod("repair_days_minus")), 1, int(p.repair_max_days))
+	var cost := tax_days(ceil(dmg_pct * 10.0) * float(p.repair_cost_tax_days_per_10pct)) * (1.0 - mod("repair_cost_cut"))
+	cost = round(cost)
 	if gold < cost:
 		return "골드가 부족합니다 (%d 필요)." % cost
 	gold -= cost
@@ -429,24 +443,13 @@ func start_repair() -> String:
 	return ""
 
 
-func start_lodge_upgrade() -> String:
-	if not jobs.build.is_empty():
-		return "건설 작업이 이미 진행 중입니다."
-	var next := str(lodge_level + 1)
-	if not balance.scout_lodge.has(next):
-		return "정찰 막사가 최고 레벨입니다."
-	var cost := tax_days(float(balance.scout_lodge[next].cost_tax_days))
-	if gold < cost:
-		return "골드가 부족합니다 (%d 필요)." % cost
-	gold -= cost
-	jobs.build = {"kind": "lodge", "days_left": int(balance.prep.build_days)}
-	_log("정찰 막사 Lv%s 공사 시작: %d일, %d골드." % [next, int(balance.prep.build_days), cost])
-	return ""
-
-
 func start_hire(unit: String) -> String:
 	if not jobs.troop.is_empty():
 		return "병력 준비가 이미 진행 중입니다."
+	if unit == "archer" and mod("hire_archer") <= 0.0:
+		return "궁수를 고용하려면 사격장이 필요합니다."
+	if unit == "cavalry" and mod("hire_cavalry") <= 0.0:
+		return "기병을 고용하려면 마구간이 필요합니다."
 	var p: Dictionary = balance.prep
 	var n := int(p.hire_batch)
 	if troop_total() + n > troop_cap():
@@ -455,7 +458,7 @@ func start_hire(unit: String) -> String:
 	if gold < cost:
 		return "골드가 부족합니다 (%d 필요)." % cost
 	gold -= cost
-	var days: int = max(1, int(p.hire_days) - int(field_mod("troop_days_minus")))
+	var days: int = max(1, int(p.hire_days) - int(mod("troop_days_minus")) - int(mod("hire_days_minus")))
 	jobs.troop = {"kind": "hire", "days_left": days, "unit": unit, "count": n}
 	_log("%s %d명 고용 시작: %d일, %d골드." % [UNIT_NAMES[unit], n, days, cost])
 	return ""
@@ -471,7 +474,7 @@ func start_train() -> String:
 	if gold < cost:
 		return "골드가 부족합니다 (%d 필요)." % cost
 	gold -= cost
-	var days: int = max(1, int(p.train_days) - int(field_mod("troop_days_minus")))
+	var days: int = max(1, int(p.train_days) - int(mod("troop_days_minus")) - int(mod("train_days_minus")))
 	jobs.troop = {"kind": "train", "days_left": days}
 	_log("병력 훈련 시작: %d일, %d골드." % [days, cost])
 	return ""
@@ -490,10 +493,10 @@ func _progress_jobs() -> void:
 			"repair":
 				wall_hp = wall_max()
 				_event("성벽 보수가 끝났습니다.")
-			"lodge":
-				lodge_level += 1
-				_sync_scout_count()
-				_event("정찰 막사가 Lv%d가 되었습니다. 정찰병 %d명, 레벨 상한 %d." % [lodge_level, scouts.size(), int(lodge_row().level_cap)])
+			"facility":
+				_finish_facility(job)
+			"expand":
+				_finish_expansion()
 			"hire":
 				troops[job.unit] += int(job.count)
 				_event("%s %d명이 합류했습니다." % [UNIT_NAMES[job.unit], int(job.count)])
@@ -502,12 +505,223 @@ func _progress_jobs() -> void:
 				_event("훈련 완료: 병력 공격력 +%d%%." % int(train_level * float(balance.prep.train_atk_per_level) * 100))
 
 
+# ---------------------------------------------------------------- facilities
+
+func facility_def(id: String) -> Dictionary:
+	for group in ["general", "special"]:
+		for d in balance.facilities[group]:
+			if d.id == id:
+				return d
+	push_error("Unknown facility: %s" % id)
+	return {}
+
+
+func is_special(id: String) -> bool:
+	return balance.facilities.special.any(func(d): return d.id == id)
+
+
+func facility_level(id: String) -> int:
+	var lv := 0
+	for f in facilities:
+		if f.id == id:
+			lv = max(lv, int(f.level))
+	return lv
+
+
+## Sum of an effect over the general facilities, each at its current level.
+func facility_mod(key: String) -> float:
+	var total := 0.0
+	for f in facilities:
+		if is_special(f.id):
+			continue
+		var effect: Dictionary = facility_def(f.id).levels[int(f.level) - 1].effect
+		total += float(effect.get(key, 0.0))
+	return total
+
+
+func slots() -> int:
+	var rules: Dictionary = balance.facilities.rules
+	return min(int(rules.max_inner_slots), int(rules.base_slots) + expansions)
+
+
+func special_cap() -> int:
+	var rules: Dictionary = balance.facilities.rules
+	if expansions == 0:
+		return int(rules.base_special_cap)
+	return int(rules.expansions[expansions - 1].special_cap)
+
+
+func special_count() -> int:
+	return facilities.filter(func(f): return is_special(f.id)).size()
+
+
+func max_expansions() -> int:
+	return balance.facilities.rules.expansions.size()
+
+
+func _refresh_residents() -> void:
+	var rules: Dictionary = balance.facilities.rules
+	var total := int(rules.base_residents) + int(facility_mod("residents"))
+	for i in expansions:
+		total += int(rules.expansions[i].residents)
+	residents = total
+
+
+## Days and gold to build (index -1) or upgrade facilities[index] of type id.
+func facility_cost(id: String, index: int = -1) -> Dictionary:
+	var next := 1 if index < 0 else int(facilities[index].level) + 1
+	if next > 3:
+		return {}
+	if is_special(id):
+		var row: Dictionary = facility_def(id).levels[next - 1]
+		return {"level": next, "days": int(row.days), "cost": tax_days(float(row.cost_tax_days))}
+	var rules: Dictionary = balance.facilities.rules
+	return {"level": next, "days": int(rules.general_build_days),
+		"cost": tax_days(float(rules.general_cost_tax_days[next - 1]))}
+
+
+## Why facilities[index] (or a new id when index is -1) cannot be built now; "" if it can.
+func facility_check(id: String, index: int = -1) -> String:
+	if not jobs.build.is_empty():
+		return "건설 작업이 이미 진행 중입니다."
+	var d := facility_def(id)
+	if index < 0:
+		if facility_level(id) > 0 and not d.get("multiple", false):
+			return "%s은(는) 이미 있습니다. 업그레이드하세요." % d.name
+		if is_special(id):
+			if special_count() >= special_cap():
+				return "특수 시설은 지금 %d개까지 지을 수 있습니다." % special_cap()
+			if expansions < int(d.needs_expansions):
+				return "%s은(는) 마을을 %d번 확장한 뒤 지을 수 있습니다." % [d.name, int(d.needs_expansions)]
+		if facilities.size() >= slots():
+			return "건물 자리가 없습니다 (%d/%d). 마을을 확장하세요." % [facilities.size(), slots()]
+	elif int(facilities[index].level) >= 3:
+		return "%s이(가) 최고 레벨입니다." % d.name
+	var c := facility_cost(id, index)
+	if gold < float(c.cost):
+		return "골드가 부족합니다 (%d 필요)." % c.cost
+	return ""
+
+
+func start_facility(id: String, index: int = -1) -> String:
+	var why := facility_check(id, index)
+	if why != "":
+		return why
+	var c := facility_cost(id, index)
+	gold -= float(c.cost)
+	jobs.build = {"kind": "facility", "days_left": int(c.days), "id": id, "index": index, "level": int(c.level)}
+	_log("%s Lv%d %s 시작: %d일, %d골드." % [facility_def(id).name, c.level, "건설" if index < 0 else "업그레이드", c.days, c.cost])
+	return ""
+
+
+func _finish_facility(job: Dictionary) -> void:
+	var id: String = job.id
+	if int(job.index) < 0:
+		facilities.append({"id": id, "level": 1})
+		fame += int(balance.facilities.rules.build_fame)
+	else:
+		facilities[int(job.index)].level = int(job.level)
+	var d := facility_def(id)
+	_refresh_residents()
+	if id == "scout_lodge":
+		_sync_scout_count()
+	if is_special(id) and int(job.level) == 1:
+		# Prototype rule until the pool screen exists: a special facility adds its school's cards to the pool.
+		for c in cards_by_id.values():
+			if c.facility == id and c.unlock == null and not c.id in pool:
+				pool.append(c.id)
+		_event("[b]%s 완공.[/b] %s 카드가 카드팩에 나옵니다. 계절마다 유지비 세금 %d일치." % [
+			d.name, d.school, int(d.upkeep_tax_days_per_season)])
+		return
+	var text: String = d.levels[int(job.level) - 1].text if not is_special(id) else ""
+	_event("[b]%s Lv%d 완공.[/b] %s" % [d.name, int(job.level), text])
+
+
+func start_expansion() -> String:
+	if not jobs.build.is_empty():
+		return "건설 작업이 이미 진행 중입니다."
+	if expansions >= max_expansions():
+		return "시제품에서는 마을을 %d번까지 확장할 수 있습니다 (외성은 아직 없음)." % max_expansions()
+	var row: Dictionary = balance.facilities.rules.expansions[expansions]
+	var cost := tax_days(float(row.cost_tax_days))
+	if gold < cost:
+		return "골드가 부족합니다 (%d 필요)." % cost
+	gold -= cost
+	jobs.build = {"kind": "expand", "days_left": int(row.days)}
+	_log("마을 %d차 확장 시작: %d일, %d골드." % [expansions + 1, int(row.days), cost])
+	return ""
+
+
+func expansion_cost() -> float:
+	if expansions >= max_expansions():
+		return -1.0
+	return tax_days(float(balance.facilities.rules.expansions[expansions].cost_tax_days))
+
+
+func _finish_expansion() -> void:
+	var row: Dictionary = balance.facilities.rules.expansions[expansions]
+	expansions += 1
+	fame += int(balance.facilities.rules.build_fame)
+	_refresh_residents()
+	_event("[b]마을 %d차 확장 완료.[/b] 건물 자리 %d, 주민 +%d, 병력 상한 +%d, 특수 시설 %d개까지." % [
+		expansions, slots(), int(row.residents), int(row.troop_cap), special_cap()])
+
+
+func festival_cost() -> float:
+	return round(tax_days(float(balance.facilities.rules.festival.cost_tax_days)) * (1.0 - facility_mod("festival_cost_cut")))
+
+
+func hold_festival() -> String:
+	if facility_mod("festival") <= 0.0:
+		return "축제를 열려면 광장이 필요합니다."
+	var season := day / int(balance.days_per_season)
+	if festival_season == season:
+		return "축제는 계절마다 한 번 열 수 있습니다."
+	if not pending_battle.is_empty():
+		return "전투 중에는 축제를 열 수 없습니다."
+	var cost := festival_cost()
+	if gold < cost:
+		return "골드가 부족합니다 (%d 필요)." % cost
+	gold -= cost
+	festival_season = season
+	var gained := int(balance.facilities.rules.festival.fame) + int(facility_mod("festival_fame"))
+	fame += gained
+	_log("축제를 열었습니다. %d골드, 명성 +%d." % [cost, gained])
+	return ""
+
+
+func _season_start() -> void:
+	if scouts.size() < int(lodge_row().scouts):
+		# Lost scouts are replaced by level 1 recruits at the start of each season.
+		_sync_scout_count()
+		_log("새 정찰병이 합류했습니다 (Lv1).")
+	special_unpaid = {}
+	for f in facilities:
+		if not is_special(f.id):
+			continue
+		var d := facility_def(f.id)
+		var cost := tax_days(float(d.upkeep_tax_days_per_season))
+		if gold >= cost:
+			gold -= cost
+			_log("%s 유지비 %d골드를 냈습니다." % [d.name, cost])
+		else:
+			special_unpaid[f.id] = true
+			_event("[color=#e0b36c]%s 유지비 %d골드를 내지 못했습니다. 이번 계절에는 %s 카드를 쓸 수 없습니다.[/color]" % [d.name, cost, d.school])
+
+
 # ---------------------------------------------------------------- cards
 
 func can_use(card_id: String) -> String:
 	var c: Dictionary = cards_by_id[card_id]
-	if c.facility != null and not c.facility in built_facilities:
-		return "특수 시설이 필요합니다."
+	if c.facility != null:
+		var lv := facility_level(c.facility)
+		var fname: String = facility_def(c.facility).name
+		if lv == 0:
+			return "%s이(가) 필요합니다." % fname
+		if special_unpaid.has(c.facility):
+			return "%s 유지비를 내지 못해 이번 계절에는 쓸 수 없습니다." % fname
+		if not c.rarity in balance.facilities.special_rarity_by_level[lv - 1]:
+			return "%s 레벨이 더 높아야 합니다." % fname
 	if c.effect == null:
 		return "시제품에서 아직 구현되지 않은 카드입니다."
 	if c.kind == "passive":
@@ -617,10 +831,13 @@ func fight() -> Dictionary:
 	battle_mods = {}
 
 	wall_hp -= r.wall_damage
+	var healed := 0
 	for k in r.losses:
-		troops[k] = max(0, troops[k] - int(r.losses[k]))
+		var back := int(round(int(r.losses[k]) * mod("heal_losses_pct")))
+		troops[k] = max(0, troops[k] - int(r.losses[k]) + back)
+		healed += back
 	var f: Dictionary = balance.fame
-	var bounty: float = r.kills * float(balance.battle.bounty_gold_per_kill) * (1.0 + field_mod("bounty_pct"))
+	var bounty: float = r.kills * float(balance.battle.bounty_gold_per_kill) * (1.0 + mod("bounty_pct"))
 	gold += bounty
 	fame += r.kills * int(f.kill)
 	if inv.epic != "":
@@ -635,6 +852,8 @@ func fight() -> Dictionary:
 	var lost: int = r.losses.infantry + r.losses.archer + r.losses.cavalry
 	_log("[b]전투 결과[/b] (%s, %s): 아군 전력 %d vs 적 %d · 성벽 피해 %d · 병력 손실 %d · 현상금 +%d" % [
 		FACTION_NAMES[inv.faction], ", ".join(names), r.my_power, r.enemy_power, r.wall_damage, lost, bounty])
+	if healed > 0:
+		_log("의무소에서 부상병 %d명이 회복했습니다." % healed)
 
 	if wall_hp <= 0.0:
 		wall_hp = 0.0

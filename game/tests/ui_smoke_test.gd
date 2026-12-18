@@ -28,12 +28,18 @@ func _init() -> void:
 				main.dir_select.select(presses % 4)
 				main.buttons.scout1.pressed.emit()
 			main.buttons.repair.pressed.emit()
+			if main.facility_select.item_count > 0:
+				main.facility_select.select(presses % main.facility_select.item_count)
+				main.buttons.build.pressed.emit()
+			main.buttons.expand.pressed.emit()
+			main.buttons.festival.pressed.emit()
 			main.buttons.infantry.pressed.emit()
 			main.buttons.event.pressed.emit()
 		presses += 1
 		await process_frame
 
 	var s = main.state
-	print("UI smoke test done: %s, %d battles, %d button presses, %d log lines" % [
-		s.date_text(), battles, presses, main.log_label.get_paragraph_count()])
+	print("UI smoke test done: %s, %d battles, %d button presses, %d log lines, facilities %s" % [
+		s.date_text(), battles, presses, main.log_label.get_paragraph_count(),
+		", ".join(s.facilities.map(func(f): return "%s %d" % [f.id, f.level]))])
 	quit(0 if battles > 0 else 1)

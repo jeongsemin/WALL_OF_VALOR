@@ -25,6 +25,7 @@ func _init() -> void:
 	test_scouting_rules()
 	test_card_pack()
 	test_scout_mission_flow()
+	test_facilities()
 	test_upkeep()
 	test_difficulty_presets()
 	test_full_run_simulation()
@@ -130,6 +131,7 @@ func test_scout_mission_flow() -> void:
 	print("scout mission flow")
 	var s := RunState.new()
 	s.setup(data.balance, data.cards, data.enemies, 11)
+	_give_lodge(s)
 	var first: Dictionary = s.invasions[0]
 	# Send a Lv1 scout so it explores 5 days later; place the enemy 8 days after that.
 	s.day = first.day - 13
@@ -145,6 +147,7 @@ func test_scout_mission_flow() -> void:
 	# Wrong direction: nothing found, then the rumor 2 days before.
 	var t := RunState.new()
 	t.setup(data.balance, data.cards, data.enemies, 12)
+	_give_lodge(t)
 	var inv: Dictionary = t.invasions[0]
 	var wrong: String = ["N", "E", "S", "W"].filter(func(d): return d != inv.dir)[0]
 	t.day = inv.day - 13
@@ -155,6 +158,83 @@ func test_scout_mission_flow() -> void:
 
 
 ## Plays whole terms with a simple bot to make sure nothing breaks and to print balance numbers.
+func _give_lodge(s) -> void:
+	s.facilities.append({"id": "scout_lodge", "level": 1})
+	s._sync_scout_count()
+
+
+## Builds facilities[index] (or a new one) and waits until it is done.
+func _build(s, id: String, index: int = -1) -> String:
+	s.gold = 1000000.0
+	var err: String = s.start_facility(id, index)
+	if err == "":
+		while not s.jobs.build.is_empty():
+			s.advance_day()
+	return err
+
+
+func test_facilities() -> void:
+	print("facilities")
+	var fac: Dictionary = data.balance.facilities
+	check(fac.general.size() == 12, "12 general facilities")
+	check(fac.special.size() == 4, "4 special facilities")
+	for d in fac.general + fac.special:
+		check(d.levels.size() == 3, "3 levels for " + d.id)
+
+	var s := RunState.new()
+	s.setup(data.balance, data.cards, data.enemies, 21)
+	check(s.facilities.size() == 2 and s.facility_level("housing") == 1 and s.facility_level("barracks") == 1,
+		"start with housing Lv1 and barracks Lv1")
+	check(s.residents == 200, "200 residents at the start (got %d)" % s.residents)
+	check(s.troop_cap() == 20 + 4 + 10, "troop cap = base + year + barracks (got %d)" % s.troop_cap())
+	check(s.scouts.is_empty() and s.lodge_level() == 0, "no scouts until a lodge is built")
+	check(s.start_hire("archer") != "", "archers need a range")
+	check(s.start_hire("cavalry") != "", "cavalry needs a stable")
+
+	var tax: float = s.daily_tax()
+	check(_build(s, "market") == "", "build a market")
+	check(is_equal_approx(s.daily_tax(), tax * 1.1), "market Lv1 adds 10% tax")
+	check(_build(s, "market") != "", "a second market is refused")
+	var market := s.facilities.find(s.facilities.filter(func(f): return f.id == "market")[0])
+	check(_build(s, "market", market) == "" and s.facility_level("market") == 2, "upgrade the market to Lv2")
+	check(_build(s, "scout_lodge") == "" and s.scouts.size() == 2, "a lodge brings 2 scouts")
+	check(_build(s, "archery") == "" and s.facilities.size() == 5, "five slots used")
+	check(s.start_hire("archer") == "", "archers can be hired with a range")
+	check(_build(s, "armory").begins_with("건물 자리"), "no sixth building without an expansion")
+
+	s.gold = 1000000.0
+	check(s.start_expansion() == "", "expansion starts")
+	while not s.jobs.build.is_empty():
+		s.advance_day()
+	check(s.expansions == 1 and s.slots() == 6, "an expansion adds a slot")
+	check(s.residents == 250, "an expansion adds residents (got %d)" % s.residents)
+
+	# Special facility: cards gated by level, upkeep each season.
+	var holy: Dictionary = s.cards_by_id.holy_water
+	s.hand = ["holy_water", "saints_blessing"]
+	check(s.can_use("holy_water") != "", "fantasy card needs its facility")
+	check(_build(s, "cathedral") == "", "build a cathedral")
+	check("holy_water" in s.pool, "the cathedral adds its cards to the pool")
+	check(s.can_use("holy_water") == "", "common holy card usable at cathedral Lv1")
+	check(s.can_use("saints_blessing") != "", "hero holy card needs cathedral Lv2")
+	check(_build(s, "mage_tower").begins_with("특수 시설은"), "only one special facility before 3 expansions")
+	s.gold = 0.0
+	s.day = (s.day / 90 + 1) * 90 - 1
+	s.advance_day()
+	check(s.special_unpaid.has("cathedral") and s.can_use("holy_water") != "", "unpaid upkeep locks the school's cards")
+	check(holy.facility == "cathedral", "holy water is a cathedral card")
+
+	# Infirmary heals part of the losses.
+	var t := RunState.new()
+	t.setup(data.balance, data.cards, data.enemies, 22)
+	_build(t, "infirmary")
+	t.troops.infantry = 100
+	t.pending_battle = t.invasions[0]
+	var r: Dictionary = t.fight()
+	var lost: int = r.losses.infantry
+	check(t.troops.infantry == 100 - lost + int(round(lost * 0.1)), "infirmary Lv1 brings back 10% of the dead")
+
+
 func test_upkeep() -> void:
 	print("troop upkeep")
 	var s := RunState.new()

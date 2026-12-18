@@ -27,6 +27,9 @@ var field_box: HBoxContainer
 var message_label: Label
 var dir_select: OptionButton
 var difficulty_select: OptionButton
+var facility_select: OptionButton
+var facility_options: Array = []  # {id, index} for each item of facility_select
+var facilities_label: RichTextLabel
 var buttons := {}
 
 
@@ -78,6 +81,8 @@ func _build_ui() -> void:
 	status_label = _rich(left, false)
 	_heading(left, "정찰병")
 	scouts_label = _rich(left, false)
+	_heading(left, "시설")
+	facilities_label = _rich(left, false)
 	_heading(left, "알려진 위협")
 	threats_label = _rich(left, true)
 
@@ -122,7 +127,6 @@ func _build_ui() -> void:
 	right.add_child(dir_select)
 	_button(right, "scout1", "정찰병 1명 보내기", func(): _send_scouts(1))
 	_button(right, "scout2", "정찰병 2명 합동 정찰", func(): _send_scouts(2))
-	_button(right, "lodge", "정찰 막사 업그레이드", func(): _act(func(): return state.start_lodge_upgrade()))
 
 	_heading(right, "준비 (건설 / 병력 동시 진행)")
 	_button(right, "repair", "성벽 보수", func(): _act(func(): return state.start_repair()))
@@ -130,6 +134,15 @@ func _build_ui() -> void:
 	_button(right, "archer", "궁수 5명 고용", func(): _act(func(): return state.start_hire("archer")))
 	_button(right, "cavalry", "기병 5명 고용", func(): _act(func(): return state.start_hire("cavalry")))
 	_button(right, "train", "병력 훈련", func(): _act(func(): return state.start_train()))
+
+	_heading(right, "시설 (건설 줄)")
+	facility_select = OptionButton.new()
+	facility_select.fit_to_longest_item = false
+	facility_select.custom_minimum_size.x = 280
+	right.add_child(facility_select)
+	_button(right, "build", "건설 / 업그레이드", func(): _build_selected())
+	_button(right, "expand", "마을 확장", func(): _act(func(): return state.start_expansion()))
+	_button(right, "festival", "축제 열기", func(): _act(func(): return state.hold_festival()))
 
 	_heading(right, "전투")
 	_button(right, "fight", "전투 시작", func(): _act(func(): state.fight()))
@@ -201,6 +214,14 @@ func _send_scouts(n: int) -> void:
 	_act(func(): return state.send_scouts(RunState.DIRS[dir_select.selected], ids))
 
 
+func _build_selected() -> void:
+	if facility_select.selected < 0 or facility_select.selected >= facility_options.size():
+		_set_message("지을 시설을 고르세요.")
+		return
+	var o: Dictionary = facility_options[facility_select.selected]
+	_act(func(): return state.start_facility(o.id, o.index))
+
+
 func _on_logged(text: String) -> void:
 	log_label.append_text(text + "\n")
 
@@ -215,6 +236,7 @@ func refresh() -> void:
 	_refresh_status()
 	_refresh_scouts()
 	_refresh_threats()
+	_refresh_facilities()
 	_refresh_cards()
 	_refresh_buttons()
 
@@ -245,13 +267,19 @@ func _refresh_status() -> void:
 func _job_text(job: Dictionary) -> String:
 	if job.is_empty():
 		return "없음"
-	var names := {"repair": "성벽 보수", "lodge": "정찰 막사", "hire": "고용", "train": "훈련"}
-	return "%s (%d일 남음)" % [names[job.kind], job.days_left]
+	var names := {"repair": "성벽 보수", "hire": "고용", "train": "훈련", "expand": "마을 확장"}
+	var what: String = names.get(job.kind, "")
+	if job.kind == "facility":
+		what = "%s Lv%d" % [state.facility_def(job.id).name, job.level]
+	return "%s (%d일 남음)" % [what, job.days_left]
 
 
 func _refresh_scouts() -> void:
 	var s = state
-	var lines: Array = ["정찰 막사 Lv%d · 레벨 상한 %d" % [s.lodge_level, int(s.lodge_row().level_cap)]]
+	if s.lodge_level() == 0:
+		scouts_label.text = "정찰 막사가 없습니다. 시설에서 정찰 막사를 지으세요."
+		return
+	var lines: Array = ["정찰 막사 Lv%d · 레벨 상한 %d" % [s.lodge_level(), int(s.lodge_row().level_cap)]]
 	for sc in s.scouts:
 		var where := "대기"
 		for m in s.missions:
@@ -261,6 +289,65 @@ func _refresh_scouts() -> void:
 	if s.scouts.is_empty():
 		lines.append("· 정찰병 없음 (다음 계절에 충원)")
 	scouts_label.text = "\n".join(lines)
+
+
+func _refresh_facilities() -> void:
+	var s = state
+	var lines: Array = ["자리 %d/%d · 특수 시설 %d/%d · 마을 확장 %d/%d · 주민 %d" % [
+		s.facilities.size(), s.slots(), s.special_count(), s.special_cap(), s.expansions, s.max_expansions(), s.residents]]
+	var parts: Array = []
+	for f in s.facilities:
+		var d: Dictionary = s.facility_def(f.id)
+		var name := "%s Lv%d" % [d.name, f.level]
+		if s.is_special(f.id):
+			name = "[color=#b07ce0]%s[/color]" % name
+			if s.special_unpaid.has(f.id):
+				name += " [color=#e06c6c](유지비 미납)[/color]"
+		parts.append(name)
+	lines.append(" · ".join(parts))
+	facilities_label.text = "\n".join(lines)
+
+	# Rebuild the build menu, keeping the selection when the same option is still there.
+	var keep := {}
+	if facility_select.selected >= 0 and facility_select.selected < facility_options.size():
+		keep = facility_options[facility_select.selected]
+	facility_options = []
+	facility_select.clear()
+	var defs: Array = s.balance.facilities.general + s.balance.facilities.special
+	for d in defs:
+		for i in s.facilities.size():
+			if s.facilities[i].id == d.id and int(s.facilities[i].level) < 3:
+				_add_facility_option(d, i)
+		if s.facility_level(d.id) == 0 or d.get("multiple", false):
+			_add_facility_option(d, -1)
+	var pick := 0
+	for i in facility_options.size():
+		if facility_options[i].id == keep.get("id", "") and facility_options[i].index == keep.get("index", -2):
+			pick = i
+	if facility_options.size() > 0:
+		facility_select.select(pick)
+	var exp_cost: float = s.expansion_cost()
+	buttons.expand.text = "마을 확장 (%d골드, 10일)" % exp_cost if exp_cost >= 0 else "마을 확장 (최대)"
+	buttons.festival.text = "축제 열기 (%d골드)" % s.festival_cost() if s.facility_mod("festival") > 0 else "축제 열기 (광장 필요)"
+
+
+func _add_facility_option(d: Dictionary, index: int) -> void:
+	var s = state
+	var c: Dictionary = s.facility_cost(d.id, index)
+	var text := "%s %s (%d골드, %d일)" % [d.name, "건설" if index < 0 else "Lv%d로" % c.level, c.cost, c.days]
+	var why: String = s.facility_check(d.id, index)
+	if why != "" and not why.begins_with("건설 작업이") and not why.begins_with("골드가"):
+		return  # hide what cannot be built at all right now (no slot, cap, already built)
+	facility_select.add_item(text)
+	var effect_text := ""
+	if not s.is_special(d.id):
+		effect_text = d.levels[c.level - 1].text
+		if d.levels[c.level - 1].has("note"):
+			effect_text += " (시제품 미구현: %s)" % d.levels[c.level - 1].note
+	else:
+		effect_text = "%s 카드 사용 · 계절마다 유지비 세금 %d일치" % [d.school, int(d.upkeep_tax_days_per_season)]
+	facility_select.set_item_tooltip(facility_select.item_count - 1, effect_text)
+	facility_options.append({"id": d.id, "index": index})
 
 
 func _refresh_threats() -> void:
@@ -335,7 +422,7 @@ func _refresh_buttons() -> void:
 	var ended: bool = s.game_over or s.victory
 	for key in ["day", "event", "season"]:
 		buttons[key].disabled = blocked
-	for key in ["scout1", "scout2", "lodge", "repair", "infantry", "archer", "cavalry", "train"]:
+	for key in ["scout1", "scout2", "repair", "infantry", "archer", "cavalry", "train", "build", "expand", "festival"]:
 		buttons[key].disabled = ended or battle
 	buttons.fight.disabled = not battle
 	buttons.fight.text = "전투 시작 (%s)" % RunState.DIR_NAMES[s.pending_battle.dir] if battle else "전투 시작"

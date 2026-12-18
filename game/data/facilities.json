@@ -1,0 +1,83 @@
+{
+  "_note": "Facilities from docs/design.md. effect: values the prototype simulates at that level (a level's numbers replace the previous level's, they do not add up). note: parts of a level that need systems the prototype does not have yet.",
+
+  "rules": {
+    "base_slots": 5,
+    "max_inner_slots": 8,
+    "base_residents": 100,
+    "general_build_days": 5,
+    "general_cost_tax_days": [30, 45, 90],
+    "start": [ { "id": "housing", "level": 1 }, { "id": "barracks", "level": 1 } ],
+    "build_fame": 10,
+    "expansions": [
+      { "days": 10, "cost_tax_days": 90,  "residents": 50, "troop_cap": 5, "special_cap": 1 },
+      { "days": 10, "cost_tax_days": 135, "residents": 50, "troop_cap": 5, "special_cap": 1 },
+      { "days": 10, "cost_tax_days": 180, "residents": 50, "troop_cap": 5, "special_cap": 2 }
+    ],
+    "base_special_cap": 1,
+    "festival": { "cost_tax_days": 15, "fame": 20 }
+  },
+
+  "general": [
+    { "id": "housing", "name": "주택가", "category": "경제", "multiple": true, "levels": [
+      { "text": "주민 +100", "effect": { "residents": 100 } },
+      { "text": "주민 +200", "effect": { "residents": 200 } },
+      { "text": "주민 +350", "effect": { "residents": 350 } } ] },
+    { "id": "market", "name": "시장", "category": "경제", "levels": [
+      { "text": "세금 +10%", "effect": { "tax_pct": 0.10 } },
+      { "text": "세금 +20%", "effect": { "tax_pct": 0.20 } },
+      { "text": "세금 +30%, 떠돌이 상인 방문", "effect": { "tax_pct": 0.30 }, "note": "떠돌이 상인" } ] },
+    { "id": "plaza", "name": "광장", "category": "경제", "levels": [
+      { "text": "축제 개최 가능", "effect": { "festival": 1 } },
+      { "text": "축제 비용 -25%", "effect": { "festival": 1, "festival_cost_cut": 0.25 } },
+      { "text": "축제 비용 -50%, 축제 명성 +10", "effect": { "festival": 1, "festival_cost_cut": 0.50, "festival_fame": 10 } } ] },
+    { "id": "barracks", "name": "병영", "category": "군사", "levels": [
+      { "text": "병력 상한 +10", "effect": { "troop_cap": 10 } },
+      { "text": "병력 상한 +20", "effect": { "troop_cap": 20 } },
+      { "text": "병력 상한 +30", "effect": { "troop_cap": 30 } } ] },
+    { "id": "archery", "name": "사격장", "category": "군사", "levels": [
+      { "text": "궁수 고용", "effect": { "hire_archer": 1 } },
+      { "text": "쇠뇌수 (비행 적에게 2배)", "effect": { "hire_archer": 1, "archer_vs_flying_plus": 0.5 } },
+      { "text": "원거리 사거리 +15% (궁수 전력 +15%)", "effect": { "hire_archer": 1, "archer_vs_flying_plus": 0.5, "archer_power_pct": 0.15 } } ] },
+    { "id": "stable", "name": "마구간", "category": "군사", "levels": [
+      { "text": "기병 고용", "effect": { "hire_cavalry": 1 } },
+      { "text": "기병 이동 속도 +20%", "effect": { "hire_cavalry": 1 }, "note": "이동 속도 (전투 배치)" },
+      { "text": "기병 돌격 피해 +30%", "effect": { "hire_cavalry": 1, "cavalry_power_pct": 0.30 } } ] },
+    { "id": "training_ground", "name": "훈련소", "category": "군사", "levels": [
+      { "text": "병력 공격력 +5%", "effect": { "atk_pct": 0.05 } },
+      { "text": "병력 공격력 +10%, 훈련 기간 2일", "effect": { "atk_pct": 0.10, "train_days_minus": 1 } },
+      { "text": "병력 공격력 +20%, 정예병 훈련", "effect": { "atk_pct": 0.20, "train_days_minus": 1 }, "note": "정예병" } ] },
+    { "id": "armory", "name": "무기고", "category": "군사", "levels": [
+      { "text": "병력 방어력 +5%", "effect": { "def_pct": 0.05 } },
+      { "text": "병력 방어력 +10%", "effect": { "def_pct": 0.10 } },
+      { "text": "병력 방어력 +15%, 투석기 (물량·공성 적 전력 -10%)", "effect": { "def_pct": 0.15, "catapult": 0.10 } } ] },
+    { "id": "scout_lodge", "name": "정찰 막사", "category": "지원", "levels": [
+      { "text": "정찰병 2명, 레벨 상한 Lv1", "effect": { "scouts": 2, "scout_level_cap": 1 } },
+      { "text": "정찰병 3명, 레벨 상한 Lv2", "effect": { "scouts": 3, "scout_level_cap": 2 } },
+      { "text": "정찰병 3명, 레벨 상한 Lv3", "effect": { "scouts": 3, "scout_level_cap": 3 } } ] },
+    { "id": "mess_hall", "name": "식당", "category": "지원", "levels": [
+      { "text": "음유시인 정확도 70%", "effect": {}, "note": "음유시인" },
+      { "text": "음유시인 정확도 85%, 용병 고용 1일", "effect": { "hire_days_minus": 1 }, "note": "음유시인" },
+      { "text": "음유시인 정확도 95%", "effect": { "hire_days_minus": 1 }, "note": "음유시인" } ] },
+    { "id": "masonry", "name": "석공소", "category": "지원", "levels": [
+      { "text": "보수 비용 -20%", "effect": { "repair_cost_cut": 0.20 } },
+      { "text": "보수 비용 -35%", "effect": { "repair_cost_cut": 0.35 } },
+      { "text": "보수 비용 -50%, 외성 재건 15일", "effect": { "repair_cost_cut": 0.50 }, "note": "외성" } ] },
+    { "id": "infirmary", "name": "의무소", "category": "지원", "levels": [
+      { "text": "전투 후 전사자 10% 회복", "effect": { "heal_losses_pct": 0.10 } },
+      { "text": "전투 후 전사자 20% 회복", "effect": { "heal_losses_pct": 0.20 } },
+      { "text": "전투 후 전사자 30% 회복, 참모 중상 회복 5일", "effect": { "heal_losses_pct": 0.30 }, "note": "참모" } ] }
+  ],
+
+  "special": [
+    { "id": "cathedral", "name": "성당", "school": "신성", "upkeep_tax_days_per_season": 10, "needs_expansions": 0,
+      "levels": [ { "days": 10, "cost_tax_days": 90 }, { "days": 10, "cost_tax_days": 90 }, { "days": 15, "cost_tax_days": 180 } ] },
+    { "id": "mage_tower", "name": "마법사의 탑", "school": "비전", "upkeep_tax_days_per_season": 10, "needs_expansions": 0,
+      "levels": [ { "days": 10, "cost_tax_days": 90 }, { "days": 10, "cost_tax_days": 90 }, { "days": 15, "cost_tax_days": 180 } ] },
+    { "id": "alchemy", "name": "연금술 공방", "school": "연금", "upkeep_tax_days_per_season": 5, "needs_expansions": 0,
+      "levels": [ { "days": 7, "cost_tax_days": 45 }, { "days": 10, "cost_tax_days": 90 }, { "days": 15, "cost_tax_days": 180 } ] },
+    { "id": "dragon", "name": "용 사육장", "school": "용", "upkeep_tax_days_per_season": 20, "needs_expansions": 3,
+      "levels": [ { "days": 20, "cost_tax_days": 180 }, { "days": 10, "cost_tax_days": 90 }, { "days": 15, "cost_tax_days": 180 } ] }
+  ],
+  "special_rarity_by_level": [ ["common", "rare"], ["common", "rare", "hero"], ["common", "rare", "hero", "legend"] ]
+}

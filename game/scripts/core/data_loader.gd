@@ -15,8 +15,10 @@ static func load_json(path: String) -> Variant:
 
 
 static func load_all() -> Dictionary:
+	var balance: Dictionary = load_json("res://data/balance.json")
+	balance.facilities = load_json("res://data/facilities.json")
 	return {
-		"balance": load_json("res://data/balance.json"),
+		"balance": balance,
 		"cards": load_json("res://data/cards.json").cards,
 		"enemies": load_json("res://data/enemies.json").enemies,
 	}
