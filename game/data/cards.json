@@ -30,7 +30,7 @@
     {"id": "militia_drill", "name": "민병대 훈련", "rarity": "common", "kind": "passive", "facility": null, "unlock": null, "text": "병력 상한 +3", "effect": {"troop_cap": 3}},
     {"id": "carrier_pigeon", "name": "전서구", "rarity": "rare", "kind": "passive", "facility": null, "unlock": null, "text": "적을 발견하는 즉시 보고 (돌아오는 시간 0)", "effect": {"scout_instant_report": 1}},
     {"id": "veteran_scouts", "name": "노련한 정찰병", "rarity": "rare", "kind": "passive", "facility": null, "unlock": null, "text": "정찰병 사망 확률 절반", "effect": {"scout_death_reduce": 0.5}},
-    {"id": "regular_tavern", "name": "단골 주점", "rarity": "rare", "kind": "passive", "facility": null, "unlock": null, "text": "음유시인 정확도 +10% (최대 95%)", "effect": null},
+    {"id": "regular_tavern", "name": "단골 주점", "rarity": "rare", "kind": "passive", "facility": null, "unlock": null, "text": "음유시인 정확도 +10% (최대 95%)", "effect": {"bard_accuracy_plus": 0.1}},
     {"id": "anti_air_ballista", "name": "대공 쇠뇌", "rarity": "rare", "kind": "passive", "facility": null, "unlock": "flying_wins_3", "text": "비행하는 적에게 주는 피해 +30%", "effect": null},
     {"id": "supply_line", "name": "병참선", "rarity": "rare", "kind": "passive", "facility": null, "unlock": null, "text": "고용·훈련 기간 -1일", "effect": {"troop_days_minus": 1}},
     {"id": "moat", "name": "해자", "rarity": "rare", "kind": "passive", "facility": null, "unlock": null, "text": "적 이동 속도 -20%", "effect": {"wall_reduce": 0.1}},
@@ -65,7 +65,7 @@
     {"id": "human_pride", "name": "인간의 긍지", "rarity": "legend", "kind": "active", "facility": null, "unlock": "hard_clear_no_special", "text": "마법 없이 지켜 낸 성의 자부심: 이번 전투 동안 아군의 모든 능력치 2배", "effect": {"atk_buff": 1.0}},
     {"id": "iron_wall", "name": "철벽", "rarity": "hero", "kind": "passive", "facility": null, "unlock": "outer_wall_safe_10", "text": "외성 최대 HP +40%", "effect": {"outer_wall_max_pct": 0.4}},
     {"id": "impregnable", "name": "난공불락", "rarity": "legend", "kind": "passive", "facility": null, "unlock": "hard_clear_outer_safe", "text": "성벽이 받는 피해 -25%", "effect": {"wall_reduce": 0.25}},
-    {"id": "legendary_bard", "name": "전설의 음유시인", "rarity": "hero", "kind": "passive", "facility": null, "unlock": "fame_2500", "text": "음유시인의 추가 곡 모두 무료", "effect": null},
+    {"id": "legendary_bard", "name": "전설의 음유시인", "rarity": "hero", "kind": "passive", "facility": null, "unlock": "fame_2500", "text": "음유시인의 추가 곡 모두 무료", "effect": {"bard_free": 1}},
     {"id": "peoples_hero", "name": "백성의 영웅", "rarity": "legend", "kind": "passive", "facility": null, "unlock": "hard_clear_fame3000", "text": "적 처치 명성 2배, 세금 +20%", "effect": {"tax_pct": 0.2}},
     {"id": "monster_bait", "name": "몬스터 미끼", "rarity": "hero", "kind": "active", "facility": null, "unlock": "clash_flawless", "text": "몬스터가 침략군을 공격 (협공을 충돌로 바꿈)", "effect": {"pincer_to_clash": 1}},
     {"id": "self_reliance", "name": "자급자족", "rarity": "legend", "kind": "passive", "facility": null, "unlock": "hard_clear_no_support", "text": "세금 +30%, 대신 지원 요청 불가", "effect": {"tax_pct": 0.3, "no_support": 1}}

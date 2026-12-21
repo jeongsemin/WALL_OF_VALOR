@@ -55,6 +55,8 @@ var support_trips: Array = []  # {scout, timer, phase}: phase "trip" (to the rea
 var support_since_fall: int = 0  # support requests since the outer wall last fell
 var staff: Array = []  # {id, level, battles, rookie, state ("ok", "injured", "dead", "appointing"), timer}
 var cavalry_away: Dictionary = {}  # cavalry sent to a clash: {count, inv, mode, arrive, back, looted}
+var year_types: Dictionary = {}  # year -> "war", "normal" or "abundant"
+var bard: Dictionary = {}  # this year's visit: {year, type, lines: [{song, text, meaning}], bought: [2, 3]}
 
 var scouts: Array = []  # {id, level, xp, busy}
 var missions: Array = []  # {scouts, dir, eff, phase, timer, found, report, lost}
@@ -101,8 +103,10 @@ func setup(p_balance: Dictionary, cards: Array, enemies: Array, seed_value: int,
 
 	pool = pool_ids.duplicate() if not pool_ids.is_empty() else balance.cards.default_pool.duplicate()
 	invasions = Planner.plan(balance, enemies, rng)
+	_plan_year_types()
 	_log("[b]%s의 성주로 부임했습니다.[/b] 임기는 %d년입니다. 난이도: %s" % [
 		"요새", int(balance.term_years), Difficulty.label(balance, difficulty)])
+	_bard_visit()
 
 
 # ---------------------------------------------------------------- calendar
@@ -168,7 +172,12 @@ func mod(key: String) -> float:
 
 
 func daily_tax() -> float:
-	return residents * float(balance.tax_per_resident_per_day) * (1.0 + mod("tax_pct"))
+	return residents * float(balance.tax_per_resident_per_day) * (1.0 + mod("tax_pct") + year_tax_bonus())
+
+
+## An abundant year raises the tax.
+func year_tax_bonus() -> float:
+	return float(balance.bard.abundant_tax_pct) if year_types.get(year(), "") == "abundant" else 0.0
 
 
 ## Gold the troops cost per day. With extra_unit, as if 1 more of that unit were hired.
@@ -1206,6 +1215,8 @@ func hold_festival() -> String:
 
 
 func _season_start() -> void:
+	if season_index() == 0:
+		_bard_visit()
 	if scouts.size() < int(lodge_row().scouts):
 		# Lost scouts are replaced by level 1 recruits at the start of each season.
 		_sync_scout_count()
@@ -1232,6 +1243,143 @@ func _season_start() -> void:
 		else:
 			special_unpaid[f.id] = true
 			_event("[color=#e0b36c]%s 유지비 %d골드를 내지 못했습니다. 이번 계절에는 %s 카드를 쓸 수 없습니다.[/color]" % [d.name, cost, d.school])
+
+
+# ---------------------------------------------------------------- bard
+
+const YEAR_NAMES := {"war": "전쟁의 해", "normal": "평범한 해", "abundant": "풍요의 해"}
+const FACTION_SONG_NAMES := {"monster": "몬스터", "invader": "침략군", "both": "몬스터와 침략군 양쪽", "none": "침공 없음"}
+const TIMING_NAMES := {"first": "상반기 (봄·여름)", "second": "하반기 (가을·겨울)", "both": "상반기와 하반기 모두", "none": "침공 없음"}
+
+
+func bard_rules() -> Dictionary:
+	return balance.bard
+
+
+func _plan_year_types() -> void:
+	var b := bard_rules()
+	for y in range(1, int(balance.term_years) + 1):
+		var n := _year_invasions(y).size()
+		if n >= int(b.war_min_invasions):
+			year_types[y] = "war"
+		elif n == 1 or rng.randf() >= float(b.abundant_chance):
+			year_types[y] = "normal"
+		else:
+			year_types[y] = "abundant"
+
+
+func _year_invasions(y: int) -> Array:
+	return invasions.filter(func(inv): return int(inv.year) == y)
+
+
+func bard_accuracy() -> float:
+	var b := bard_rules()
+	var base := float(b.accuracy_by_tavern[facility_level("mess_hall")])
+	return min(float(b.max_accuracy), base + mod("bard_accuracy_plus"))
+
+
+func bard_tier() -> Dictionary:
+	var tier: Dictionary = bard_rules().tiers[0]
+	for t in bard_rules().tiers:
+		if fame >= int(t.min_fame):
+			tier = t
+	return tier
+
+
+## The truth for one song: the year type (1), who invades (2) or when (3).
+func _song_truth(song: int, y: int) -> String:
+	if song == 1:
+		return year_types.get(y, "normal")
+	var list := _year_invasions(y)
+	if list.is_empty():
+		return "none"
+	if song == 2:
+		var factions := {}
+		for inv in list:
+			factions[inv.faction] = true
+			for sd in inv.get("sides", []):
+				factions[sd.faction] = true
+			if inv.has("pincer"):
+				factions[inv.pincer.faction] = true
+		return "both" if factions.size() > 1 else factions.keys()[0]
+	var halves := {}
+	for inv in list:
+		halves["first" if (int(inv.day) % days_per_year()) / int(balance.days_per_season) < 2 else "second"] = true
+	return "both" if halves.size() > 1 else halves.keys()[0]
+
+
+## What the bard sings: the truth, or with (1 - accuracy) a neighbouring answer.
+## A wrong year type is one step off (war <-> normal <-> abundant), so "abundant" is never a war year.
+func _sing(song: int, truth: String) -> String:
+	if rng.randf() < bard_accuracy():
+		return truth
+	if song == 1:
+		if truth == "normal":
+			return "war" if rng.randf() < 0.5 else "abundant"
+		return "normal"
+	var options: Array = (["monster", "invader", "both", "none"] if song == 2 else ["first", "second", "both", "none"]).filter(func(o): return o != truth)
+	return options[rng.randi_range(0, options.size() - 1)]
+
+
+func _bard_visit() -> void:
+	var y := year()
+	var lyr: Dictionary = bard_rules().lyrics
+	var said := _sing(1, _song_truth(1, y))
+	var verses: Array = lyr[said]
+	var text: String = verses[rng.randi_range(0, verses.size() - 1)]
+	var list := _year_invasions(y)
+	if said != "abundant" and not list.is_empty() and rng.randf() < float(bard_rules().hint_chance):
+		var dir: String = list[0].dir
+		if rng.randf() >= bard_accuracy():
+			var others: Array = DIRS.filter(func(d): return d != dir)
+			dir = others[rng.randi_range(0, others.size() - 1)]
+		text += ". " + String(lyr.hint) % DIR_NAMES[dir]
+	bard = {"year": y, "type": said, "lines": [{"song": 1, "text": text, "meaning": YEAR_NAMES[said]}], "bought": []}
+	var tier := bard_tier()
+	_event("[color=#c9a0dc][b]%s의 노래[/b][/color] (%d년 차 봄, 정확도 %d%%): \"%s\" — %s" % [
+		tier.name, y, int(round(bard_accuracy() * 100)), text, YEAR_NAMES[said]])
+	for inv in list:
+		if inv.boss != "":
+			var line: String = lyr.boss.get(inv.boss, "")
+			bard.lines.append({"song": 0, "text": line, "meaning": "보스가 오는 해"})
+			_event("[color=#c9a0dc][b]음유시인의 특별한 노래:[/b][/color] \"%s\" — 올해는 보스가 옵니다." % line)
+
+
+func song_cost(song: int) -> float:
+	var free := int(bard_tier().free_songs)
+	if mod("bard_free") > 0.0 or song - 1 <= free:
+		return 0.0
+	return tax_days(float(bard_rules().song_tax_days[str(song)]))
+
+
+func song_check(song: int) -> String:
+	if bard.is_empty() or int(bard.year) != year() or season_index() != 0:
+		return "음유시인은 봄에만 머뭅니다."
+	if song in bard.bought:
+		return "올해는 이미 들은 노래입니다."
+	if song == 3 and not 2 in bard.bought:
+		return "두 번째 곡을 먼저 들어야 합니다."
+	if gold < song_cost(song):
+		return "골드가 부족합니다 (%d 필요)." % song_cost(song)
+	return ""
+
+
+func buy_song(song: int) -> String:
+	var why := song_check(song)
+	if why != "":
+		return why
+	var cost := song_cost(song)
+	gold -= cost
+	bard.bought.append(song)
+	var said := _sing(song, _song_truth(song, year()))
+	var lyr: Dictionary = bard_rules().lyrics
+	var text: String = lyr["faction" if song == 2 else "timing"][said]
+	var meaning: String = "침공하는 쪽: " + FACTION_SONG_NAMES[said] if song == 2 else "침공 시기: " + TIMING_NAMES[said]
+	bard.lines.append({"song": song, "text": text, "meaning": meaning})
+	add_stat("bard_songs")
+	_event("[color=#c9a0dc][b]%s 곡[/b][/color]%s: \"%s\" — %s" % [
+		"두 번째" if song == 2 else "세 번째", " (%d골드)" % cost if cost > 0.0 else " (무료)", text, meaning])
+	return ""
 
 
 # ---------------------------------------------------------------- clash and pincer

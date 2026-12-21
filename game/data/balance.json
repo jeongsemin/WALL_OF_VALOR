@@ -78,6 +78,22 @@
     "battles_per_level": 5, "level_mult": [1.0, 1.5, 2.0],
     "injury_days": 10, "funeral_fame": 20
   },
+  "_bard": "음유시인: 매년 봄 첫날 찾아와 그해의 종류를 노래한다. 해의 종류는 침공 일정으로 정한다: 침공 war_min_invasions번 이상이면 전쟁, 1번이면 평범, 0번이면 abundant_chance 확률로 풍요 (그해 세금 +abundant_tax_pct), 아니면 평범. 정확도는 식당 레벨로 (accuracy_by_tavern[레벨]), 틀리면 한 단계 옆의 해로 노래한다. 추가 곡은 그해 봄에만 산다. 명성 등급에 따라 추가 곡이 무료.",
+  "bard": {
+    "accuracy_by_tavern": [0.7, 0.7, 0.85, 0.95], "max_accuracy": 0.95,
+    "war_min_invasions": 2, "abundant_chance": 0.35, "abundant_tax_pct": 0.2, "hint_chance": 0.5,
+    "song_tax_days": {"2": 5, "3": 10},
+    "tiers": [{"min_fame": 0, "name": "떠돌이 음유시인", "free_songs": 0}, {"min_fame": 1000, "name": "이름난 음유시인", "free_songs": 1}, {"min_fame": 2500, "name": "궁정 음유시인", "free_songs": 2}],
+    "lyrics": {
+      "war": ["칼날이 노래하고 까마귀가 배부른 해가 오리라", "성벽 아래 붉은 강이 흐르는 해가 오리라"],
+      "normal": ["바람은 잔잔하나 먼 북소리는 들리리라", "고요한 들판에도 그림자 하나 지나가리라"],
+      "abundant": ["보리가 허리까지 자라고 창고가 넘치는 해가 오리라", "칼은 녹슬고 잔은 넘치는 해가 오리라"],
+      "hint": "%s 하늘에 까마귀 떼가 모이네",
+      "faction": {"monster": "짐승의 울음이 숲을 흔드네", "invader": "낯선 깃발이 언덕을 넘네", "both": "짐승과 깃발이 함께 오네", "none": "적의 그림자는 보이지 않네"},
+      "timing": {"first": "꽃이 지기 전에 북이 울리리", "second": "낙엽이 진 뒤에 북이 울리리", "both": "꽃 필 때도 낙엽 질 때도 북이 울리리", "none": "올해는 북이 울리지 않으리"},
+      "boss": {"lord_of_the_dead": "무덤이 열리고 죽은 왕이 걸어 나오는 날…", "iron_general": "쇠 갑옷의 장군이 피의 맹세를 하는 날…", "black_dragon": "검은 날개가 하늘을 덮는 날…", "conqueror_king": "왕관 쓴 정복자가 깃발을 꽂는 날…"}
+    }
+  },
   "first_invasion_min_day": 20,
   "enemy_size": { "base": 12, "per_year": 4.3 },
   "epic_chance": 0.4,

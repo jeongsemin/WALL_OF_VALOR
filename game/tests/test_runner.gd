@@ -39,6 +39,7 @@ func _init() -> void:
 	test_support()
 	test_clash()
 	test_staff()
+	test_bard()
 	test_upkeep()
 	test_difficulty_presets()
 	test_full_run_simulation()
@@ -1082,6 +1083,104 @@ func test_staff() -> void:
 	check(b._defeat_line({"event": "pincer"}).contains("양쪽"), "a pincer defeat has its own line")
 	b.staff_member("engineer").state = "dead"
 	check(b._defeat_line().contains("기사단장도"), "losing many advisors has its own defeat line")
+
+
+func test_bard() -> void:
+	print("bard")
+	var b: Dictionary = data.balance.bard
+	# Year types follow the schedule: 2+ invasions war, 1 normal, 0 normal or abundant.
+	var abundant := 0
+	var empty := 0
+	for seed_value in 20:
+		var s := RunState.new()
+		s.setup(data.balance, data.cards, data.enemies, 700 + seed_value)
+		for y in range(1, 31):
+			var n: int = s._year_invasions(y).size()
+			var t: String = s.year_types[y]
+			check((n >= 2) == (t == "war") and (t != "abundant" or n == 0), "year type follows the invasions (year %d: %d, %s)" % [y, n, t])
+			if n == 0:
+				empty += 1
+				if t == "abundant":
+					abundant += 1
+	print("  abundant years %d of %d empty years" % [abundant, empty])
+	check(float(abundant) / empty > 0.2 and float(abundant) / empty < 0.5, "about 35% of quiet years are abundant")
+
+	var s := RunState.new()
+	s.setup(data.balance, data.cards, data.enemies, 71)
+	check(not s.bard.is_empty() and int(s.bard.year) == 1 and s.bard.lines.size() >= 1, "the bard sings on the first spring")
+	check(is_equal_approx(s.bard_accuracy(), 0.7), "no mess hall: 70%")
+	s.facilities.append({"id": "mess_hall", "level": 2})
+	check(is_equal_approx(s.bard_accuracy(), 0.85), "mess hall Lv2: 85%")
+	s.facilities[-1].level = 3
+	s.field.append({"id": "regular_tavern", "enhanced": false})
+	check(is_equal_approx(s.bard_accuracy(), 0.95), "mess hall Lv3 + 단골 주점: capped at 95%")
+	s.field.clear()
+	s.facilities.pop_back()
+
+	# Wrong songs are one step off: an "abundant" song is never a war year.
+	var wrong := {"war": {}, "normal": {}, "abundant": {}}
+	for i in 3000:
+		for truth in wrong:
+			var said: String = s._sing(1, truth)
+			wrong[truth][said] = int(wrong[truth].get(said, 0)) + 1
+	check(not wrong.war.has("abundant") and not wrong.abundant.has("war"), "abundant is never sung for a war year (or war for an abundant one)")
+	var right: float = float(wrong.normal.get("normal", 0)) / 3000.0
+	check(right > 0.66 and right < 0.74, "70%% right at mess hall Lv0 (%.2f)" % right)
+
+	# Extra songs: spring only, song 2 before 3, the price falls with fame; 전설의 음유시인 makes them free.
+	s.gold = 100000.0
+	var c2 := s.song_cost(2)
+	check(c2 == s.tax_days(float(b.song_tax_days["2"])) and s.song_cost(3) == s.tax_days(float(b.song_tax_days["3"])), "songs cost 5 and 10 days of tax")
+	check(s.song_check(3) != "", "the third song needs the second")
+	var gold0 := s.gold
+	check(s.buy_song(2) == "" and s.gold == gold0 - c2 and s.bard.lines.size() >= 2, "the second song tells who invades")
+	check(s.buy_song(2) != "", "once a year")
+	check(s.buy_song(3) == "", "the third song tells when")
+	s.fame = 1000
+	check(s.song_cost(2) == 0.0 and s.song_cost(3) > 0.0, "fame 1,000: the second song is free")
+	s.fame = 2500
+	check(s.song_cost(3) == 0.0, "fame 2,500: both are free")
+	s.fame = 0
+	s.field.append({"id": "legendary_bard", "enhanced": false})
+	check(s.song_cost(2) == 0.0 and s.song_cost(3) == 0.0, "전설의 음유시인: all songs free")
+	s.field.clear()
+	for i in int(s.balance.days_per_season):
+		s.day += 1
+	check(s.song_check(2) != "", "the bard leaves after spring")
+
+	# Truths: who and when come from the year's invasions; the next spring brings a new song.
+	var t := RunState.new()
+	t.setup(data.balance, data.cards, data.enemies, 72)
+	var y_inv := 0
+	for y in range(1, 31):
+		if t._year_invasions(y).size() >= 1:
+			y_inv = y
+			break
+	check(t._song_truth(2, y_inv) in ["monster", "invader", "both"] and t._song_truth(3, y_inv) in ["first", "second", "both"], "songs 2 and 3 come from the schedule")
+	var quiet := 0
+	for y in range(1, 31):
+		if t._year_invasions(y).is_empty():
+			quiet = y
+			break
+	if quiet > 0:
+		check(t._song_truth(2, quiet) == "none" and t._song_truth(3, quiet) == "none", "a quiet year: no invasion to sing of")
+	var boss_year := 15
+	var u := RunState.new()
+	u.setup(data.balance, data.cards, data.enemies, 73)
+	u.gold = 10000000.0
+	u.day = (boss_year - 1) * u.days_per_year() - 1
+	for inv in u.invasions:
+		inv.fought = true
+	u.advance_day()
+	check(int(u.bard.year) == boss_year and u.bard.lines.any(func(l): return int(l.song) == 0), "a boss year brings the special song")
+	if u.year_types.values().has("abundant"):
+		for y in u.year_types:
+			if u.year_types[y] == "abundant":
+				u.day = (int(y) - 1) * u.days_per_year() + 5
+				var with_bonus := u.daily_tax()
+				u.year_types[y] = "normal"
+				check(is_equal_approx(with_bonus, u.daily_tax() * (1.0 + u.mod("tax_pct") + 0.2) / (1.0 + u.mod("tax_pct"))), "an abundant year: tax +20%")
+				break
 
 
 func test_upkeep() -> void:

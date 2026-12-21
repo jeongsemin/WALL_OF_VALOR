@@ -70,9 +70,9 @@
       { "text": "정찰병 3명, 레벨 상한 Lv2", "effect": { "scouts": 3, "scout_level_cap": 2 } },
       { "text": "정찰병 3명, 레벨 상한 Lv3", "effect": { "scouts": 3, "scout_level_cap": 3 } } ] },
     { "id": "mess_hall", "name": "식당", "category": "지원", "levels": [
-      { "text": "음유시인 정확도 70%", "effect": {}, "note": "음유시인" },
-      { "text": "음유시인 정확도 85%, 용병 고용 1일", "effect": { "hire_days_minus": 1 }, "note": "음유시인" },
-      { "text": "음유시인 정확도 95%", "effect": { "hire_days_minus": 1 }, "note": "음유시인" } ] },
+      { "text": "음유시인 정확도 70%", "effect": {} },
+      { "text": "음유시인 정확도 85%, 용병 고용 1일", "effect": { "hire_days_minus": 1 } },
+      { "text": "음유시인 정확도 95%", "effect": { "hire_days_minus": 1 } } ] },
     { "id": "masonry", "name": "석공소", "category": "지원", "levels": [
       { "text": "보수 비용 -20%", "effect": { "repair_cost_cut": 0.20 } },
       { "text": "보수 비용 -35%", "effect": { "repair_cost_cut": 0.35 } },

@@ -23,6 +23,7 @@ var status_label: RichTextLabel
 var scouts_label: RichTextLabel
 var threats_label: RichTextLabel
 var staff_label: RichTextLabel
+var bard_label: RichTextLabel
 var log_label: RichTextLabel
 var pack_box: HBoxContainer
 var pack_panel: VBoxContainer
@@ -112,6 +113,8 @@ func _build_ui() -> void:
 	scouts_label = _rich(left, false)
 	_heading(left, "참모")
 	staff_label = _rich(left, false)
+	_heading(left, "음유시인")
+	bard_label = _rich(left, false)
 	_heading(left, "시설")
 	facilities_label = _rich(left, false)
 	_heading(left, "알려진 위협")
@@ -159,6 +162,11 @@ func _build_ui() -> void:
 	_button(right, "scout1", "정찰병 1명 보내기", func(): _send_scouts(1))
 	_button(right, "scout2", "정찰병 2명 합동 정찰", func(): _send_scouts(2))
 	_button(right, "support", "후방 지원 요청", func(): _act(func(): return state.request_support()))
+	var song_row := HBoxContainer.new()
+	right.add_child(song_row)
+	for song in [2, 3]:
+		var sb := _button(song_row, "song%d" % song, "", func(): _act(func(): return state.buy_song(song)))
+		sb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var clash_row := HBoxContainer.new()
 	right.add_child(clash_row)
 	for mode in ["intervene", "salvage"]:
@@ -306,6 +314,7 @@ func refresh() -> void:
 	_refresh_scouts()
 	_refresh_threats()
 	_refresh_staff()
+	_refresh_bard()
 	_refresh_facilities()
 	_refresh_cards()
 	_refresh_buttons()
@@ -540,6 +549,25 @@ func _refresh_staff() -> void:
 	buttons.appoint.text = "후임 임명 (%s, %d골드, %d일)" % [s.staff_role(dead).name, s.successor_cost(), int(s.staff_rules().successor_days)] \
 		if dead != "" else "후임 임명 (전사한 참모 없음)"
 	buttons.appoint.tooltip_text = s.appoint_check(dead) if dead != "" else "참모가 전사하면 세금 %d일치로 후임을 부를 수 있습니다." % int(s.staff_rules().successor_tax_days)
+
+
+func _refresh_bard() -> void:
+	var s = state
+	var tier: Dictionary = s.bard_tier()
+	var lines: Array = ["%s · 정확도 %d%% (식당 Lv%d)" % [tier.name, int(round(s.bard_accuracy() * 100)), s.facility_level("mess_hall")]]
+	if not s.bard.is_empty():
+		for l in s.bard.lines:
+			lines.append("· %d년 차: \"%s\" — [b]%s[/b]" % [int(s.bard.year), l.text, l.meaning])
+	bard_label.text = "\n".join(lines)
+	for song in [2, 3]:
+		var b: Button = buttons["song%d" % song]
+		var why: String = s.song_check(song)
+		var cost: float = s.song_cost(song)
+		b.disabled = why != ""
+		b.text = "%s (%s)" % ["두 번째 곡" if song == 2 else "세 번째 곡", "무료" if cost <= 0.0 else "%d골드" % cost]
+		b.tooltip_text = (why + "\n\n" if why != "" else "") + (
+			"올해 침공하는 쪽 (몬스터 / 침략군 / 양쪽)을 노래합니다." if song == 2 else "올해 침공 시기 (상반기 / 하반기)를 노래합니다.") + \
+			" 정확도는 첫 곡과 같고, 음유시인이 머무는 봄에만 들을 수 있습니다."
 
 
 func _refresh_threats() -> void:
