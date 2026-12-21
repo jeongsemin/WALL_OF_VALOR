@@ -183,7 +183,9 @@ func daily_tax() -> float:
 
 ## An abundant year raises the tax.
 func year_tax_bonus() -> float:
-	return float(balance.bard.abundant_tax_pct) if year_types.get(year(), "") == "abundant" else 0.0
+	if year_types.get(year(), "") != "abundant":
+		return 0.0
+	return float(balance.bard.abundant_tax_pct) * (1.0 + mod("abundant_tax_mult"))
 
 
 ## Gold the troops cost per day. With extra_unit, as if 1 more of that unit were hired.
@@ -2102,6 +2104,8 @@ func can_use(card_id: String) -> String:
 		var why := support_check(false)
 		if why != "":
 			return why
+	if c.effect.has("transmute_mult") and transmute_target(card_id) == "":
+		return "판매할 다른 카드가 손에 없습니다."
 	if c.effect.has("pincer_to_clash") and bait_target().is_empty():
 		return "정찰로 알아낸 협공이 없습니다 (공격 2일 전까지 쓸 수 있습니다)."
 	if c.kind == "passive":
@@ -2144,6 +2148,13 @@ func use_card(card_id: String) -> String:
 				_log("카드 사용: [b]%s[/b] — %s" % [c.name, c.text])
 				_pincer_to_clash(bait_target())
 				return ""
+			"transmute_mult":
+				var target := transmute_target(card_id)
+				var price: float = round(sell_price(target) * float(e[key]))
+				hand.erase(target)
+				gold += price
+				_log("카드 사용: [b]%s[/b] — %s을(를) %d골드에 판매했습니다." % [c.name, cards_by_id[target].name, price])
+				return ""
 			_:
 				var amount := float(e[key])
 				if c.facility == "mage_tower":
@@ -2151,6 +2162,40 @@ func use_card(card_id: String) -> String:
 				battle_mods[key] = float(battle_mods.get(key, 0.0)) + amount
 	_log("카드 사용: [b]%s[/b] — %s" % [c.name, c.text])
 	return ""
+
+
+## Battles until a dragon egg in the field hatches (the dragon tamer shortens it).
+func hatch_battles(card_id: String) -> int:
+	return max(1, int(cards_by_id[card_id].effect.hatch_battles) - int(mod("egg_hatch_minus")))
+
+
+## Power share of the hatched whelps in the field (x1.5 when the card is enhanced).
+func whelp_power() -> float:
+	var total := 0.0
+	for f in field:
+		var e = cards_by_id[f.id].effect
+		if e is Dictionary and e.has("hatch_battles") and int(f.get("battles", 0)) >= hatch_battles(f.id):
+			total += float(e.whelp_power_pct) * (float(balance.cards.enhance_mult) if f.enhanced else 1.0)
+	return total
+
+
+func _count_egg_battles() -> void:
+	for f in field:
+		var e = cards_by_id[f.id].effect
+		if not (e is Dictionary and e.has("hatch_battles")):
+			continue
+		f["battles"] = int(f.get("battles", 0)) + 1
+		if int(f.battles) == hatch_battles(f.id):
+			_event("[b]용의 알이 부화했습니다.[/b] 새끼 용이 다음 전투부터 함께 싸웁니다.")
+
+
+## The card transmutation sells: the most valuable other card in hand.
+func transmute_target(except_id: String) -> String:
+	var best := ""
+	for id in hand:
+		if id != except_id and (best == "" or sell_price(id) > sell_price(best)):
+			best = id
+	return best
 
 
 func _add_to_field(card_id: String) -> void:
@@ -2245,7 +2290,10 @@ func fight() -> Dictionary:
 		healed += back
 	var f: Dictionary = balance.fame
 	var bounty: float = r.kills * float(balance.battle.bounty_gold_per_kill) * (1.0 + mod("bounty_pct"))
+	if year_types.get(year(), "") == "war":
+		bounty *= 1.0 + mod("war_bounty_mult")
 	gold += bounty
+	_count_egg_battles()
 	add_fame("kill", r.kills * int(f.kill))
 	if inv.epic != "":
 		add_fame("epic", int(f.epic))

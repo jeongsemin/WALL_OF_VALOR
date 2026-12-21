@@ -46,6 +46,7 @@ func _init() -> void:
 	test_bot_counters()
 	test_scout_tracking()
 	test_bot_special()
+	test_new_card_effects()
 	test_upkeep()
 	test_difficulty_presets()
 	test_full_run_simulation()
@@ -1526,3 +1527,55 @@ func test_bot_special() -> void:
 	Bot.play_run(r)
 	Bot.build_special = ""
 	check(r.special_built_year > 0 and r.facility_level("cathedral") >= 1, "the bot builds the cathedral in a run")
+
+
+func test_new_card_effects() -> void:
+	print("card effects: watchtower, anti-air ballista, golden age, transmutation, healing stock, dragon egg, elder dragon")
+	for c in data.cards:
+		check(c.effect != null, "%s has an effect" % c.name)
+	var s := RunState.new()
+	s.setup(data.balance, data.cards, data.enemies, 2)
+	s.troops = {"infantry": 20, "archer": 20, "cavalry": 0}
+	var inv: Dictionary = s.invasions[0].duplicate(true)
+	inv.traits = []
+	inv.epic = ""
+	inv.boss = ""
+	var base: float = float(Battle.resolve(s, inv, {}).my_power)
+	s.field = [{"id": "watchtower", "enhanced": false}]
+	# 20 infantry and 20 archers of the same unit power: archers +15% is +7.5% in all.
+	check(is_equal_approx(float(Battle.resolve(s, inv, {}).my_power), base * 1.075), "watchtower: archers +15%")
+	s.field = [{"id": "elder_dragon_guard", "enhanced": false}]
+	check(is_equal_approx(float(Battle.resolve(s, inv, {}).my_power), base * 1.3), "elder dragon: our power +30% in every battle")
+	s.field = [{"id": "anti_air_ballista", "enhanced": false}]
+	check(is_equal_approx(float(Battle.resolve(s, inv, {}).my_power), base), "anti-air ballista: nothing against ground enemies")
+	inv.traits = ["flying"]
+	var fly_base: float
+	s.field = []
+	fly_base = float(Battle.resolve(s, inv, {}).my_power)
+	s.field = [{"id": "anti_air_ballista", "enhanced": false}]
+	check(is_equal_approx(float(Battle.resolve(s, inv, {}).my_power), fly_base * 1.3), "anti-air ballista: +30% against flyers")
+	# Dragon egg: hatches after 5 battles (4 with the dragon tamer), then the whelp adds 10%.
+	s.field = [{"id": "dragon_egg", "enhanced": false}]
+	check(s.whelp_power() == 0.0 and s.hatch_battles("dragon_egg") == 5, "the egg has not hatched")
+	for i in 5:
+		s._count_egg_battles()
+	check(is_equal_approx(s.whelp_power(), 0.1), "after 5 battles the whelp fights (+10%)")
+	# Golden age: the abundant tax bonus x1.5, bounty x2 in a war year.
+	s.field = []
+	s.year_types[s.year()] = "abundant"
+	var bonus := s.year_tax_bonus()
+	s.field = [{"id": "golden_age", "enhanced": false}]
+	check(is_equal_approx(s.year_tax_bonus(), bonus * 1.5), "golden age: abundant tax bonus +50%")
+	# Transmutation: sells the most valuable other card for 3x its price.
+	s.facilities.append({"id": "alchemy", "level": 2})
+	s.hand = ["transmutation"]
+	check(s.can_use("transmutation") != "", "transmutation needs another card in hand")
+	s.hand = ["transmutation", "arrow_rain", "shield_wall"]
+	var price := s.sell_price("shield_wall")
+	var gold_before := s.gold
+	check(s.use_card("transmutation") == "", "transmutation used")
+	check(s.hand == ["arrow_rain"] and is_equal_approx(s.gold - gold_before, round(price * 3.0)), "transmutation sold the rare card for 3x")
+	# Healing stock: 30% of the losses come back, like the infirmary.
+	s.field = [{"id": "healing_stock", "enhanced": false}]
+	check(is_equal_approx(s.mod("heal_losses_pct"), 0.3), "healing stock: 30% of the losses recover")
+	check(int(s.cards_by_id.philosophers_stone.effect.tax_pct * 100) == 25, "philosopher's stone: tax +25%")

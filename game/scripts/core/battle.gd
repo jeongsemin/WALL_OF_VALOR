@@ -28,6 +28,10 @@ static func resolve(state, inv: Dictionary, mods: Dictionary) -> Dictionary:
 		+ state.mod("atk_pct") + float(mods.get("atk_buff", 0.0))
 	my_power *= atk * (1.0 - state.morale_penalty())
 	my_power *= 1.0 + state.elite_share() * float(state.balance.elite.power_pct)
+	# Dragons on our side (the elder dragon, a hatched whelp) and anti-air ballistas against flyers.
+	my_power *= 1.0 + state.mod("dragon_power_pct") + state.whelp_power()
+	if "flying" in traits:
+		my_power *= 1.0 + state.mod("flying_power_pct")
 
 	var enemy_power: float = inv.count * float(b.enemy_unit_power)
 	if inv.epic != "":
