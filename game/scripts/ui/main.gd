@@ -543,7 +543,7 @@ func _add_facility_option(d: Dictionary, index: int, outer: bool = false) -> voi
 		if d.levels[c.level - 1].has("note"):
 			effect_text += " (시제품 미구현: %s)" % d.levels[c.level - 1].note
 	else:
-		effect_text = "%s 카드 사용 · 계절마다 유지비 세금 %d일치" % [d.school, int(d.upkeep_tax_days_per_season)]
+		effect_text = "%s · %s 카드 사용 · 계절마다 유지비 세금 %d일치" % [d.levels[c.level - 1].get("text", ""), d.school, int(d.upkeep_tax_days_per_season)]
 	facility_select.set_item_tooltip(facility_select.item_count - 1, effect_text)
 	facility_options.append({"id": d.id, "index": index, "outer": outer, "repair": false})
 

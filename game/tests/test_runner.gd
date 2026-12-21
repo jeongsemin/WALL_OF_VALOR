@@ -410,6 +410,8 @@ func test_facilities() -> void:
 	check(_build(s, "cathedral") == "", "build a cathedral")
 	check(s.inner_count() == used and s.special_count() == 1, "a special facility has its own place: no building slot used")
 	check(s.facility_check("mage_tower", -1, true).begins_with("특수 시설은"), "special facilities are not built on the outer wall")
+	var cdef: Dictionary = s.facility_def("cathedral")
+	check(is_equal_approx(s.facility_mod("def_pct"), float(cdef.levels[0].effect.def_pct)), "cathedral Lv1 gives its lasting effect (wall damage cut)")
 	check(s.pool == data.balance.cards.default_pool, "building a special facility leaves the chosen pool as it was")
 	check(s.can_use("holy_water") == "", "common holy card usable at cathedral Lv1")
 	check(s.can_use("saints_blessing") != "", "hero holy card needs cathedral Lv2")
@@ -418,6 +420,14 @@ func test_facilities() -> void:
 	s.day = (s.day / 90 + 1) * 90 - 1
 	s.advance_day()
 	check(s.special_unpaid.has("cathedral") and s.can_use("holy_water") != "", "unpaid upkeep locks the school's cards")
+	check(is_equal_approx(s.facility_mod("def_pct"), 0.0), "unpaid upkeep pauses the special facility's effect")
+	var mage := RunState.new()
+	mage.setup(data.balance, data.cards, data.enemies, 1)
+	var inv0: Dictionary = mage.invasions[0]
+	var before: float = float(Battle.resolve(mage, inv0, {}).enemy_power)
+	mage.facilities.append({"id": "mage_tower", "level": 3})
+	var after: float = float(Battle.resolve(mage, inv0, {}).enemy_power)
+	check(is_equal_approx(after, before * (1.0 - float(mage.facility_def("mage_tower").levels[2].effect.enemy_cut_pct))), "mage tower Lv3 cuts the enemy power")
 	check(holy.facility == "cathedral", "holy water is a cathedral card")
 
 	# Infirmary heals part of the losses.

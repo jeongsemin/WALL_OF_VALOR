@@ -822,13 +822,14 @@ func facility_level(id: String) -> int:
 	return lv
 
 
-## Sum of an effect over the general facilities, each at its current level.
+## Sum of an effect over the facilities, each at its current level. A special facility whose upkeep
+## went unpaid this season gives nothing.
 func facility_mod(key: String) -> float:
 	var total := 0.0
 	for f in facilities:
-		if is_special(f.id) or f.get("damaged", false):
+		if f.get("damaged", false) or special_unpaid.has(f.id):
 			continue
-		var effect: Dictionary = facility_def(f.id).levels[int(f.level) - 1].effect
+		var effect: Dictionary = facility_def(f.id).levels[int(f.level) - 1].get("effect", {})
 		total += float(effect.get(key, 0.0))
 	return total
 
@@ -957,7 +958,7 @@ func _finish_facility(job: Dictionary) -> void:
 		_event("[b]%s 완공.[/b] 풀에 넣은 %s 카드 %d장을 쓸 수 있습니다. 계절마다 유지비 세금 %d일치." % [
 			d.name, d.school, in_pool, int(d.upkeep_tax_days_per_season)])
 		return
-	var text: String = d.levels[int(job.level) - 1].text if not is_special(id) else ""
+	var text: String = d.levels[int(job.level) - 1].get("text", "")
 	_event("[b]%s Lv%d 완공.[/b] %s" % [d.name, int(job.level), text])
 
 
