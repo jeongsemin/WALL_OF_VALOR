@@ -4,7 +4,7 @@ extends SceneTree
 ## overrides_json replaces the "overrides" of that preset, for trying numbers, e.g.
 ##   -- 50 hard '{"battle": {"enemy_unit_power": 13}}'
 ## With the environment variable BOT_OUTER=1 the bot also builds (and rebuilds) the outer wall.
-## BOT_ELITE=1 has it train elites (training ground Lv3), BOT_CAVALRY=1 build the stable, hire cavalry and send them to clashes.
+## BOT_ELITE=1 has it train elites (training ground Lv3), BOT_CAVALRY=0 leaves cavalry out (by default the bot builds the stable, hires cavalry and sends them to clashes).
 
 const DataLoader = preload("res://scripts/core/data_loader.gd")
 const RunState = preload("res://scripts/core/run_state.gd")
@@ -25,9 +25,9 @@ func _init() -> void:
 	if OS.get_environment("BOT_ELITE") == "1":
 		Bot.use_elite = true
 		print("the bot trains elites")
-	if OS.get_environment("BOT_CAVALRY") == "1":
-		Bot.use_cavalry = true
-		print("the bot uses cavalry")
+	if OS.get_environment("BOT_CAVALRY") == "0":
+		Bot.use_cavalry = false
+		print("the bot fights without cavalry")
 	if args.size() > 2:
 		only = args[1]
 		data.balance.difficulties[only].overrides = JSON.parse_string(args[2])

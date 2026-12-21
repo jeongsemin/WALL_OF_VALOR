@@ -25,8 +25,9 @@ static var max_expansions := 3
 static var build_outer := false
 ## Set true to have the bot train elites once the training ground is Lv3.
 static var use_elite := false
-## Set true to have the bot build the stable, hire cavalry and send them to clashes.
-static var use_cavalry := false
+## The bot builds the stable, hires cavalry and sends them to clashes (the difficulties are tuned with this on).
+## Set false to compare with a bot that fights without cavalry.
+static var use_cavalry := true
 
 
 ## Share of the tax the bot lets troop upkeep take, so the rest pays for buildings.
