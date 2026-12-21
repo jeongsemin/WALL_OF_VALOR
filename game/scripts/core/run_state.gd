@@ -382,16 +382,53 @@ func send_scouts(dir: String, scout_ids: Array) -> String:
 		team.append(s)
 	var levels := team.map(func(s): return s.level)
 	var eff := Scouting.combined_level(levels)
-	var row: Dictionary = balance.scout_levels[str(eff)]
+	var t := scout_trip(dir, eff)
 	for s in team:
 		s.busy = true
 	missions.append({
 		"scouts": scout_ids.duplicate(), "levels": levels, "dir": dir, "eff": eff,
-		"phase": "out", "timer": int(row.out), "found": -1, "report_level": 0, "lost": false,
+		"phase": "out", "timer": int(t.out), "back": int(t.back), "track": int(t.track),
+		"found": -1, "report_level": 0, "lost": false,
 	})
 	var who := "정찰병 %d명(합동 Lv%d)" % [team.size(), eff] if team.size() == 2 else "Lv%d 정찰병" % eff
-	_log("%s을 %s으로 보냈습니다. 돌아오기까지 %d일." % [who, DIR_NAMES[dir], int(row.out) + int(row.back)])
+	var how := "추적 정찰로 " if int(t.track) >= 0 else ""
+	_log("%s을 %s%s으로 보냈습니다. 돌아오기까지 %d일." % [who, how, DIR_NAMES[dir], int(t.out) + int(t.back)])
 	return ""
+
+
+## The nearest threat known to come from this direction (a rumor or a report), or -1.
+func tracked_threat(dir: String) -> int:
+	var best := {}
+	for inv in known_threats():
+		if inv.day <= day:
+			continue
+		var here: bool = inv.dir == dir and inv.known >= 0
+		if not here and inv.get("event", "") == "pincer" and inv.pincer.dir == dir and int(inv.pincer.known) >= 0:
+			here = true
+		if here and (best.is_empty() or inv.day < best.day):
+			best = inv
+	return int(best.id) if not best.is_empty() else -1
+
+
+## Days out and back for scouts of this level sent this way. Toward a known threat they track it:
+## both legs x scout_track_mult (rounded up).
+func scout_trip(dir: String, eff: int) -> Dictionary:
+	var row: Dictionary = balance.scout_levels[str(eff)]
+	var track := tracked_threat(dir)
+	if track < 0:
+		return {"out": int(row.out), "back": int(row.back), "track": -1}
+	var mult := float(balance.get("scout_track_mult", 1.0))
+	return {"out": int(ceil(int(row.out) * mult)), "back": int(ceil(int(row.back) * mult)), "track": track}
+
+
+## What a report of this level shows of the traits: all from Lv2, at Lv1 only the ones seen from afar.
+func seen_traits(src: Dictionary, known: int) -> Array:
+	if known >= 2:
+		return src.traits.duplicate()
+	if known == 1:
+		var visible: Array = balance.get("scout_visible_traits", [])
+		return src.traits.filter(func(x): return x in visible)
+	return []
 
 
 func _scout(sid: int) -> Dictionary:
@@ -415,8 +452,13 @@ func _explore(m: Dictionary) -> void:
 	var reach := int(row.range) + int(mod("scout_range_plus"))
 	var target := {}
 	var side := "main"
+	var tracked: int = int(m.get("track", -1))
+	if tracked >= 0 and not invasions[tracked].fought and int(invasions[tracked].day) > day:
+		# Tracking scouts find the threat they were sent after, however far it still is.
+		target = invasions[tracked]
+		side = "main" if target.dir == m.dir else "pincer"
 	for inv in invasions:
-		if inv.fought:
+		if inv.fought or not target.is_empty():
 			continue
 		var here := "main" if inv.dir == m.dir else ""
 		if here == "" and inv.get("event", "") == "pincer" and inv.pincer.dir == m.dir:
@@ -428,7 +470,7 @@ func _explore(m: Dictionary) -> void:
 			target = inv
 			side = here
 	m.phase = "back"
-	m.timer = int(row.back)
+	m.timer = int(m.get("back", row.back))
 	if target.is_empty():
 		return
 	m.found = target.id
@@ -540,6 +582,10 @@ func _describe(src: Dictionary, known: int, eta: int, dir: String, commander_kno
 	if known == 0:
 		return "%s에서 적 접근 중 (%d일 뒤)" % [DIR_NAMES[dir], eta]
 	parts.append(Scouting.size_class(src.count))
+	if known == 1:
+		var seen: Array = seen_traits(src, known).map(func(x): return TRAIT_NAMES.get(x, x))
+		if not seen.is_empty():
+			parts.append("눈에 띄는 특성: " + ", ".join(seen))
 	if known >= 2:
 		var t: Array = src.traits.map(func(x): return TRAIT_NAMES.get(x, x))
 		parts.append(FACTION_NAMES[src.faction])
@@ -1857,12 +1903,12 @@ func _speaks(id: String) -> bool:
 func advice(inv: Dictionary, battle: bool) -> Array:
 	var lines: Array = []
 	var known: int = inv.known
-	var traits: Array = inv.traits if known >= 2 else []
-	if inv.get("event", "") == "pincer" and int(inv.pincer.known) >= 2:
-		for t in inv.pincer.traits:
+	var traits: Array = seen_traits(inv, known)
+	if inv.get("event", "") == "pincer":
+		for t in seen_traits(inv.pincer, int(inv.pincer.known)):
 			if not t in traits:
 				traits.append(t)
-	if known < 2 and battle:
+	if known < 2 and battle and traits.is_empty():
 		lines.append("적의 정체를 모르니 무엇을 대비해야 할지 말씀드릴 수 없습니다.")
 	var total: int = max(1, troops.infantry + troops.archer + troops.cavalry)
 	if inv.get("event", "") == "pincer" and known >= 1 and int(inv.pincer.known) >= 1 and _speaks("scout_captain"):
@@ -1996,10 +2042,9 @@ func _report_next() -> String:
 		return "다음 적은 아직 모릅니다. 정찰병을 보내 두십시오."
 	var text := "다음 적은 %d일 뒤 %s에서 옵니다" % [int(next.day) - day, DIR_NAMES[next.dir]]
 	var hints: Array = []
-	if int(next.known) >= 2:
-		for t in next.traits:
-			if COUNTER_HINTS.has(t) and not COUNTER_HINTS[t] in hints:
-				hints.append(COUNTER_HINTS[t])
+	for t in seen_traits(next, int(next.known)):
+		if COUNTER_HINTS.has(t) and not COUNTER_HINTS[t] in hints:
+			hints.append(COUNTER_HINTS[t])
 	if hints.is_empty():
 		return text + "."
 	return text + ". %s을(를) 준비하십시오." % ", ".join(hints)

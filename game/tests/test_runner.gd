@@ -44,6 +44,7 @@ func _init() -> void:
 	test_battle_report()
 	test_facility_extras()
 	test_bot_counters()
+	test_scout_tracking()
 	test_upkeep()
 	test_difficulty_presets()
 	test_full_run_simulation()
@@ -1421,13 +1422,14 @@ func test_bot_counters() -> void:
 	s.setup(data.balance, data.cards, data.enemies, 5)
 	var inv: Dictionary = s.invasions[0]
 	inv.known = 1
-	inv.traits = ["flying"]
+	inv.traits = ["heavy"]
 	inv.event = ""
 	s.troops.infantry = 20
-	check(Bot._counter_pick(s, ["infantry", "archer"]).is_empty(), "traits unknown (scout Lv1): no counter pick")
-	inv.known = 2
+	check(Bot._counter_pick(s, ["infantry", "archer"]).is_empty(), "heavy is not seen by a Lv1 report: no counter pick")
+	inv.traits = ["flying"]
 	var pick := Bot._counter_pick(s, ["infantry", "archer"])
-	check(pick.get("best", "") == "archer" and pick.get("worst", "") == "infantry", "flying known: hire archers, infantry worst matched")
+	check(pick.get("best", "") == "archer" and pick.get("worst", "") == "infantry", "flying seen at Lv1: hire archers, infantry worst matched")
+	inv.known = 2
 	inv.traits = ["siege"]
 	pick = Bot._counter_pick(s, ["infantry", "archer", "cavalry"])
 	check(pick.get("best", "") == "cavalry", "siege with no cavalry: hire cavalry")
@@ -1447,3 +1449,38 @@ func test_bot_counters() -> void:
 	Bot.play_run(r)
 	Bot.use_counters = false
 	check(r.game_over or r.victory, "a counter-bot run finishes")
+
+
+func test_scout_tracking() -> void:
+	print("scouting: traits seen at Lv1, tracking a known threat")
+	var s := RunState.new()
+	s.setup(data.balance, data.cards, data.enemies, 11)
+	s.facilities.append({"id": "scout_lodge", "level": 1})
+	s._sync_scout_count()
+	var src := {"traits": ["flying", "heavy", "large"], "count": 40, "faction": "monster"}
+	check(s.seen_traits(src, 0).is_empty(), "rumor: no traits")
+	check(s.seen_traits(src, 1) == ["flying", "large"], "Lv1: only the traits seen from afar")
+	check(s.seen_traits(src, 2) == ["flying", "heavy", "large"], "Lv2: every trait")
+	var text: String = s._describe(src, 1, 5, "N", false)
+	check(text.contains("눈에 띄는 특성: 비행, 대형") and not text.contains("중장갑"), "a Lv1 report names the visible traits")
+	check(not s._describe({"traits": ["heavy"], "count": 40, "faction": "monster"}, 1, 5, "N", false).contains("특성"), "nothing visible: no trait line")
+	# Tracking: toward a known threat the trip is halved (rounded up) and finds it however far it is.
+	var row: Dictionary = data.balance.scout_levels["1"]
+	var mult := float(data.balance.scout_track_mult)
+	for inv in s.invasions:
+		inv.known = -1
+	var inv: Dictionary = s.invasions[0]
+	inv.event = ""
+	inv.day = s.day + int(row.range) + 10
+	var plain: Dictionary = s.scout_trip(inv.dir, 1)
+	check(int(plain.out) == int(row.out) and int(plain.back) == int(row.back) and int(plain.track) == -1, "unknown direction: the usual trip")
+	inv.known = 0
+	var t: Dictionary = s.scout_trip(inv.dir, 1)
+	check(int(t.out) == int(ceil(int(row.out) * mult)) and int(t.back) == int(ceil(int(row.back) * mult)) and int(t.track) == int(inv.id), "known direction: tracking, both legs halved")
+	check(s.send_scouts(inv.dir, [s.scouts[0].id]) == "", "tracking scouts sent")
+	for i in int(t.out):
+		s._progress_missions()
+	check(s.missions.size() == 1 and int(s.missions[0].found) == int(inv.id), "tracking finds the threat beyond the usual range")
+	for i in int(t.back):
+		s._progress_missions()
+	check(s.missions.is_empty() and (int(inv.known) == 1 or s.scouts.size() == 1), "the report comes back after the short trip (or the scout is lost)")

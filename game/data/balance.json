@@ -104,6 +104,9 @@
     "3": { "out": 3, "back": 3, "range": 18, "death": 0.05 }
   },
   "scout_xp_for_level": [0, 2, 5],
+  "_scout_note": "Scout Lv1 reports show only the traits in scout_visible_traits (seen from afar); Lv2 shows them all. Scouts sent toward a threat whose direction is known (rumor or report) track it: out and back days x scout_track_mult (rounded up), and they find it whatever its distance.",
+  "scout_visible_traits": ["flying", "siege", "large"],
+  "scout_track_mult": 0.5,
   "rumor_days": 2,
 
   "wall_scar": {
@@ -135,7 +138,7 @@
 
   "battle": {
     "unit_power": { "infantry": 10, "archer": 10, "cavalry": 12 },
-    "enemy_unit_power": 31,
+    "enemy_unit_power": 31.25,
     "_epic_note": "An epic enemy adds epic_share x the power of its own army (count x enemy_unit_power), so it weighs the same in year 1 and year 30 and on every difficulty.",
     "epic_share": 0.1,
     "_boss_note": "A boss adds boss_share x the power of its army (count x enemy_unit_power): mid for the year-15 boss, final for year 30. It scales with the difficulty's enemy power and the army's size.",

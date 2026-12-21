@@ -220,11 +220,9 @@ static func _counter_pick(s, units: Array) -> Dictionary:
 			next = inv
 	if next.is_empty():
 		return {}
-	var traits: Array = []
-	if int(next.known) >= 2:
-		traits = next.traits.duplicate()
-	if next.get("event", "") == "pincer" and int(next.pincer.known) >= 2:
-		for t in next.pincer.traits:
+	var traits: Array = s.seen_traits(next, int(next.known))
+	if next.get("event", "") == "pincer":
+		for t in s.seen_traits(next.pincer, int(next.pincer.known)):
 			if not t in traits:
 				traits.append(t)
 	if traits.is_empty():
@@ -274,7 +272,7 @@ static func _counter_swap(s, counter: Dictionary, batch: int, cost: float) -> bo
 
 
 ## Counter mode scouting: pairs of same-level scouts (one level higher) where that raises the level,
-## sent first to a known threat whose traits are not known yet when the report would come back in time,
+## sent first to track a known threat whose traits are not fully known yet when the report would come back in time,
 ## else round the directions no mission is covering.
 static func _scout_for_counters(s) -> void:
 	var idle: Array = s.idle_scouts()
@@ -298,16 +296,24 @@ static func _scout_for_counters(s) -> void:
 		var soonest := 999999
 		for inv in s.known_threats():
 			var eta: int = int(inv.day) - s.day
-			if eta <= int(row.out) + int(row.back) or eta > int(row.out) + reach or eta >= soonest:
+			if eta >= soonest:
 				continue
 			var d := ""
 			if int(inv.known) < min(eff, 2):
 				d = inv.dir
 			elif inv.get("event", "") == "pincer" and int(inv.pincer.known) < min(eff, 2):
 				d = inv.pincer.dir
-			if d != "" and not d in covered:
-				dir = d
-				soonest = eta
+			if d == "" or d in covered:
+				continue
+			# Toward a known threat the scouts track it (shorter trip, any distance); the report must still come in time.
+			var trip: Dictionary = s.scout_trip(d, eff)
+			if int(trip.track) == int(inv.id):
+				if eta <= int(trip.out) + int(trip.back):
+					continue
+			elif eta <= int(row.out) + int(row.back) or eta > int(row.out) + reach:
+				continue
+			dir = d
+			soonest = eta
 		if dir == "":
 			for k in 4:
 				var d: String = dirs[(s.day / 7 + int(a.id) + k) % 4]
