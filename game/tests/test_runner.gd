@@ -1299,6 +1299,7 @@ func test_facility_extras() -> void:
 	var power0: float = Battle.resolve(e, inv, {}).my_power
 	var upkeep0 := e.daily_upkeep()
 	check(e.start_elite() == "" and e.jobs.troop.kind == "elite", "elite training starts")
+	check(int(e.jobs.troop.days_left) == ceili(e.train_days() * float(el.days_mult)) and e.elite_days() > e.train_days(), "elite training takes 1.5x the training days (rounded up)")
 	check(e.start_train() != "", "it uses the troop track")
 	while not e.jobs.troop.is_empty():
 		e._progress_jobs()
@@ -1313,10 +1314,19 @@ func test_facility_extras() -> void:
 	check(e.elite == 15, "dismissed soldiers take their elites")
 	e.troops.infantry = 60
 	e.elite = 30
+	var view: Dictionary = e._battle_view(e.invasions[0])
+	var plain := RunState.new()
+	plain.setup(data.balance, data.cards, data.enemies, 82)
+	plain.facilities = e.facilities.duplicate(true)
+	plain.troops = e.troops.duplicate()
+	var rp: Dictionary = Battle.resolve(plain, view, {})
+	var re: Dictionary = Battle.resolve(e, view, {})
+	var frac: float = clamp(0.25 / max(float(re.ratio), 0.1), 0.02, 0.6)
+	check(int(re.elite_losses) == int(round(30 * frac * float(el.loss_mult))), "elites lose 0.7x the share ordinary soldiers lose")
+	check(int(re.losses.infantry) == int(round(60 * frac * (1.0 - 0.5 * (1.0 - float(el.loss_mult))))) and int(re.losses.infantry) < int(rp.losses.infantry) + 1, "half elite: the army loses fewer soldiers")
 	e.pending_battle = e.invasions[0]
-	var total_before := e.troop_total()
-	e.fight()
-	check(e.elite == int(round(30.0 * e.troop_total() / total_before)), "battle losses take elites in proportion")
+	var r: Dictionary = e.fight()
+	check(e.elite == 30 - int(r.elite_losses), "the elites lost in battle are gone")
 
 	# Cavalry speed: stable Lv2+ cuts a day off each way to a clash.
 	var c := RunState.new()

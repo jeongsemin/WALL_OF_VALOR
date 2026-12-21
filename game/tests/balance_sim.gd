@@ -4,6 +4,7 @@ extends SceneTree
 ## overrides_json replaces the "overrides" of that preset, for trying numbers, e.g.
 ##   -- 50 hard '{"battle": {"enemy_unit_power": 13}}'
 ## With the environment variable BOT_OUTER=1 the bot also builds (and rebuilds) the outer wall.
+## BOT_ELITE=1 has it train elites (training ground Lv3), BOT_CAVALRY=1 build the stable, hire cavalry and send them to clashes.
 
 const DataLoader = preload("res://scripts/core/data_loader.gd")
 const RunState = preload("res://scripts/core/run_state.gd")
@@ -21,6 +22,12 @@ func _init() -> void:
 	if OS.get_environment("BOT_OUTER") == "1":
 		Bot.build_outer = true
 		print("the bot builds the outer wall")
+	if OS.get_environment("BOT_ELITE") == "1":
+		Bot.use_elite = true
+		print("the bot trains elites")
+	if OS.get_environment("BOT_CAVALRY") == "1":
+		Bot.use_cavalry = true
+		print("the bot uses cavalry")
 	if args.size() > 2:
 		only = args[1]
 		data.balance.difficulties[only].overrides = JSON.parse_string(args[2])
@@ -37,6 +44,9 @@ func _init() -> void:
 			float(r.clashes) / runs, r.clash_draws, r.clash_wins, r.clash_defeats, float(r.pincers) / runs, r.pincer_wins, r.pincer_defeats])
 		print("  staff: deaths %.2f a run, injuries %.2f a run, successors %.2f a run" % [
 			float(r.staff_deaths) / runs, float(r.staff_injuries) / runs, float(r.successors) / runs])
+		if Bot.use_elite or Bot.use_cavalry:
+			print("  army at the end: cavalry %.1f of %.1f troops, elites %.1f · elite trainings %.1f a run · cavalry sent to clashes %.2f a run (intervene %.2f), loot %.2f a run" % [
+				r.end_cavalry, r.end_troops, r.end_elite, r.elite_trainings, r.cav_sent, r.cav_intervene, r.cav_loot])
 		if Bot.build_outer:
 			print("  outer wall built in %d runs (average year %.1f) · falls per run %.2f · runs with no fall after building %d" % [
 				r.outer_built, r.outer_year, r.outer_falls, r.outer_safe])
@@ -59,6 +69,7 @@ static func simulate(data: Dictionary, key: String, runs: int) -> Dictionary:
 	var outer_battles := 0
 	var outer_fall_total := 0
 	var support_received := 0
+	var army := {"end_cavalry": 0.0, "end_troops": 0.0, "end_elite": 0.0, "elite_trainings": 0.0, "cav_sent": 0.0, "cav_intervene": 0.0, "cav_loot": 0.0}
 	var ev := {"staff_deaths": 0, "staff_injuries": 0, "successors": 0, "clashes": 0, "clash_draws": 0, "clash_wins": 0, "clash_defeats": 0, "pincers": 0, "pincer_wins": 0, "pincer_defeats": 0}
 	for seed_value in range(1, runs + 1):
 		var s := RunState.new()
@@ -84,6 +95,13 @@ static func simulate(data: Dictionary, key: String, runs: int) -> Dictionary:
 			if s.game_over and inv.fought and int(inv.day) == s.day and inv.event != "":
 				ev[inv.event + "_defeats"] += 1
 		ev.successors += int(s.stats.get("staff_appointed", 0))
+		army.end_cavalry += float(s.troops.cavalry + int(s.cavalry_away.get("count", 0))) / runs
+		army.end_troops += float(s.troop_total()) / runs
+		army.end_elite += float(s.elite_count()) / runs
+		army.elite_trainings += float(s.stats.get("elite_trainings", 0)) / runs
+		army.cav_sent += float(s.stats.get("cavalry_sent", 0)) / runs
+		army.cav_intervene += float(s.stats.get("cavalry_intervene", 0)) / runs
+		army.cav_loot += float(s.stats.get("clash_loot", 0)) / runs
 		for k in ["clash_draws", "clash_wins", "pincer_wins", "staff_deaths", "staff_injuries"]:
 			ev[k] += int(s.stats.get(k, 0))
 		if int(s.stats.get("outer_built", 0)) > 0:
@@ -106,4 +124,4 @@ static func simulate(data: Dictionary, key: String, runs: int) -> Dictionary:
 		"outer_falls": float(outer_falls) / max(1, outer_built), "outer_safe": outer_safe,
 		"support_requests": support_requests, "support_received": support_received,
 		"outer_battles": outer_battles, "outer_fall_total": outer_fall_total,
-	}.merged(ev)
+	}.merged(ev).merged(army)

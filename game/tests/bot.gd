@@ -23,6 +23,10 @@ static var max_expansions := 3
 ## Set true to have the bot build the outer wall after 3 expansions and rebuild it when it falls
 ## (the outer slots stay empty: it is only a second wall for the bot).
 static var build_outer := false
+## Set true to have the bot train elites once the training ground is Lv3.
+static var use_elite := false
+## Set true to have the bot build the stable, hire cavalry and send them to clashes.
+static var use_cavalry := false
 
 
 ## Share of the tax the bot lets troop upkeep take, so the rest pays for buildings.
@@ -54,6 +58,8 @@ static func turn(s) -> void:
 	# With the outer wall taken, one idle scout goes to the rear for support before the patrols.
 	if build_outer and s.outer_state == "fallen" and s.support_check() == "":
 		s.request_support()
+	if use_cavalry:
+		_send_cavalry(s)
 	# Keep scouts moving, one per direction in turn.
 	for sc in s.idle_scouts():
 		s.send_scouts(["N", "E", "S", "W"][(s.day / 7 + sc.id) % 4], [sc.id])
@@ -83,6 +89,27 @@ static func _hold_festival(s) -> void:
 		s.hold_festival()
 
 
+## With cavalry: join a scouted clash when in time (double loot), else salvage after it.
+static func _send_cavalry(s) -> void:
+	if s.troops.cavalry <= 0 or not s.cavalry_away.is_empty():
+		return
+	for mode in ["intervene", "salvage"]:
+		if s.cavalry_check(mode) == "":
+			s.send_cavalry(mode)
+			return
+
+
+static func _build_order() -> Array:
+	if not use_cavalry:
+		return BUILD_ORDER
+	# The stable goes in after the archery range, Lv2 and Lv3 alongside the other military buildings.
+	var order: Array = BUILD_ORDER.duplicate()
+	order.insert(order.find(["archery", 1]) + 1, ["stable", 1])
+	order.insert(order.find(["training_ground", 2]) + 1, ["stable", 2])
+	order.insert(order.find(["training_ground", 3]) + 1, ["stable", 3])
+	return order
+
+
 static func _build_next(s) -> void:
 	var reserve: float = s.daily_upkeep() * 30
 	if build_outer and s.outer_state != "standing" and s.expansions >= int(s.outer_rules().needs_expansions):
@@ -92,7 +119,7 @@ static func _build_next(s) -> void:
 			return
 		if s.outer_state == "fallen":
 			return  # save up for the rebuild first
-	for step in BUILD_ORDER:
+	for step in _build_order():
 		if step is String:
 			if s.expansions >= min(s.max_expansions(), max_expansions):
 				continue
@@ -124,6 +151,8 @@ static func _hire_or_train(s) -> void:
 	var units: Array = ["infantry"]
 	if s.mod("hire_archer") > 0:
 		units.append("archer")
+	if use_cavalry and s.mod("hire_cavalry") > 0:
+		units.append("cavalry")
 	var unit: String = units[s.day % units.size()]
 	var batch := int(s.balance.prep.hire_batch)
 	var upkeep_after: float = s.daily_upkeep(unit, batch)
@@ -133,5 +162,20 @@ static func _hire_or_train(s) -> void:
 	var budget_ok: bool = upkeep_after <= s.daily_tax() * HIRE_SHARE or s.gold >= cost + deficit * days_left + upkeep_after * 30 + 3000
 	if s.troop_total() + batch <= s.troop_cap() and budget_ok and s.gold >= cost + upkeep_after * 30:
 		s.start_hire(unit)
+	elif use_elite and s.train_level >= int(s.balance.prep.train_max_level) and _elite_ok(s, days_left):
+		s.start_elite()
 	else:
 		s.start_train()
+
+
+## Elites once ordinary training is maxed, with the same upkeep budget rule as hiring.
+static func _elite_ok(s, days_left: int) -> bool:
+	if s.elite_check() != "":
+		return false
+	var el: Dictionary = s.balance.elite
+	var n: int = min(int(el.batch), s.troop_total() - s.elite_count())
+	var upkeep_after: float = s.daily_upkeep() + n * float(el.upkeep_per_day)
+	var cost: float = s.tax_days(float(el.cost_tax_days))
+	var deficit: float = max(0.0, upkeep_after - s.daily_tax())
+	var budget_ok: bool = upkeep_after <= s.daily_tax() * HIRE_SHARE or s.gold >= cost + deficit * days_left + upkeep_after * 30 + 3000
+	return budget_ok and s.gold >= cost + upkeep_after * 30

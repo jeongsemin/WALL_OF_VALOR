@@ -657,7 +657,7 @@ func start_train() -> String:
 	if gold < cost:
 		return "골드가 부족합니다 (%d 필요)." % cost
 	gold -= cost
-	var days: int = max(1, int(p.train_days) - int(mod("troop_days_minus")) - int(mod("train_days_minus")))
+	var days := train_days()
 	jobs.troop = {"kind": "train", "days_left": days}
 	_log("병력 훈련 시작: %d일, %d골드." % [days, cost])
 	return ""
@@ -670,6 +670,16 @@ func elite_count() -> int:
 
 func elite_share() -> float:
 	return float(elite_count()) / max(1, troop_total())
+
+
+## Ordinary training days (after the training ground and cards), and elites take days_mult times that.
+func train_days() -> int:
+	var p: Dictionary = balance.prep
+	return max(1, int(p.train_days) - int(mod("troop_days_minus")) - int(mod("train_days_minus")))
+
+
+func elite_days() -> int:
+	return ceili(train_days() * float(balance.elite.days_mult))
 
 
 func elite_check() -> String:
@@ -691,8 +701,7 @@ func start_elite() -> String:
 		return why
 	var cost := tax_days(float(balance.elite.cost_tax_days))
 	gold -= cost
-	var p: Dictionary = balance.prep
-	var days: int = max(1, int(p.train_days) - int(mod("troop_days_minus")) - int(mod("train_days_minus")))
+	var days := elite_days()
 	jobs.troop = {"kind": "elite", "days_left": days}
 	_log("정예병 훈련 시작: 병사 %d명, %d일, %d골드." % [min(int(balance.elite.batch), troop_total() - elite), days, cost])
 	return ""
@@ -736,6 +745,7 @@ func _progress_jobs() -> void:
 			"elite":
 				var n: int = min(int(balance.elite.batch), troop_total() - elite)
 				elite += n
+				add_stat("elite_trainings")
 				_event("정예병 훈련 완료: 정예병 %d명 (병력의 %d%%, 전력 +%d%%)." % [elite, int(round(elite_share() * 100)), int(round(elite_share() * float(balance.elite.power_pct) * 100))])
 			"train":
 				train_level += 1
@@ -1547,6 +1557,9 @@ func send_cavalry(mode: String) -> String:
 	cavalry_away = {"count": troops.cavalry, "inv": inv.id, "mode": mode, "looted": false,
 		"arrive": day + cavalry_out_days(), "back": day + cavalry_trip_days()}
 	troops.cavalry = 0
+	add_stat("cavalry_sent")
+	if mode == "intervene":
+		add_stat("cavalry_intervene")
 	_log("기병 %d명을 %s으로 보냈습니다 (%s). 돌아오기까지 %d일 — 그동안 성에는 기병이 없습니다." % [
 		cavalry_away.count, DIR_NAMES[inv.dir], "혼전 개입" if mode == "intervene" else "전장 수습", cavalry_trip_days()])
 	return ""
@@ -1608,6 +1621,7 @@ func _clash_loot(inv: Dictionary, mode: String) -> void:
 	var m: Dictionary = de[mode]
 	var mult := float(m.loot_mult)
 	cavalry_away.looted = true
+	add_stat("clash_loot")
 	var lost := int(round(float(cavalry_away.count) * rng.randf_range(float(m.loss[0]), float(m.loss[1]))))
 	cavalry_away.count = max(0, int(cavalry_away.count) - lost)
 	var loser: String = inv.clash_loser
@@ -2169,7 +2183,6 @@ func fight() -> Dictionary:
 
 	wall_hp -= r.wall_damage
 	var healed := 0
-	var total_before := troop_total()
 	for k in r.losses:
 		var back := int(round(int(r.losses[k]) * mod("heal_losses_pct")))
 		troops[k] = max(0, troops[k] - int(r.losses[k]) + back)
@@ -2201,8 +2214,8 @@ func fight() -> Dictionary:
 		FACTION_NAMES[inv.faction], ", ".join(names), r.my_power, r.enemy_power, r.wall_damage, lost, bounty])
 	if healed > 0:
 		_log("의무소에서 부상병 %d명이 회복했습니다." % healed)
-	if elite > 0 and total_before > 0:
-		elite = min(int(round(elite * float(troop_total()) / total_before)), troop_total())
+	if elite > 0:
+		elite = clampi(elite - int(r.get("elite_losses", 0)), 0, troop_total())
 
 	if wall_hp <= 0.0:
 		wall_hp = 0.0

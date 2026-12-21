@@ -128,8 +128,8 @@
     "train_max_level": 4
   },
 
-  "_elite": "정예병 (훈련소 Lv3): 병력 준비 줄에서 훈련(train_days와 같은 기간, 세금 cost_tax_days일치)하면 병사 batch명이 정예병이 된다. 정예병 비율만큼 전력이 오른다 (전원 정예면 +power_pct). 정예병 1명마다 하루 유지비 +upkeep_per_day. 전투 손실은 비율대로 정예병도 잃는다.",
-  "elite": { "batch": 10, "cost_tax_days": 15, "power_pct": 0.5, "upkeep_per_day": 0.15 },
+  "_elite": "정예병 (훈련소 Lv3): 병력 준비 줄에서 훈련(병력 훈련 기간의 days_mult배, 올림, 세금 cost_tax_days일치)하면 병사 batch명이 정예병이 된다. 정예병 비율만큼 전력이 오른다 (전원 정예면 +power_pct). 정예병 1명마다 하루 유지비 +upkeep_per_day. 전투에서 정예병은 일반 병사 손실 비율의 loss_mult배만 잃는다.",
+  "elite": { "batch": 10, "cost_tax_days": 15, "power_pct": 0.5, "upkeep_per_day": 0.15, "days_mult": 1.5, "loss_mult": 0.7 },
   "_merchant": "떠돌이 상인 (시장 Lv3): 계절이 시작될 때 카드팩처럼 pack_size장을 뽑아 오고, 그 계절에 1장을 판매가의 price_mult배로 살 수 있다.",
   "merchant": { "price_mult": 3 },
 

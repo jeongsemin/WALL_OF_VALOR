@@ -52,9 +52,14 @@ static func resolve(state, inv: Dictionary, mods: Dictionary) -> Dictionary:
 	var dmg: float = share * state.wall_max()
 
 	var loss_frac: float = clamp(0.25 / max(ratio, 0.1), 0.02, 0.6)
+	# Elites (a share of every unit type) lose only loss_mult as many as ordinary soldiers.
+	var e_share: float = state.elite_share()
+	var e_mult: float = float(state.balance.elite.loss_mult)
 	var losses := {}
 	for k in ["infantry", "archer", "cavalry"]:
-		losses[k] = int(round(state.troops[k] * loss_frac))
+		losses[k] = int(round(state.troops[k] * loss_frac * (1.0 - e_share * (1.0 - e_mult))))
+	var present: int = state.troops.infantry + state.troops.archer + state.troops.cavalry
+	var elite_losses := int(round(present * e_share * loss_frac * e_mult))
 
 	return {
 		"my_power": my_power,
@@ -63,6 +68,7 @@ static func resolve(state, inv: Dictionary, mods: Dictionary) -> Dictionary:
 		"wall_damage": dmg,
 		"wall_share": share,  # wall damage as a share of the wall's max HP
 		"losses": losses,
+		"elite_losses": elite_losses,  # counted inside losses
 		"kills": int(inv.count),
 	}
 
