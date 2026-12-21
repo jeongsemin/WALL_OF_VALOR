@@ -14,6 +14,7 @@ const CardPool = preload("res://scripts/core/card_pool.gd")
 const Unlocks = preload("res://scripts/core/unlocks.gd")
 const BalanceSim = preload("res://tests/balance_sim.gd")
 const Battle = preload("res://scripts/core/battle.gd")
+const Bot = preload("res://tests/bot.gd")
 
 var data: Dictionary
 var failures := 0
@@ -42,6 +43,7 @@ func _init() -> void:
 	test_bard()
 	test_battle_report()
 	test_facility_extras()
+	test_bot_counters()
 	test_upkeep()
 	test_difficulty_presets()
 	test_full_run_simulation()
@@ -1407,3 +1409,41 @@ func test_full_run_simulation() -> void:
 		print("  %s: %d/10 wins, average year reached %.1f" % [key, r.wins, r.avg_year])
 	check(rates.easy >= rates.normal and rates.normal >= rates.hard, "easy >= normal >= hard in wins")
 	check(rates.easy > rates.hard, "easy is clearly easier than hard")
+
+
+func test_bot_counters() -> void:
+	print("bot counters (balance option)")
+	var sc := Bot.counter_scores(["flying"])
+	check(sc.archer > sc.cavalry and sc.cavalry > sc.infantry, "flying: archers first, infantry last")
+	sc = Bot.counter_scores(["heavy", "anti_cavalry"])
+	check(sc.infantry == 1.0 and sc.archer == 0.5 and sc.cavalry == 0.5, "heavy + anti-cavalry: infantry")
+	var s := RunState.new()
+	s.setup(data.balance, data.cards, data.enemies, 5)
+	var inv: Dictionary = s.invasions[0]
+	inv.known = 1
+	inv.traits = ["flying"]
+	inv.event = ""
+	s.troops.infantry = 20
+	check(Bot._counter_pick(s, ["infantry", "archer"]).is_empty(), "traits unknown (scout Lv1): no counter pick")
+	inv.known = 2
+	var pick := Bot._counter_pick(s, ["infantry", "archer"])
+	check(pick.get("best", "") == "archer" and pick.get("worst", "") == "infantry", "flying known: hire archers, infantry worst matched")
+	inv.traits = ["siege"]
+	pick = Bot._counter_pick(s, ["infantry", "archer", "cavalry"])
+	check(pick.get("best", "") == "cavalry", "siege with no cavalry: hire cavalry")
+	inv.traits = ["swarm"]
+	check(Bot._counter_pick(s, ["infantry", "archer"]).is_empty(), "no trait that changes unit power: keep the usual rotation")
+	# Paired scouting: two Lv1 scouts go out together (joint Lv2).
+	var p := RunState.new()
+	p.setup(data.balance, data.cards, data.enemies, 5)
+	p.facilities.append({"id": "scout_lodge", "level": 1})
+	p._sync_scout_count()
+	Bot._scout_for_counters(p)
+	check(p.missions.size() == 1 and p.missions[0].scouts.size() == 2 and int(p.missions[0].eff) == 2, "two Lv1 scouts go out as a Lv2 pair")
+	# A whole run with the option on finishes.
+	Bot.use_counters = true
+	var r := RunState.new()
+	r.setup(data.balance, data.cards, data.enemies, 3)
+	Bot.play_run(r)
+	Bot.use_counters = false
+	check(r.game_over or r.victory, "a counter-bot run finishes")

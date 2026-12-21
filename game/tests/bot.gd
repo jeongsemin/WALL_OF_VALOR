@@ -1,4 +1,6 @@
 extends RefCounted
+
+const Scouting = preload("res://scripts/core/scouting.gd")
 ## A simple rule-based player used by the headless tests and the balance simulation.
 ## It is not clever: it keeps scouts moving, repairs, builds down a fixed list, hires,
 ## trains, uses every card, holds a festival each year once the town is settled and replaces fallen advisors.
@@ -28,6 +30,10 @@ static var use_elite := false
 ## The bot builds the stable, hires cavalry and sends them to clashes (the difficulties are tuned with this on).
 ## Set false to compare with a bot that fights without cavalry.
 static var use_cavalry := true
+## Set true to have the bot read the scout reports: it scouts in pairs (two scouts of a level report one
+## level higher, and level 2 shows the traits), checks known threats first, and once the next attackers'
+## traits are known hires the unit that counters them, at the troop cap swapping a batch of the worst-matched unit for it.
+static var use_counters := false
 
 
 ## Share of the tax the bot lets troop upkeep take, so the rest pays for buildings.
@@ -62,8 +68,11 @@ static func turn(s) -> void:
 	if use_cavalry:
 		_send_cavalry(s)
 	# Keep scouts moving, one per direction in turn.
-	for sc in s.idle_scouts():
-		s.send_scouts(["N", "E", "S", "W"][(s.day / 7 + sc.id) % 4], [sc.id])
+	if use_counters:
+		_scout_for_counters(s)
+	else:
+		for sc in s.idle_scouts():
+			s.send_scouts(["N", "E", "S", "W"][(s.day / 7 + sc.id) % 4], [sc.id])
 	var outer_hurt: bool = s.outer_state == "standing" and s.outer_hp < s.outer_max() * 0.95
 	if s.wall_hp < s.wall_max() * 0.95 or outer_hurt:
 		s.start_repair()
@@ -156,13 +165,21 @@ static func _hire_or_train(s) -> void:
 		units.append("cavalry")
 	var unit: String = units[s.day % units.size()]
 	var batch := int(s.balance.prep.hire_batch)
+	var counter := {}
+	if use_counters:
+		counter = _counter_pick(s, units)
+		if not counter.is_empty():
+			unit = counter.best
 	var upkeep_after: float = s.daily_upkeep(unit, batch)
 	var cost: float = float(s.balance.prep.hire_cost_per_unit[unit]) * batch
 	var days_left: int = int(s.balance.term_years) * s.days_per_year() - s.day
 	var deficit: float = max(0.0, upkeep_after - s.daily_tax())
 	var budget_ok: bool = upkeep_after <= s.daily_tax() * HIRE_SHARE or s.gold >= cost + deficit * days_left + upkeep_after * 30 + 3000
 	if s.troop_total() + batch <= s.troop_cap() and budget_ok and s.gold >= cost + upkeep_after * 30:
-		s.start_hire(unit)
+		if s.start_hire(unit) == "" and not counter.is_empty():
+			s.add_stat("bot_counter_hires")
+	elif not counter.is_empty() and _counter_swap(s, counter, batch, cost):
+		pass
 	elif use_elite and s.train_level >= int(s.balance.prep.train_max_level) and _elite_ok(s, days_left):
 		s.start_elite()
 	else:
@@ -180,3 +197,124 @@ static func _elite_ok(s, days_left: int) -> bool:
 	var deficit: float = max(0.0, upkeep_after - s.daily_tax())
 	var budget_ok: bool = upkeep_after <= s.daily_tax() * HIRE_SHARE or s.gold >= cost + deficit * days_left + upkeep_after * 30 + 3000
 	return budget_ok and s.gold >= cost + upkeep_after * 30
+
+
+## How much one soldier of each unit is worth against these traits, relative to normal (mirrors battle.gd).
+static func counter_scores(traits: Array) -> Dictionary:
+	var inf := 0.5 if "flying" in traits else 1.0
+	var arc := 1.0
+	if "heavy" in traits:
+		arc *= 0.5
+	if "flying" in traits:
+		arc *= 1.5
+	var cav := 0.5 if "anti_cavalry" in traits else 1.0
+	return {"infantry": inf, "archer": arc, "cavalry": cav}
+
+
+## The nearest threat whose traits the scouts have found (identity known): the unit to hire for it,
+## the worst-matched unit, and how many days are left. Empty when nothing calls for a change.
+static func _counter_pick(s, units: Array) -> Dictionary:
+	var next := {}
+	for inv in s.known_threats():
+		if next.is_empty() or int(inv.day) < int(next.day):
+			next = inv
+	if next.is_empty():
+		return {}
+	var traits: Array = []
+	if int(next.known) >= 2:
+		traits = next.traits.duplicate()
+	if next.get("event", "") == "pincer" and int(next.pincer.known) >= 2:
+		for t in next.pincer.traits:
+			if not t in traits:
+				traits.append(t)
+	if traits.is_empty():
+		return {}
+	var days_left: int = int(next.day) - s.day
+	# Siege: one batch of cavalry keeps the wall damage down, whatever else is best.
+	if "siege" in traits and s.troops.cavalry == 0 and "cavalry" in units:
+		return {"best": "cavalry", "worst": _worst(s, counter_scores(traits)), "gain": 1.0, "days": days_left}
+	var sc := counter_scores(traits)
+	var best := ""
+	for u in units:
+		if best == "" or float(sc[u]) > float(sc[best]):
+			best = u
+	var worst := _worst(s, sc)
+	var gain: float = float(sc[best]) - (float(sc[worst]) if worst != "" else 1.0)
+	if gain <= 0.0 or float(sc[best]) == 1.0 and (worst == "" or float(sc[worst]) == 1.0):
+		return {}
+	return {"best": best, "worst": worst, "gain": gain, "days": days_left}
+
+
+static func _worst(s, sc: Dictionary) -> String:
+	var worst := ""
+	for u in ["infantry", "archer", "cavalry"]:
+		if s.troops[u] >= int(s.balance.prep.hire_batch) and (worst == "" or float(sc[u]) < float(sc[worst])):
+			worst = u
+	return worst
+
+
+## At the troop cap: send home a batch of the worst-matched unit and hire the counter, if it arrives in time.
+static func _counter_swap(s, counter: Dictionary, batch: int, cost: float) -> bool:
+	var worst: String = counter.worst
+	if worst == "" or worst == counter.best or float(counter.gain) < 0.5:
+		return false
+	if s.troop_total() + batch <= s.troop_cap():
+		return false  # not at the cap: the budget, not room, is what stopped the hire
+	var hire_days: int = max(1, int(s.balance.prep.hire_days) - int(s.mod("troop_days_minus")) - int(s.mod("hire_days_minus")))
+	if int(counter.days) <= hire_days or not s.jobs.troop.is_empty():
+		return false
+	if s.gold < cost + s.daily_upkeep() * 30:
+		return false
+	if s.dismiss(worst) != "":
+		return false
+	if s.start_hire(counter.best) == "":
+		s.add_stat("bot_counter_swaps")
+		return true
+	return false
+
+
+## Counter mode scouting: pairs of same-level scouts (one level higher) where that raises the level,
+## sent first to a known threat whose traits are not known yet when the report would come back in time,
+## else round the directions no mission is covering.
+static func _scout_for_counters(s) -> void:
+	var idle: Array = s.idle_scouts()
+	idle.sort_custom(func(a, b): return int(a.level) > int(b.level))
+	var dirs := ["N", "E", "S", "W"]
+	var covered: Array = s.missions.map(func(m): return m.dir)
+	while not idle.is_empty():
+		var a: Dictionary = idle.pop_front()
+		var team := [a.id]
+		var levels := [int(a.level)]
+		for i in idle.size():
+			if int(idle[i].level) == int(a.level) and int(a.level) < 3:
+				team.append(idle[i].id)
+				levels.append(int(idle[i].level))
+				idle.remove_at(i)
+				break
+		var eff: int = Scouting.combined_level(levels)
+		var row: Dictionary = s.balance.scout_levels[str(eff)]
+		var reach: int = int(row.range) + int(s.mod("scout_range_plus"))
+		var dir := ""
+		var soonest := 999999
+		for inv in s.known_threats():
+			var eta: int = int(inv.day) - s.day
+			if eta <= int(row.out) + int(row.back) or eta > int(row.out) + reach or eta >= soonest:
+				continue
+			var d := ""
+			if int(inv.known) < min(eff, 2):
+				d = inv.dir
+			elif inv.get("event", "") == "pincer" and int(inv.pincer.known) < min(eff, 2):
+				d = inv.pincer.dir
+			if d != "" and not d in covered:
+				dir = d
+				soonest = eta
+		if dir == "":
+			for k in 4:
+				var d: String = dirs[(s.day / 7 + int(a.id) + k) % 4]
+				if not d in covered:
+					dir = d
+					break
+		if dir == "":
+			dir = dirs[(s.day / 7 + int(a.id)) % 4]
+		if s.send_scouts(dir, team) == "":
+			covered.append(dir)

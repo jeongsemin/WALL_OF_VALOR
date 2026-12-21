@@ -5,6 +5,7 @@ extends SceneTree
 ##   -- 50 hard '{"battle": {"enemy_unit_power": 13}}'
 ## With the environment variable BOT_OUTER=1 the bot also builds (and rebuilds) the outer wall.
 ## BOT_ELITE=1 has it train elites (training ground Lv3), BOT_CAVALRY=0 leaves cavalry out (by default the bot builds the stable, hires cavalry and sends them to clashes).
+## BOT_COUNTER=1 has it hire to counter the scouted traits of the next attackers.
 
 const DataLoader = preload("res://scripts/core/data_loader.gd")
 const RunState = preload("res://scripts/core/run_state.gd")
@@ -28,6 +29,9 @@ func _init() -> void:
 	if OS.get_environment("BOT_CAVALRY") == "0":
 		Bot.use_cavalry = false
 		print("the bot fights without cavalry")
+	if OS.get_environment("BOT_COUNTER") == "1":
+		Bot.use_counters = true
+		print("the bot hires to counter the scouted traits")
 	if args.size() > 2:
 		only = args[1]
 		data.balance.difficulties[only].overrides = JSON.parse_string(args[2])
@@ -51,6 +55,8 @@ func _init() -> void:
 		if Bot.use_elite or Bot.use_cavalry:
 			print("  army at the end: cavalry %.1f of %.1f troops, elites %.1f · elite trainings %.1f a run · cavalry sent to clashes %.2f a run (intervene %.2f), loot %.2f a run" % [
 				r.end_cavalry, r.end_troops, r.end_elite, r.elite_trainings, r.cav_sent, r.cav_intervene, r.cav_loot])
+		if Bot.use_counters:
+			print("  counters: hires for the next attackers %.1f a run, swaps at the troop cap %.1f a run" % [r.counter_hires, r.counter_swaps])
 		if Bot.build_outer:
 			print("  outer wall built in %d runs (average year %.1f) · falls per run %.2f · runs with no fall after building %d" % [
 				r.outer_built, r.outer_year, r.outer_falls, r.outer_safe])
@@ -74,7 +80,7 @@ static func simulate(data: Dictionary, key: String, runs: int) -> Dictionary:
 	var outer_fall_total := 0
 	var support_received := 0
 	var bosses := {"epic_battles": 0, "epic_lost": 0, "plain_lost": 0, "boss_mid": 0, "boss_mid_lost": 0, "boss_final": 0, "boss_final_lost": 0}
-	var army := {"end_cavalry": 0.0, "end_troops": 0.0, "end_elite": 0.0, "elite_trainings": 0.0, "cav_sent": 0.0, "cav_intervene": 0.0, "cav_loot": 0.0}
+	var army := {"end_cavalry": 0.0, "end_troops": 0.0, "end_elite": 0.0, "elite_trainings": 0.0, "cav_sent": 0.0, "cav_intervene": 0.0, "cav_loot": 0.0, "counter_hires": 0.0, "counter_swaps": 0.0}
 	var ev := {"staff_deaths": 0, "staff_injuries": 0, "successors": 0, "clashes": 0, "clash_draws": 0, "clash_wins": 0, "clash_defeats": 0, "pincers": 0, "pincer_wins": 0, "pincer_defeats": 0}
 	for seed_value in range(1, runs + 1):
 		var s := RunState.new()
@@ -123,6 +129,8 @@ static func simulate(data: Dictionary, key: String, runs: int) -> Dictionary:
 		army.cav_sent += float(s.stats.get("cavalry_sent", 0)) / runs
 		army.cav_intervene += float(s.stats.get("cavalry_intervene", 0)) / runs
 		army.cav_loot += float(s.stats.get("clash_loot", 0)) / runs
+		army.counter_hires += float(s.stats.get("bot_counter_hires", 0)) / runs
+		army.counter_swaps += float(s.stats.get("bot_counter_swaps", 0)) / runs
 		for k in ["clash_draws", "clash_wins", "pincer_wins", "staff_deaths", "staff_injuries"]:
 			ev[k] += int(s.stats.get(k, 0))
 		if int(s.stats.get("outer_built", 0)) > 0:
