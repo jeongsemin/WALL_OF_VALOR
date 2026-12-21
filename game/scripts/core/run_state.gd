@@ -1489,7 +1489,7 @@ func double_rules() -> Dictionary:
 
 func side_power(sd: Dictionary) -> float:
 	var b: Dictionary = balance.battle
-	return float(sd.count) * float(b.enemy_unit_power) + (float(b.epic_power) if sd.get("epic", "") != "" else 0.0)
+	return float(sd.count) * float(b.enemy_unit_power) + (Battle.epic_power(self, int(sd.count)) if sd.get("epic", "") != "" else 0.0)
 
 
 ## Who wins the clash and with how many. intervened: our cavalry joined the fight.
@@ -1676,10 +1676,11 @@ func _battle_view(inv: Dictionary) -> Dictionary:
 	var p: Dictionary = inv.pincer
 	var v := inv.duplicate(true)
 	v.count = int(inv.count) + int(p.count)
+	v.epic_count = int(inv.count)  # each side's epic weighs against its own army
 	for t in p.traits:
 		if not t in v.traits:
 			v.traits.append(t)
-	v.extra_power = float(balance.battle.epic_power) if p.epic != "" else 0.0
+	v.extra_power = Battle.epic_power(self, int(p.count)) if p.epic != "" else 0.0
 	return v
 
 

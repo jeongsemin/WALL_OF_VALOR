@@ -46,6 +46,8 @@ func _init() -> void:
 			float(r.staff_deaths) / runs, float(r.staff_injuries) / runs, float(r.successors) / runs])
 		print("  bosses: year 15 reached %d, lost %d (%.0f%%) · year 30 reached %d, lost %d (%.0f%%) · battles lost in other years %d" % [
 			r.boss_mid, r.boss_mid_lost, 100.0 * r.boss_mid_lost / max(1, r.boss_mid), r.boss_final, r.boss_final_lost, 100.0 * r.boss_final_lost / max(1, r.boss_final), runs - r.wins - r.boss_mid_lost - r.boss_final_lost])
+		print("  epic enemies: battles %.2f a run, lost %d · battles without one lost %d (bosses not counted)" % [
+			float(r.epic_battles) / runs, r.epic_lost, r.plain_lost])
 		if Bot.use_elite or Bot.use_cavalry:
 			print("  army at the end: cavalry %.1f of %.1f troops, elites %.1f · elite trainings %.1f a run · cavalry sent to clashes %.2f a run (intervene %.2f), loot %.2f a run" % [
 				r.end_cavalry, r.end_troops, r.end_elite, r.elite_trainings, r.cav_sent, r.cav_intervene, r.cav_loot])
@@ -71,7 +73,7 @@ static func simulate(data: Dictionary, key: String, runs: int) -> Dictionary:
 	var outer_battles := 0
 	var outer_fall_total := 0
 	var support_received := 0
-	var bosses := {"boss_mid": 0, "boss_mid_lost": 0, "boss_final": 0, "boss_final_lost": 0}
+	var bosses := {"epic_battles": 0, "epic_lost": 0, "plain_lost": 0, "boss_mid": 0, "boss_mid_lost": 0, "boss_final": 0, "boss_final_lost": 0}
 	var army := {"end_cavalry": 0.0, "end_troops": 0.0, "end_elite": 0.0, "elite_trainings": 0.0, "cav_sent": 0.0, "cav_intervene": 0.0, "cav_loot": 0.0}
 	var ev := {"staff_deaths": 0, "staff_injuries": 0, "successors": 0, "clashes": 0, "clash_draws": 0, "clash_wins": 0, "clash_defeats": 0, "pincers": 0, "pincer_wins": 0, "pincer_defeats": 0}
 	for seed_value in range(1, runs + 1):
@@ -99,6 +101,15 @@ static func simulate(data: Dictionary, key: String, runs: int) -> Dictionary:
 				ev[inv.event + "_defeats"] += 1
 		ev.successors += int(s.stats.get("staff_appointed", 0))
 		for inv in s.invasions:
+			if inv.fought and inv.boss == "":
+				var has_epic: bool = inv.epic != "" or str(inv.get("pincer", {}).get("epic", "")) != ""
+				var lost: bool = s.game_over and int(inv.day) == s.day
+				if has_epic:
+					bosses.epic_battles += 1
+					if lost:
+						bosses.epic_lost += 1
+				elif lost:
+					bosses.plain_lost += 1
 			if inv.boss == "" or not inv.fought:
 				continue
 			var k := "boss_final" if int(inv.year) >= int(s.balance.term_years) else "boss_mid"

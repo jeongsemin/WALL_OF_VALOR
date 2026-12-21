@@ -136,7 +136,8 @@
   "battle": {
     "unit_power": { "infantry": 10, "archer": 10, "cavalry": 12 },
     "enemy_unit_power": 31.75,
-    "epic_power": 60,
+    "_epic_note": "An epic enemy adds epic_share x the power of its own army (count x enemy_unit_power), so it weighs the same in year 1 and year 30 and on every difficulty.",
+    "epic_share": 0.025,
     "_boss_note": "A boss adds boss_share x the power of its army (count x enemy_unit_power): mid for the year-15 boss, final for year 30. It scales with the difficulty's enemy power and the army's size.",
     "boss_share": { "mid": 0.2, "final": 0.6 },
     "_wall_note": "Wall damage = wall max HP x wall_damage_at_even / ratio^wall_damage_exponent (ratio = our power / enemy power), then siege and defense, then the soft cap: the part above wall_damage_soft_cap counts x wall_damage_over_cap_mult.",

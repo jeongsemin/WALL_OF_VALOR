@@ -31,7 +31,7 @@ static func resolve(state, inv: Dictionary, mods: Dictionary) -> Dictionary:
 
 	var enemy_power: float = inv.count * float(b.enemy_unit_power)
 	if inv.epic != "":
-		enemy_power += float(b.epic_power)
+		enemy_power += epic_power(state, int(inv.get("epic_count", inv.count)))
 	if inv.boss != "":
 		enemy_power += boss_power(state, inv)
 	enemy_power += float(inv.get("extra_power", 0.0))  # the second epic of a pincer
@@ -86,3 +86,9 @@ static func boss_power(state, inv: Dictionary) -> float:
 	var b: Dictionary = state.balance.battle
 	var key := "final" if int(inv.get("year", state.year())) >= int(state.balance.term_years) else "mid"
 	return inv.count * float(b.enemy_unit_power) * float(b.boss_share[key])
+
+
+## An epic enemy adds a share of its own army's power (count soldiers), like a boss but smaller.
+static func epic_power(state, count: int) -> float:
+	var b: Dictionary = state.balance.battle
+	return count * float(b.enemy_unit_power) * float(b.epic_share)
