@@ -69,6 +69,7 @@ var jobs := {"build": {}, "troop": {}}  # {kind, days_left, data}
 var pending_battle: Dictionary = {}  # the invasion arriving today
 var battle_mods: Dictionary = {}  # active-card effects waiting for the next battle
 var pending_pack: Array = []  # card ids offered after a battle
+var last_report: Array = []  # the chief of staff's battle report, shown with the card pack
 var battles_won: int = 0
 var unpaid_days: int = 0  # consecutive days the troops went unpaid
 var game_over := false
@@ -1780,6 +1781,141 @@ func _chief_says(lines: Array) -> void:
 		_log("[color=#9fc5e8]참모장:[/color] \"%s\"" % line)
 
 
+# ---------------------------------------------------------------- battle report
+
+const COUNTER_HINTS := {
+	"flying": "궁수", "siege": "기병", "heavy": "보병과 기병", "anti_cavalry": "보병과 궁수", "swarm": "투석기나 화염병",
+}
+const REPORT_NEEDS := {
+	"wall": ["wall_heal_pct", "wall_reduce", "def_pct", "wall_max_pct", "outer_wall_max_pct", "repair_days_minus"],
+	"power": ["atk_pct", "atk_buff", "temp_troops", "enemy_dmg", "enemy_dmg_auto", "troop_cap", "archer_power_pct", "cavalry_power_pct"],
+	"scout": ["reveal_next", "scout_instant_report", "scout_death_reduce", "scout_range_plus"],
+	"gold": ["tax_pct", "bounty_pct", "gold_tax_days"],
+}
+const NEED_REASONS := {
+	"wall": "성벽을 지키는 데", "power": "전력을 올리는 데", "scout": "적을 미리 아는 데", "gold": "살림에",
+}
+
+
+## The chief of staff's report after a won battle: the result first, then at most two of
+## (why it hurt, the estimate vs what happened, what to prepare next, a card pack hint), most important first.
+## est: the knight's estimate (empty when the enemy was not scouted to level 3).
+func battle_report(inv: Dictionary, r: Dictionary, est: Dictionary, used_cards: bool, outer_fell: bool) -> Array:
+	var share: float = r.wall_share
+	var pct := int(round(share * 100))
+	var lost: int = r.losses.infantry + r.losses.archer + r.losses.cavalry
+	var verdict := "완승입니다" if share <= float(balance.fame.decisive_max_wall_share) \
+		else ("고전 끝에 이겼습니다" if share >= 0.5 else "이겼습니다")
+	var lines: Array = ["%s. 성벽 피해는 최대 HP의 %d%%, 병력 손실은 %d명입니다." % [verdict, pct, lost]]
+	if outer_fell:
+		lines[0] += " 외성이 피해를 받아내다 무너졌습니다."
+	elif outer_state == "standing":
+		lines[0] += " 피해는 외성이 받아냈습니다."
+
+	var more: Array = []
+	var cause := _report_cause(inv, r)
+	if cause != "" and share > 0.15:
+		more.append(cause)
+	if not est.is_empty() and absf(float(est.wall_share) - share) >= 0.05 and _speaks("knight"):
+		var e := int(round(float(est.wall_share) * 100))
+		if share < float(est.wall_share):
+			more.append("기사단장은 성벽 피해를 약 %d%%로 봤는데, %s %d%%로 막았습니다." % [e, "쓰신 카드 덕분에" if used_cards else "예상보다 잘 싸워", pct])
+		else:
+			more.append("기사단장은 성벽 피해를 약 %d%%로 봤는데, 실제로는 %d%%였습니다." % [e, pct])
+	var next := _report_next()
+	if next != "":
+		more.append(next)
+	var hint := _report_pack_hint(inv, r)
+	if hint != "":
+		more.append(hint)
+	return lines + more.slice(0, 2)
+
+
+## Why the battle hurt: the matchup that cost the most power, or being outnumbered.
+func _report_cause(inv: Dictionary, r: Dictionary) -> String:
+	var traits: Array = inv.traits.duplicate()
+	var pincer: Dictionary = inv.get("pincer", {})
+	for t in pincer.get("traits", []):
+		if not t in traits:
+			traits.append(t)
+	var up: Dictionary = balance.battle.unit_power
+	var raw: float = troops.infantry * float(up.infantry) + troops.archer * float(up.archer) + troops.cavalry * float(up.cavalry)
+	var worst := ""
+	var worst_cost := 0.0
+	var costs := {}
+	if "flying" in traits:
+		costs["flying"] = troops.infantry * float(up.infantry) * 0.5
+	if "heavy" in traits:
+		costs["heavy"] = troops.archer * float(up.archer) * 0.5
+	if "anti_cavalry" in traits:
+		costs["anti_cavalry"] = troops.cavalry * float(up.cavalry) * 0.5
+	for k in costs:
+		if costs[k] > worst_cost:
+			worst = k
+			worst_cost = costs[k]
+	# Counted against the army before its losses: losses were already taken off troops.
+	var before: float = raw + r.losses.infantry * float(up.infantry) + r.losses.archer * float(up.archer) + r.losses.cavalry * float(up.cavalry)
+	if worst != "" and worst_cost >= before * 0.1 and _speaks("knight"):
+		match worst:
+			"flying":
+				return "기사단장의 말로는 하늘을 나는 적에게 보병이 닿지 않아 힘을 잃었답니다. 궁수를 늘리십시오."
+			"heavy":
+				return "기사단장의 말로는 중장갑에 궁수가 잘 통하지 않았답니다. 보병과 기병을 늘리십시오."
+			"anti_cavalry":
+				return "기사단장의 말로는 창병 때문에 기병이 힘을 못 썼답니다. 보병과 궁수로 맞서십시오."
+	if "siege" in traits and troops.cavalry == 0 and _speaks("engineer"):
+		return "공병대장의 말로는 공성 병기가 성벽을 크게 부쉈답니다. 기병이 있으면 피해가 줄어듭니다."
+	if int(inv.get("known", 0)) < 2:
+		return "적의 정체를 모른 채 싸웠습니다. 정찰병을 보냈다면 대비할 수 있었을 겁니다."
+	if float(r.ratio) < 1.0 and _speaks("knight"):
+		return "기사단장의 말로는 우리 전력이 적의 %.1f배뿐이었답니다. 병력을 늘리거나 카드를 쓰셔야 합니다." % float(r.ratio)
+	return ""
+
+
+## What to prepare next: the wall if it is low, else the next known invasion.
+func _report_next() -> String:
+	if wall_hp < wall_max() * 0.5 and _speaks("engineer"):
+		return "공병대장의 말로는 성벽이 절반도 남지 않았답니다. 다음 적이 오기 전에 보수하십시오."
+	var next := {}
+	for inv in invasions:
+		if not inv.fought and inv.day > day and int(inv.get("known", 0)) >= 1 and (next.is_empty() or inv.day < next.day):
+			next = inv
+	if next.is_empty():
+		return "다음 적은 아직 모릅니다. 정찰병을 보내 두십시오."
+	var text := "다음 적은 %d일 뒤 %s에서 옵니다" % [int(next.day) - day, DIR_NAMES[next.dir]]
+	var hints: Array = []
+	if int(next.known) >= 2:
+		for t in next.traits:
+			if COUNTER_HINTS.has(t) and not COUNTER_HINTS[t] in hints:
+				hints.append(COUNTER_HINTS[t])
+	if hints.is_empty():
+		return text + "."
+	return text + ". %s을(를) 준비하십시오." % ", ".join(hints)
+
+
+## A card in the pack that fits what the castle needs most now.
+func _report_pack_hint(inv: Dictionary, r: Dictionary) -> String:
+	if pending_pack.is_empty():
+		return ""
+	var needs: Array = []
+	if wall_hp < wall_max() * 0.5 or float(r.wall_share) >= 0.3:
+		needs.append("wall")
+	if float(r.ratio) < 1.2:
+		needs.append("power")
+	if int(inv.get("known", 0)) < 2:
+		needs.append("scout")
+	needs += ["power", "wall", "gold"]
+	for need in needs:
+		for id in pending_pack:
+			var effect = cards_by_id[id].effect
+			if effect == null:
+				continue
+			for key in REPORT_NEEDS[need]:
+				if (effect as Dictionary).has(key):
+					return "카드팩에서는 '%s'이(가) %s 쓸모 있어 보입니다." % [cards_by_id[id].name, NEED_REASONS[need]]
+	return ""
+
+
 # ---------------------------------------------------------------- cards
 
 func can_use(card_id: String) -> String:
@@ -1896,6 +2032,7 @@ func choose_pack_card(card_id: String) -> void:
 	if not card_id in pending_pack:
 		return
 	pending_pack = []
+	last_report = []
 	hand.append(card_id)
 	_log("카드 획득: [b]%s[/b]" % cards_by_id[card_id].name)
 	if hand.size() > int(balance.cards.hand_max):
@@ -1921,6 +2058,9 @@ func fight() -> Dictionary:
 		return {}
 	var inv := pending_battle
 	var view := _battle_view(inv)
+	# The knight's estimate from the briefing: the same battle without this battle's cards.
+	var est: Dictionary = Battle.resolve(self, view, {}) if int(inv.get("known", 0)) >= 3 else {}
+	var used_cards := not battle_mods.is_empty()
 	var r := Battle.resolve(self, view, battle_mods)
 	inv.fought = true
 	pending_battle = {}
@@ -2004,6 +2144,9 @@ func fight() -> Dictionary:
 			int(round(float(r.wall_share) * 100)), int(f.decisive)])
 	var pool_cards: Array = pool.map(func(id): return cards_by_id[id])
 	pending_pack = CardPack.draw(pool_cards, balance, year(), rng)
+	last_report = battle_report(inv, r, est, used_cards, outer_fell)
+	_log("[b]전투 보고[/b]")
+	_chief_says(last_report)
 	_event("카드팩이 도착했습니다. 3장 중 1장을 고르세요.")
 	return r
 

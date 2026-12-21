@@ -27,6 +27,7 @@ var bard_label: RichTextLabel
 var log_label: RichTextLabel
 var pack_box: HBoxContainer
 var pack_panel: VBoxContainer
+var report_label: RichTextLabel
 var hand_box: HBoxContainer
 var field_box: HBoxContainer
 var message_label: Label
@@ -131,6 +132,8 @@ func _build_ui() -> void:
 
 	pack_panel = VBoxContainer.new()
 	mid.add_child(pack_panel)
+	_heading(pack_panel, "참모장의 전투 보고")
+	report_label = _rich(pack_panel, false)
 	_heading(pack_panel, "카드팩 · 1장을 고르세요")
 	pack_box = HBoxContainer.new()
 	pack_panel.add_child(pack_box)
@@ -590,6 +593,7 @@ func _refresh_cards() -> void:
 			c.queue_free()
 
 	pack_panel.visible = not s.pending_pack.is_empty()
+	report_label.text = "\n".join(s.last_report.map(func(line): return "· " + str(line)))
 	for id in s.pending_pack:
 		var b := _card_button(id)
 		b.pressed.connect(func(): _act(func(): s.choose_pack_card(id)))

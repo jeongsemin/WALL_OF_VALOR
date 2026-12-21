@@ -40,6 +40,7 @@ func _init() -> void:
 	test_clash()
 	test_staff()
 	test_bard()
+	test_battle_report()
 	test_upkeep()
 	test_difficulty_presets()
 	test_full_run_simulation()
@@ -1181,6 +1182,80 @@ func test_bard() -> void:
 				u.year_types[y] = "normal"
 				check(is_equal_approx(with_bonus, u.daily_tax() * (1.0 + u.mod("tax_pct") + float(b.abundant_tax_pct)) / (1.0 + u.mod("tax_pct"))), "an abundant year: tax +8%")
 				break
+
+
+func _report_inv(traits: Array, known: int) -> Dictionary:
+	return {"id": -1, "day": 0, "year": 1, "dir": "north", "faction": "monster", "count": 10, "units": [], "epic": "", "boss": "",
+		"traits": traits, "known": known, "fought": true, "event": ""}
+
+
+func _report_r(share: float, ratio: float) -> Dictionary:
+	return {"wall_share": share, "ratio": ratio, "losses": {"infantry": 1, "archer": 0, "cavalry": 0}, "wall_damage": 0.0, "kills": 10}
+
+
+func _has_line(lines: Array, text: String) -> bool:
+	return lines.any(func(l): return text in str(l))
+
+
+func test_battle_report() -> void:
+	print("battle report")
+	var s := RunState.new()
+	s.setup(data.balance, data.cards, data.enemies, 71)
+	for inv in s.invasions:
+		inv.known = -1  # nothing scouted ahead unless a test says so
+	s.troops = {"infantry": 30, "archer": 0, "cavalry": 0}
+
+	# The result comes first; at most 3 lines.
+	var a := s.battle_report(_report_inv([], 2), _report_r(0.2, 2.0), {}, false, false)
+	check(str(a[0]).begins_with("완승입니다") and "20%" in str(a[0]), "a decisive win is reported with its wall damage")
+	check(str(s.battle_report(_report_inv([], 2), _report_r(0.4, 1.2), {}, false, false)[0]).begins_with("이겼습니다"), "an ordinary win")
+	check(str(s.battle_report(_report_inv([], 2), _report_r(0.6, 0.8), {}, false, false)[0]).begins_with("고전 끝에"), "a hard-won battle")
+	check(s.battle_report(_report_inv(["flying", "siege"], 0), _report_r(0.6, 0.5), {"wall_share": 0.3}, false, false).size() <= 3, "at most 3 lines")
+
+	# Why it hurt: the matchup that cost the most power, from the advisor who knows it.
+	var fly := s.battle_report(_report_inv(["flying"], 2), _report_r(0.4, 1.0), {}, false, false)
+	check(_has_line(fly, "하늘을 나는"), "flying enemies against infantry: the knight explains")
+	check(not _has_line(s.battle_report(_report_inv(["flying"], 2), _report_r(0.1, 3.0), {}, false, false), "하늘을 나는"), "light damage needs no explanation")
+	s.staff_member("knight").state = "dead"
+	check(not _has_line(s.battle_report(_report_inv(["flying"], 2), _report_r(0.4, 1.0), {}, false, false), "하늘을 나는"), "no knight, no matchup line")
+	s.staff_member("knight").state = "ok"
+	check(_has_line(s.battle_report(_report_inv(["siege"], 2), _report_r(0.4, 1.0), {}, false, false), "공병대장"), "siege without cavalry: the engineer explains")
+	check(_has_line(s.battle_report(_report_inv([], 0), _report_r(0.4, 1.0), {}, false, false), "정체를 모른 채"), "an unscouted enemy")
+	check(_has_line(s.battle_report(_report_inv([], 2), _report_r(0.4, 0.7), {}, false, false), "0.7배"), "outnumbered: the knight gives the ratio")
+
+	# The knight's estimate against what happened.
+	var est := s.battle_report(_report_inv([], 3), _report_r(0.2, 2.0), {"wall_share": 0.4}, true, false)
+	check(_has_line(est, "약 40%") and _has_line(est, "카드 덕분에"), "the cards beat the estimate")
+	check(not _has_line(s.battle_report(_report_inv([], 3), _report_r(0.2, 2.0), {"wall_share": 0.22}, true, false), "기사단장은"), "a close estimate is not mentioned")
+
+	# What next: the wall if it is low, else the next known invasion and its counter.
+	check(_has_line(a, "다음 적은 아직 모릅니다"), "no known invasion: send scouts")
+	var next: Dictionary = s.invasions[0]
+	next.known = 2
+	next.traits = ["flying"]
+	check(_has_line(s.battle_report(_report_inv([], 2), _report_r(0.2, 2.0), {}, false, false), "궁수을(를) 준비"), "the next enemy's counter")
+	s.wall_hp = s.wall_max() * 0.3
+	check(_has_line(s.battle_report(_report_inv([], 2), _report_r(0.2, 2.0), {}, false, false), "보수하십시오"), "a low wall comes first")
+	s.wall_hp = s.wall_max()
+
+	# A card pack hint: a wall card after a battle that hurt the wall.
+	s.pending_pack = ["granary", "shield_wall", "war_cry"]
+	var hint := s.battle_report(_report_inv([], 2), _report_r(0.2, 2.0), {}, false, false)
+	check(_has_line(hint, "'%s'" % s.cards_by_id["war_cry"].name), "a strong army: the hint is a power card")
+	s.troops = {"infantry": 30, "archer": 30, "cavalry": 30}
+	var hurt := s.battle_report(_report_inv([], 2), _report_r(0.35, 1.5), {}, false, false)
+	check(_has_line(hurt, "'%s'" % s.cards_by_id["shield_wall"].name), "the wall was hurt: the hint is a wall card")
+	s.pending_pack = []
+
+	# A real battle: the report is kept for the card pack and cleared once a card is chosen.
+	var u := RunState.new()
+	u.setup(data.balance, data.cards, data.enemies, 72)
+	u.troops.infantry = 60
+	u.pending_battle = u.invasions[0]
+	u.fight()
+	check(not u.game_over and u.last_report.size() >= 1 and u.last_report.size() <= 3, "a won battle leaves a report of 1-3 lines")
+	u.choose_pack_card(u.pending_pack[0])
+	check(u.last_report.is_empty(), "the report goes with the card pack")
 
 
 func test_upkeep() -> void:
