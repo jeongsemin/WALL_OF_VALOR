@@ -845,8 +845,9 @@ func outer_slots() -> int:
 	return int(balance.facilities.rules.expansions[expansions - 1].get("outer_slots", 0))
 
 
+## General facilities in the inner castle. Special facilities have their own places (special_cap), not slots.
 func inner_count() -> int:
-	return facilities.filter(func(f): return not f.get("outer", false)).size()
+	return facilities.filter(func(f): return not f.get("outer", false) and not is_special(f.id)).size()
 
 
 func outer_count() -> int:
@@ -904,7 +905,11 @@ func facility_check(id: String, index: int = -1, outer: bool = false) -> String:
 				return "특수 시설은 지금 %d개까지 지을 수 있습니다." % special_cap()
 			if expansions < int(d.needs_expansions):
 				return "%s은(는) 마을을 %d번 확장한 뒤 지을 수 있습니다." % [d.name, int(d.needs_expansions)]
-		if outer:
+			if outer:
+				return "특수 시설은 전용 자리에 지으므로 외성에 지을 수 없습니다."
+		if is_special(id):
+			pass  # its own place: the special cap above is the limit
+		elif outer:
 			if outer_state == "none":
 				return "외성 자리가 없습니다. 외성을 먼저 지으세요."
 			if outer_state == "fallen":

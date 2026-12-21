@@ -84,14 +84,14 @@
   ],
 
   "special": [
-    { "id": "cathedral", "name": "성당", "school": "신성", "upkeep_tax_days_per_season": 10, "needs_expansions": 0,
-      "levels": [ { "days": 10, "cost_tax_days": 90 }, { "days": 10, "cost_tax_days": 90 }, { "days": 15, "cost_tax_days": 180 } ] },
-    { "id": "mage_tower", "name": "마법사의 탑", "school": "비전", "upkeep_tax_days_per_season": 10, "needs_expansions": 0,
-      "levels": [ { "days": 10, "cost_tax_days": 90 }, { "days": 10, "cost_tax_days": 90 }, { "days": 15, "cost_tax_days": 180 } ] },
-    { "id": "alchemy", "name": "연금술 공방", "school": "연금", "upkeep_tax_days_per_season": 5, "needs_expansions": 0,
-      "levels": [ { "days": 7, "cost_tax_days": 45 }, { "days": 10, "cost_tax_days": 90 }, { "days": 15, "cost_tax_days": 180 } ] },
-    { "id": "dragon", "name": "용 사육장", "school": "용", "upkeep_tax_days_per_season": 20, "needs_expansions": 3,
-      "levels": [ { "days": 20, "cost_tax_days": 180 }, { "days": 10, "cost_tax_days": 90 }, { "days": 15, "cost_tax_days": 180 } ] }
+    { "id": "cathedral", "name": "성당", "school": "신성", "upkeep_tax_days_per_season": 2, "needs_expansions": 0,
+      "levels": [ { "days": 10, "cost_tax_days": 15 }, { "days": 10, "cost_tax_days": 30 }, { "days": 15, "cost_tax_days": 60 } ] },
+    { "id": "mage_tower", "name": "마법사의 탑", "school": "비전", "upkeep_tax_days_per_season": 2, "needs_expansions": 0,
+      "levels": [ { "days": 10, "cost_tax_days": 15 }, { "days": 10, "cost_tax_days": 30 }, { "days": 15, "cost_tax_days": 60 } ] },
+    { "id": "alchemy", "name": "연금술 공방", "school": "연금", "upkeep_tax_days_per_season": 1, "needs_expansions": 0,
+      "levels": [ { "days": 7, "cost_tax_days": 10 }, { "days": 10, "cost_tax_days": 20 }, { "days": 15, "cost_tax_days": 45 } ] },
+    { "id": "dragon", "name": "용 사육장", "school": "용", "upkeep_tax_days_per_season": 5, "needs_expansions": 3,
+      "levels": [ { "days": 20, "cost_tax_days": 45 }, { "days": 10, "cost_tax_days": 30 }, { "days": 15, "cost_tax_days": 60 } ] }
   ],
   "special_rarity_by_level": [ ["common", "rare"], ["common", "rare", "hero"], ["common", "rare", "hero", "legend"] ]
 }

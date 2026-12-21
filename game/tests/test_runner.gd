@@ -406,7 +406,10 @@ func test_facilities() -> void:
 	var holy: Dictionary = s.cards_by_id.holy_water
 	s.hand = ["holy_water", "saints_blessing"]
 	check(s.can_use("holy_water") != "", "fantasy card needs its facility")
+	var used := s.inner_count()
 	check(_build(s, "cathedral") == "", "build a cathedral")
+	check(s.inner_count() == used and s.special_count() == 1, "a special facility has its own place: no building slot used")
+	check(s.facility_check("mage_tower", -1, true).begins_with("특수 시설은"), "special facilities are not built on the outer wall")
 	check(s.pool == data.balance.cards.default_pool, "building a special facility leaves the chosen pool as it was")
 	check(s.can_use("holy_water") == "", "common holy card usable at cathedral Lv1")
 	check(s.can_use("saints_blessing") != "", "hero holy card needs cathedral Lv2")
