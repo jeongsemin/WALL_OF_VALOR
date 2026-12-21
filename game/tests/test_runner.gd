@@ -1179,7 +1179,7 @@ func test_bard() -> void:
 				u.day = (int(y) - 1) * u.days_per_year() + 5
 				var with_bonus := u.daily_tax()
 				u.year_types[y] = "normal"
-				check(is_equal_approx(with_bonus, u.daily_tax() * (1.0 + u.mod("tax_pct") + 0.2) / (1.0 + u.mod("tax_pct"))), "an abundant year: tax +20%")
+				check(is_equal_approx(with_bonus, u.daily_tax() * (1.0 + u.mod("tax_pct") + float(b.abundant_tax_pct)) / (1.0 + u.mod("tax_pct"))), "an abundant year: tax +8%")
 				break
 
 

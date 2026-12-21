@@ -81,7 +81,7 @@
   "_bard": "음유시인: 매년 봄 첫날 찾아와 그해의 종류를 노래한다. 해의 종류는 침공 일정으로 정한다: 침공 war_min_invasions번 이상이면 전쟁, 1번이면 평범, 0번이면 abundant_chance 확률로 풍요 (그해 세금 +abundant_tax_pct), 아니면 평범. 정확도는 식당 레벨로 (accuracy_by_tavern[레벨]), 틀리면 한 단계 옆의 해로 노래한다. 추가 곡은 그해 봄에만 산다. 명성 등급에 따라 추가 곡이 무료.",
   "bard": {
     "accuracy_by_tavern": [0.7, 0.7, 0.85, 0.95], "max_accuracy": 0.95,
-    "war_min_invasions": 2, "abundant_chance": 0.35, "abundant_tax_pct": 0.2, "hint_chance": 0.5,
+    "war_min_invasions": 2, "abundant_chance": 0.35, "abundant_tax_pct": 0.08, "hint_chance": 0.5,
     "song_tax_days": {"2": 5, "3": 10},
     "tiers": [{"min_fame": 0, "name": "떠돌이 음유시인", "free_songs": 0}, {"min_fame": 1000, "name": "이름난 음유시인", "free_songs": 1}, {"min_fame": 2500, "name": "궁정 음유시인", "free_songs": 2}],
     "lyrics": {
