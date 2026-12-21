@@ -27,6 +27,7 @@ static func resolve(state, inv: Dictionary, mods: Dictionary) -> Dictionary:
 	var atk: float = 1.0 + state.train_level * float(state.balance.prep.train_atk_per_level) \
 		+ state.mod("atk_pct") + float(mods.get("atk_buff", 0.0))
 	my_power *= atk * (1.0 - state.morale_penalty())
+	my_power *= 1.0 + state.elite_share() * float(state.balance.elite.power_pct)
 
 	var enemy_power: float = inv.count * float(b.enemy_unit_power)
 	if inv.epic != "":

@@ -28,6 +28,8 @@ var log_label: RichTextLabel
 var pack_box: HBoxContainer
 var pack_panel: VBoxContainer
 var report_label: RichTextLabel
+var merchant_panel: VBoxContainer
+var merchant_box: HBoxContainer
 var hand_box: HBoxContainer
 var field_box: HBoxContainer
 var message_label: Label
@@ -138,6 +140,12 @@ func _build_ui() -> void:
 	pack_box = HBoxContainer.new()
 	pack_panel.add_child(pack_box)
 
+	merchant_panel = VBoxContainer.new()
+	mid.add_child(merchant_panel)
+	_heading(merchant_panel, "떠돌이 상인 · 이번 계절에 1장 구매")
+	merchant_box = HBoxContainer.new()
+	merchant_panel.add_child(merchant_box)
+
 	_heading(mid, "손패 (최대 5장) · 클릭해서 사용")
 	hand_box = HBoxContainer.new()
 	hand_box.custom_minimum_size.y = 150
@@ -184,6 +192,7 @@ func _build_ui() -> void:
 	_button(right, "archer", "궁수 5명 고용", func(): _act(func(): return state.start_hire("archer")))
 	_button(right, "cavalry", "기병 5명 고용", func(): _act(func(): return state.start_hire("cavalry")))
 	_button(right, "train", "병력 훈련", func(): _act(func(): return state.start_train()))
+	_button(right, "elite", "정예병 훈련", func(): _act(func(): return state.start_elite()))
 	var dismiss_row := HBoxContainer.new()
 	right.add_child(dismiss_row)
 	for unit in ["infantry", "archer", "cavalry"]:
@@ -338,7 +347,9 @@ func _refresh_status() -> void:
 		"병력 %d / %d — 보병 %d · 궁수 %d · 기병 %d" % [s.troop_total(), s.troop_cap(), s.troops.infantry, s.troops.archer, s.troops.cavalry] + (
 			"  [color=#e0b36c](충돌에 나간 기병 %d명, %d일 뒤 귀환)[/color]" % [int(s.cavalry_away.count), int(s.cavalry_away.back) - s.day]
 			if not s.cavalry_away.is_empty() else ""),
-		"훈련 단계 %d (공격력 +%d%%)" % [s.train_level, int(s.train_level * float(s.balance.prep.train_atk_per_level) * 100)],
+		"훈련 단계 %d (공격력 +%d%%)" % [s.train_level, int(s.train_level * float(s.balance.prep.train_atk_per_level) * 100)] + (
+			" · 정예병 %d명 (전력 +%d%%)" % [s.elite_count(), int(round(s.elite_share() * float(s.balance.elite.power_pct) * 100))]
+			if s.elite_count() > 0 else ""),
 		"건설: %s" % _job_text(s.jobs.build),
 		"병력 준비: %s" % _job_text(s.jobs.troop),
 	]
@@ -486,7 +497,14 @@ func _refresh_facilities() -> void:
 				int(float(m.loss[0]) * 100), int(float(m.loss[1]) * 100), int(m.loot_mult), int(float(m.winner_extra_cut) * 100)]
 			if mode == "intervene" else
 			"싸움이 끝난 뒤 기병을 모두 보내 전리품을 챙깁니다. 기병 손실 %d~%d%%." % [int(float(m.loss[0]) * 100), int(float(m.loss[1]) * 100)]) + \
-			" 기병은 %d일 동안 성을 비웁니다." % int(de.cavalry_trip_days)
+			" 기병은 %d일 동안 성을 비웁니다." % s.cavalry_trip_days()
+	var why_elite: String = s.elite_check()
+	var el: Dictionary = s.balance.elite
+	buttons.elite.tooltip_text = (why_elite + "\n\n" if why_elite != "" else "") + \
+		"병사 %d명을 정예병으로 키웁니다 (세금 %d일치, 훈련과 같은 기간). 정예병 비율만큼 전력이 오르고 (모두 정예면 +%d%%), 정예병 1명마다 하루 유지비 +%.2f." % [
+			int(el.batch), int(el.cost_tax_days), int(float(el.power_pct) * 100), float(el.upkeep_per_day)]
+	if s.facility_mod("elite") <= 0:
+		buttons.elite.disabled = true
 	buttons.outer.tooltip_text = "외성이 서 있는 동안 전투 피해를 먼저 받습니다. 함락되면 외성 시설이 파손되고, 몬스터면 주민이 피난하고 침략군이면 국고를 약탈당합니다. 계절마다 유지비 세금 %d일치." % int(s.outer_rules().upkeep_tax_days_per_season)
 	if s.facility_mod("festival") <= 0:
 		buttons.festival.text = "축제 열기 (광장 필요)"
@@ -588,7 +606,7 @@ func _refresh_threats() -> void:
 
 func _refresh_cards() -> void:
 	var s = state
-	for box in [pack_box, hand_box, field_box]:
+	for box in [pack_box, merchant_box, hand_box, field_box]:
 		for c in box.get_children():
 			c.queue_free()
 
@@ -598,6 +616,19 @@ func _refresh_cards() -> void:
 		var b := _card_button(id)
 		b.pressed.connect(func(): _act(func(): s.choose_pack_card(id)))
 		pack_box.add_child(b)
+
+	merchant_panel.visible = not s.merchant.is_empty() and not (s.game_over or s.victory)
+	for id in s.merchant:
+		var col := VBoxContainer.new()
+		col.add_child(_card_button(id))
+		var buy := Button.new()
+		buy.text = "구매 · %d골드" % s.merchant_price(id)
+		var why_buy: String = s.merchant_check(id)
+		buy.disabled = why_buy != ""
+		buy.tooltip_text = why_buy
+		buy.pressed.connect(func(): _act(func(): return s.buy_from_merchant(id)))
+		col.add_child(buy)
+		merchant_box.add_child(col)
 
 	var must_sell: bool = s.hand.size() > int(s.balance.cards.hand_max)
 	for id in s.hand:
@@ -649,7 +680,7 @@ func _refresh_buttons() -> void:
 	var ended: bool = s.game_over or s.victory
 	for key in ["day", "event", "season"]:
 		buttons[key].disabled = blocked
-	for key in ["scout1", "scout2", "repair", "major_repair", "infantry", "archer", "cavalry", "train", "build", "expand", "outer", "support", "festival",
+	for key in ["scout1", "scout2", "repair", "major_repair", "infantry", "archer", "cavalry", "train", "elite", "build", "expand", "outer", "support", "festival",
 			"dismiss_infantry", "dismiss_archer", "dismiss_cavalry"]:
 		buttons[key].disabled = ended or battle
 	buttons.fight.disabled = not battle

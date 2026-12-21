@@ -40,7 +40,7 @@
     { "id": "market", "name": "시장", "category": "경제", "levels": [
       { "text": "세금 +10%", "effect": { "tax_pct": 0.10 } },
       { "text": "세금 +20%", "effect": { "tax_pct": 0.20 } },
-      { "text": "세금 +30%, 떠돌이 상인 방문", "effect": { "tax_pct": 0.30 }, "note": "떠돌이 상인" } ] },
+      { "text": "세금 +30%, 떠돌이 상인 방문 (계절마다 카드 1장 구매)", "effect": { "tax_pct": 0.30, "merchant": 1 } } ] },
     { "id": "plaza", "name": "광장", "category": "경제", "levels": [
       { "text": "축제 개최 가능", "effect": { "festival": 1 } },
       { "text": "축제 비용 -25%", "effect": { "festival": 1, "festival_cost_cut": 0.25 } },
@@ -55,12 +55,12 @@
       { "text": "원거리 사거리 +15% (궁수 전력 +15%)", "effect": { "hire_archer": 1, "archer_vs_flying_plus": 0.5, "archer_power_pct": 0.15 } } ] },
     { "id": "stable", "name": "마구간", "category": "군사", "levels": [
       { "text": "기병 고용", "effect": { "hire_cavalry": 1 } },
-      { "text": "기병 이동 속도 +20%", "effect": { "hire_cavalry": 1 }, "note": "이동 속도 (전투 배치)" },
-      { "text": "기병 돌격 피해 +30%", "effect": { "hire_cavalry": 1, "cavalry_power_pct": 0.30 } } ] },
+      { "text": "기병 이동 속도 +20% (출격 편도 -1일)", "effect": { "hire_cavalry": 1, "cavalry_days_minus": 1 } },
+      { "text": "기병 돌격 피해 +30%, 출격 편도 -1일", "effect": { "hire_cavalry": 1, "cavalry_power_pct": 0.30, "cavalry_days_minus": 1 } } ] },
     { "id": "training_ground", "name": "훈련소", "category": "군사", "levels": [
       { "text": "병력 공격력 +5%", "effect": { "atk_pct": 0.05 } },
       { "text": "병력 공격력 +10%, 훈련 기간 2일", "effect": { "atk_pct": 0.10, "train_days_minus": 1 } },
-      { "text": "병력 공격력 +20%, 정예병 훈련", "effect": { "atk_pct": 0.20, "train_days_minus": 1 }, "note": "정예병" } ] },
+      { "text": "병력 공격력 +20%, 정예병 훈련", "effect": { "atk_pct": 0.20, "train_days_minus": 1, "elite": 1 } } ] },
     { "id": "armory", "name": "무기고", "category": "군사", "levels": [
       { "text": "병력 방어력 +5%", "effect": { "def_pct": 0.05 } },
       { "text": "병력 방어력 +10%", "effect": { "def_pct": 0.10 } },

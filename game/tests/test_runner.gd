@@ -41,6 +41,7 @@ func _init() -> void:
 	test_staff()
 	test_bard()
 	test_battle_report()
+	test_facility_extras()
 	test_upkeep()
 	test_difficulty_presets()
 	test_full_run_simulation()
@@ -1256,6 +1257,78 @@ func test_battle_report() -> void:
 	check(not u.game_over and u.last_report.size() >= 1 and u.last_report.size() <= 3, "a won battle leaves a report of 1-3 lines")
 	u.choose_pack_card(u.pending_pack[0])
 	check(u.last_report.is_empty(), "the report goes with the card pack")
+
+
+func test_facility_extras() -> void:
+	print("wandering merchant, elites, cavalry speed")
+	var el: Dictionary = data.balance.elite
+	# Wandering merchant: market Lv3 brings a pack's worth of cards each season; one can be bought.
+	var s := RunState.new()
+	s.setup(data.balance, data.cards, data.enemies, 81)
+	s.day = int(data.balance.days_per_season)  # summer: no bard visit
+	s._season_start()
+	check(s.merchant.is_empty(), "no merchant without market Lv3")
+	s.facilities.append({"id": "market", "level": 3})
+	var rng_state := s.rng.state
+	s._season_start()
+	check(s.merchant.size() == int(data.balance.cards.pack_size) and s.merchant.all(func(id): return id in s.pool), "market Lv3: the merchant brings cards from the pool")
+	check(s.rng.state == rng_state, "the merchant draws from its own random stream")
+	var id: String = s.merchant[0]
+	var price := s.merchant_price(id)
+	check(is_equal_approx(price, s.tax_days(float(data.balance.cards.sell_tax_days[s.cards_by_id[id].rarity]) * float(data.balance.merchant.price_mult))), "price: 3x the sell price")
+	s.gold = price - 1.0
+	check(s.buy_from_merchant(id) != "" and not id in s.hand, "not enough gold")
+	s.gold = price + 100.0
+	var hand0 := s.hand.size()
+	check(s.buy_from_merchant(id) == "" and s.hand.size() == hand0 + 1 and is_equal_approx(s.gold, 100.0), "a card bought")
+	check(s.merchant.is_empty() and int(s.stats.get("merchant_buys", 0)) == 1, "one card a visit, then the merchant leaves")
+	s._season_start()
+	check(not s.merchant.is_empty(), "the merchant comes back next season")
+	s.facilities[-1].damaged = true
+	s._season_start()
+	check(s.merchant.is_empty(), "a damaged market draws no merchant")
+
+	# Elites: training ground Lv3 trains a batch; their share raises power and upkeep.
+	var e := RunState.new()
+	e.setup(data.balance, data.cards, data.enemies, 82)
+	e.troops = {"infantry": 20, "archer": 0, "cavalry": 0}
+	e.gold = 100000.0
+	check(e.start_elite() != "", "elites need training ground Lv3")
+	e.facilities.append({"id": "training_ground", "level": 3})
+	var inv: Dictionary = e.invasions[0]
+	var power0: float = Battle.resolve(e, inv, {}).my_power
+	var upkeep0 := e.daily_upkeep()
+	check(e.start_elite() == "" and e.jobs.troop.kind == "elite", "elite training starts")
+	check(e.start_train() != "", "it uses the troop track")
+	while not e.jobs.troop.is_empty():
+		e._progress_jobs()
+	check(e.elite == int(el.batch) and is_equal_approx(e.elite_share(), 0.5), "a batch of 10 out of 20 is elite")
+	check(is_equal_approx(Battle.resolve(e, inv, {}).my_power, power0 * (1.0 + 0.5 * float(el.power_pct))), "half elite: power +25%")
+	check(is_equal_approx(e.daily_upkeep(), upkeep0 + int(el.batch) * float(el.upkeep_per_day)), "elites cost more upkeep")
+	e.start_elite()
+	while not e.jobs.troop.is_empty():
+		e._progress_jobs()
+	check(e.elite == 20 and e.elite_check() != "", "no more than the troops")
+	e.dismiss("infantry")
+	check(e.elite == 15, "dismissed soldiers take their elites")
+	e.troops.infantry = 60
+	e.elite = 30
+	e.pending_battle = e.invasions[0]
+	var total_before := e.troop_total()
+	e.fight()
+	check(e.elite == int(round(30.0 * e.troop_total() / total_before)), "battle losses take elites in proportion")
+
+	# Cavalry speed: stable Lv2+ cuts a day off each way to a clash.
+	var c := RunState.new()
+	c.setup(data.balance, data.cards, data.enemies, 83)
+	var de: Dictionary = data.balance.double_events
+	check(c.cavalry_out_days() == int(de.cavalry_out_days) and c.cavalry_trip_days() == int(de.cavalry_trip_days), "3 days out, 6 there and back")
+	c.facilities.append({"id": "stable", "level": 1})
+	check(c.cavalry_out_days() == int(de.cavalry_out_days), "stable Lv1: no faster")
+	c.facilities[-1].level = 2
+	check(c.cavalry_out_days() == int(de.cavalry_out_days) - 1 and c.cavalry_trip_days() == int(de.cavalry_trip_days) - 2, "stable Lv2: 2 days out, 4 there and back")
+	c.facilities[-1].level = 3
+	check(c.cavalry_out_days() == int(de.cavalry_out_days) - 1, "stable Lv3 keeps the speed")
 
 
 func test_upkeep() -> void:
