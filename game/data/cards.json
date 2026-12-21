@@ -53,7 +53,7 @@
     {"id": "meteor", "name": "운석 낙하", "rarity": "legend", "kind": "active", "facility": "mage_tower", "unlock": "hard_clear_mage_tower_only", "text": "전장 전체에 큰 피해", "effect": {"enemy_dmg": 0.45}},
     {"id": "firebomb", "name": "화염병", "rarity": "common", "kind": "active", "facility": "alchemy", "unlock": "build_alchemy", "text": "지정한 범위에 지속 화염 피해", "effect": {"enemy_dmg": 0.12}},
     {"id": "strength_potion", "name": "강화 물약", "rarity": "rare", "kind": "passive", "facility": "alchemy", "unlock": "alchemy_lv2", "text": "아군 공격력 +15%", "effect": {"atk_pct": 0.15}},
-    {"id": "transmutation", "name": "연금 변환", "rarity": "rare", "kind": "active", "facility": "alchemy", "unlock": "alchemy_lv2", "text": "손에 든 다른 카드 중 가장 비싼 1장을 판매가의 3배로 판매", "effect": {"transmute_mult": 3}},
+    {"id": "transmutation", "name": "연금 변환", "rarity": "rare", "kind": "active", "facility": "alchemy", "unlock": "alchemy_lv2", "text": "손에 든 다른 카드 1장을 골라 판매가의 3배로 판매", "effect": {"transmute_mult": 3}},
     {"id": "healing_stock", "name": "치유 물약 비축", "rarity": "hero", "kind": "passive", "facility": "alchemy", "unlock": "alchemy_master", "text": "전투가 끝나면 잃은 병력의 30% 회복", "effect": {"heal_losses_pct": 0.3}},
     {"id": "philosophers_stone", "name": "현자의 돌", "rarity": "legend", "kind": "passive", "facility": "alchemy", "unlock": "hard_clear_alchemy_only", "text": "세금 +25%", "effect": {"tax_pct": 0.25}},
     {"id": "dragon_egg", "name": "용의 알", "rarity": "rare", "kind": "passive", "facility": "dragon", "unlock": "build_dragon", "text": "전투 5번 후 새끼 용이 부화해 참전 (아군 전력 +10%)", "effect": {"whelp_power_pct": 0.1, "hatch_battles": 5}},

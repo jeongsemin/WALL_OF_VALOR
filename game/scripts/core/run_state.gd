@@ -2117,13 +2117,18 @@ func can_use(card_id: String) -> String:
 	return ""
 
 
-func use_card(card_id: String) -> String:
+## sell_target: for transmutation, the hand card to sell. The UI always
+## passes the player's pick; empty falls back to the most valuable (bots).
+func use_card(card_id: String, sell_target := "") -> String:
 	if not card_id in hand:
 		return "손에 없는 카드입니다."
 	var why := can_use(card_id)
 	if why != "":
 		return why
 	var c: Dictionary = cards_by_id[card_id]
+	if c.effect.has("transmute_mult") and sell_target != "":
+		if sell_target == card_id or not sell_target in hand:
+			return "판매할 카드는 손에 있는 다른 카드여야 합니다."
 	hand.erase(card_id)
 	if c.facility != null:
 		add_stat("school_cards_" + String(c.facility))
@@ -2149,7 +2154,7 @@ func use_card(card_id: String) -> String:
 				_pincer_to_clash(bait_target())
 				return ""
 			"transmute_mult":
-				var target := transmute_target(card_id)
+				var target := sell_target if sell_target != "" else transmute_target(card_id)
 				var price: float = round(sell_price(target) * float(e[key]))
 				hand.erase(target)
 				gold += price

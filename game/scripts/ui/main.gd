@@ -26,6 +26,8 @@ var staff_label: RichTextLabel
 var bard_label: RichTextLabel
 var log_label: RichTextLabel
 var pack_box: HBoxContainer
+## The transmutation card waiting for the player to pick the card to sell.
+var transmute_from := ""
 var pack_panel: VBoxContainer
 var report_label: RichTextLabel
 var merchant_panel: VBoxContainer
@@ -269,6 +271,24 @@ func _act(action: Callable) -> void:
 	var result = action.call()
 	_set_message(result if result is String else "")
 	refresh()
+
+
+func _start_transmute(card_id: String) -> void:
+	transmute_from = card_id
+	_set_message("연금 변환: 판매할 카드를 손에서 고르세요.")
+	refresh()
+
+
+func _cancel_transmute() -> void:
+	transmute_from = ""
+	_set_message("연금 변환을 취소했습니다.")
+	refresh()
+
+
+func _transmute(target: String) -> void:
+	var from := transmute_from
+	transmute_from = ""
+	_act(func(): return state.use_card(from, target))
 
 
 func _send_scouts(n: int) -> void:
@@ -630,20 +650,39 @@ func _refresh_cards() -> void:
 		col.add_child(buy)
 		merchant_box.add_child(col)
 
+	if not transmute_from in s.hand or s.can_use(transmute_from) != "":
+		transmute_from = ""
 	var must_sell: bool = s.hand.size() > int(s.balance.cards.hand_max)
 	for id in s.hand:
 		var col := VBoxContainer.new()
 		var b := _card_button(id)
-		var why: String = s.can_use(id)
-		if why != "":
-			b.tooltip_text += "\n\n사용 불가: " + why
-			b.modulate = Color(1, 1, 1, 0.55)
-		b.pressed.connect(func(): _act(func(): return s.use_card(id)))
-		col.add_child(b)
 		var sell := Button.new()
-		var price: float = s.sell_price(id)
-		sell.text = ("판매해야 함 · " if must_sell else "판매 · ") + "%d골드" % price
-		sell.pressed.connect(func(): _act(func(): s.sell_card(id)))
+		if transmute_from != "":
+			# Picking the card that transmutation sells.
+			if id == transmute_from:
+				b.tooltip_text += "\n\n판매할 카드를 고르는 중입니다."
+				sell.text = "변환 취소"
+				sell.pressed.connect(_cancel_transmute)
+				b.pressed.connect(_cancel_transmute)
+			else:
+				var mult: float = float(s.cards_by_id[transmute_from].effect.transmute_mult)
+				sell.text = "변환 판매 · %d골드" % round(s.sell_price(id) * mult)
+				sell.tooltip_text = "이 카드를 판매가의 %s배에 팝니다." % str(mult)
+				sell.pressed.connect(_transmute.bind(id))
+				b.pressed.connect(_transmute.bind(id))
+		else:
+			var why: String = s.can_use(id)
+			if why != "":
+				b.tooltip_text += "\n\n사용 불가: " + why
+				b.modulate = Color(1, 1, 1, 0.55)
+			if why == "" and s.cards_by_id[id].effect.has("transmute_mult"):
+				b.pressed.connect(_start_transmute.bind(id))
+			else:
+				b.pressed.connect(func(): _act(func(): return s.use_card(id)))
+			var price: float = s.sell_price(id)
+			sell.text = ("판매해야 함 · " if must_sell else "판매 · ") + "%d골드" % price
+			sell.pressed.connect(func(): _act(func(): s.sell_card(id)))
+		col.add_child(b)
 		col.add_child(sell)
 		hand_box.add_child(col)
 

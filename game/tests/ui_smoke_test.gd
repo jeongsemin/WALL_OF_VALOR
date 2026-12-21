@@ -127,7 +127,25 @@ func _init() -> void:
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(main.unlock_path))
 
 	var s = main.state
-	print("UI smoke test done: %s, %d battles, %d button presses, %d log lines, facilities %s" % [
+	var summary := "UI smoke test done: %s, %d battles, %d button presses, %d log lines, facilities %s" % [
 		s.date_text(), battles, presses, main.log_label.get_paragraph_count(),
-		", ".join(s.facilities.map(func(f): return "%s %d" % [f.id, f.level]))])
+		", ".join(s.facilities.map(func(f): return "%s %d" % [f.id, f.level]))]
+	# Transmutation: pressing it asks which hand card to sell.
+	main.new_run(3)
+	var st = main.state
+	st.facilities.append({"id": "alchemy", "level": 2})
+	st.hand = ["transmutation", "shield_wall", "arrow_rain"]
+	main.refresh()
+	await process_frame
+	main.hand_box.get_child(0).get_child(0).pressed.emit()
+	await process_frame
+	if main.transmute_from != "transmutation" or st.hand.size() != 3:
+		push_error("transmutation should wait for a card pick")
+	var gold_before: float = st.gold
+	main.hand_box.get_child(2).get_child(1).pressed.emit()
+	await process_frame
+	if st.hand != ["shield_wall"] or st.gold - gold_before != round(st.sell_price("arrow_rain") * 3.0):
+		push_error("transmutation should sell the picked card (hand %s)" % str(st.hand))
+	print("transmutation pick: sold arrow_rain, kept %s" % str(st.hand))
+	print(summary)
 	quit(0 if battles > 0 else 1)

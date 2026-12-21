@@ -1575,6 +1575,14 @@ func test_new_card_effects() -> void:
 	var gold_before := s.gold
 	check(s.use_card("transmutation") == "", "transmutation used")
 	check(s.hand == ["arrow_rain"] and is_equal_approx(s.gold - gold_before, round(price * 3.0)), "transmutation sold the rare card for 3x")
+	# The player picks which card to sell; the valuable one stays in hand.
+	s.hand = ["transmutation", "arrow_rain", "shield_wall"]
+	check(s.use_card("transmutation", "transmutation") != "" and s.hand.size() == 3, "transmutation cannot sell itself")
+	check(s.use_card("transmutation", "dragon_egg") != "" and s.hand.size() == 3, "transmutation target must be in hand")
+	price = s.sell_price("arrow_rain")
+	gold_before = s.gold
+	check(s.use_card("transmutation", "arrow_rain") == "", "transmutation with a chosen card")
+	check(s.hand == ["shield_wall"] and is_equal_approx(s.gold - gold_before, round(price * 3.0)), "transmutation sold the chosen card for 3x")
 	# Healing stock: 30% of the losses come back, like the infirmary.
 	s.field = [{"id": "healing_stock", "enhanced": false}]
 	check(is_equal_approx(s.mod("heal_losses_pct"), 0.3), "healing stock: 30% of the losses recover")
