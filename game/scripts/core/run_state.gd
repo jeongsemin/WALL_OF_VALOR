@@ -41,6 +41,7 @@ var train_level: int = 0
 var elite: int = 0  # soldiers trained as elites (training ground Lv3), out of troop_total()
 var facilities: Array = []  # {id, level}; one entry per building slot used
 var expansions: int = 0
+var special_built_year := 0  # year the first special facility was finished (0: none yet)
 var special_unpaid := {}  # special facility ids whose upkeep was not paid this season
 var festival_year: int = -1  # year of the last festival (one festival a year)
 var festival_count: int = 0
@@ -944,6 +945,8 @@ func _finish_facility(job: Dictionary) -> void:
 	if id == "scout_lodge":
 		_sync_scout_count()
 	if is_special(id) and int(job.level) == 1:
+		if special_built_year == 0:
+			special_built_year = year()
 		_join_special(id)
 		var in_pool := pool.filter(func(cid): return cards_by_id[cid].facility == id).size()
 		_event("[b]%s 완공.[/b] 풀에 넣은 %s 카드 %d장을 쓸 수 있습니다. 계절마다 유지비 세금 %d일치." % [
@@ -1346,6 +1349,7 @@ func _season_start() -> void:
 			_log("%s 유지비 %d골드를 냈습니다." % [d.name, cost])
 		else:
 			special_unpaid[f.id] = true
+			add_stat("special_unpaid_seasons")
 			_event("[color=#e0b36c]%s 유지비 %d골드를 내지 못했습니다. 이번 계절에는 %s 카드를 쓸 수 없습니다.[/color]" % [d.name, cost, d.school])
 
 

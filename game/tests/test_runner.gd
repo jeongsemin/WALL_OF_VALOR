@@ -45,6 +45,7 @@ func _init() -> void:
 	test_facility_extras()
 	test_bot_counters()
 	test_scout_tracking()
+	test_bot_special()
 	test_upkeep()
 	test_difficulty_presets()
 	test_full_run_simulation()
@@ -1484,3 +1485,31 @@ func test_scout_tracking() -> void:
 	for i in int(t.back):
 		s._progress_missions()
 	check(s.missions.is_empty() and (int(inv.known) == 1 or s.scouts.size() == 1), "the report comes back after the short trip (or the scout is lost)")
+
+
+func test_bot_special() -> void:
+	print("bot special facilities (balance option)")
+	for fac in ["cathedral", "mage_tower", "alchemy", "dragon"]:
+		var pool: Array = Bot.special_pool(data.balance, data.cards, fac)
+		var school: Array = data.cards.filter(func(c): return c.get("facility") == fac and c.effect != null).map(func(c): return c.id)
+		check(pool.size() == data.balance.cards.default_pool.size() and school.all(func(id): return id in pool), "%s: its usable cards replace default cards, pool size kept" % fac)
+		var kinds := {"active": 0, "passive": 0}
+		for id in pool:
+			var c: Dictionary = data.cards.filter(func(x): return x.id == id)[0]
+			kinds[c.kind] += 1
+		check(kinds.active >= 10 and kinds.passive >= 10, "%s pool keeps 10 actives and 10 passives" % fac)
+	Bot.build_special = "dragon"
+	var order: Array = Bot._build_order()
+	var third := Bot.third_expansion(order)
+	check(order[third] == "expand" and order[third + 1] == ["dragon", 1] and order.slice(0, third).filter(func(x): return x is String).size() == 2, "dragon roost Lv1 right after the third expansion")
+	Bot.build_special = "cathedral"
+	order = Bot._build_order()
+	check(order.find(["cathedral", 1]) == order.find(["training_ground", 1]) + 1 and order.find(["cathedral", 3]) > order.find(["cathedral", 2]), "cathedral Lv1 right after the training ground, then Lv2 and Lv3")
+	Bot.max_expansions = 4
+	check(Bot._build_order()[-1] == "expand", "a 4th expansion goes at the end")
+	Bot.max_expansions = 3
+	var r := RunState.new()
+	r.setup(data.balance, data.cards, data.enemies, 3, Bot.special_pool(data.balance, data.cards, "cathedral"))
+	Bot.play_run(r)
+	Bot.build_special = ""
+	check(r.special_built_year > 0 and r.facility_level("cathedral") >= 1, "the bot builds the cathedral in a run")

@@ -34,6 +34,15 @@ static var use_cavalry := true
 ## level higher, and level 2 shows the traits), checks known threats first, and once the next attackers'
 ## traits are known hires the unit that counters them, at the troop cap swapping a batch of the worst-matched unit for it.
 static var use_counters := false
+## Set to a special facility id (cathedral, mage_tower, alchemy, dragon) to have the bot build it up to Lv3.
+## Its cards only come in a pool that holds them: use special_pool() for the run's pool.
+static var build_special := ""
+
+## Default pool cards that make room for a school's cards, weakest first, by kind.
+const SPECIAL_POOL_DROP := {
+	"active": ["trap", "rapid_levy", "emergency_scout", "arrow_rain", "war_cry"],
+	"passive": ["watchtower", "regular_tavern", "festival_square", "veteran_scouts", "masons_guild"],
+}
 
 
 ## Share of the tax the bot lets troop upkeep take, so the rest pays for buildings.
@@ -110,14 +119,49 @@ static func _send_cavalry(s) -> void:
 
 
 static func _build_order() -> Array:
-	if not use_cavalry:
-		return BUILD_ORDER
-	# The stable goes in after the archery range, Lv2 and Lv3 alongside the other military buildings.
 	var order: Array = BUILD_ORDER.duplicate()
-	order.insert(order.find(["archery", 1]) + 1, ["stable", 1])
-	order.insert(order.find(["training_ground", 2]) + 1, ["stable", 2])
-	order.insert(order.find(["training_ground", 3]) + 1, ["stable", 3])
+	if use_cavalry:
+		# The stable goes in after the archery range, Lv2 and Lv3 alongside the other military buildings.
+		order.insert(order.find(["archery", 1]) + 1, ["stable", 1])
+		order.insert(order.find(["training_ground", 2]) + 1, ["stable", 2])
+		order.insert(order.find(["training_ground", 3]) + 1, ["stable", 3])
+	# Expansions past the 3 in the list (a slot each) come at the end, once the general facilities are done.
+	for i in max(0, max_expansions - 3):
+		order.append("expand")
+	if build_special != "":
+		# Lv1 right after the training ground, in the slot the armory would have had (the dragon roost
+		# needs 3 expansions: after the third one), Lv2 after market Lv3, Lv3 after armory Lv3.
+		var at := order.find(["training_ground", 1]) + 1
+		if build_special == "dragon":
+			at = third_expansion(order) + 1
+		order.insert(at, [build_special, 1])
+		order.insert(order.find(["market", 3]) + 1, [build_special, 2])
+		order.insert(order.find(["armory", 3]) + 1, [build_special, 3])
 	return order
+
+
+## Index of the third "expand" step in a build order.
+static func third_expansion(order: Array) -> int:
+	var seen := 0
+	for i in order.size():
+		if order[i] is String:
+			seen += 1
+			if seen == 3:
+				return i
+	return order.size() - 1
+
+
+## The default pool with the facility's usable cards in place of the weakest default cards of the same kind.
+static func special_pool(balance: Dictionary, cards: Array, facility: String) -> Array:
+	var pool: Array = balance.cards.default_pool.duplicate()
+	var drops := {"active": SPECIAL_POOL_DROP.active.duplicate(), "passive": SPECIAL_POOL_DROP.passive.duplicate()}
+	for c in cards:
+		if c.get("facility") != facility or c.effect == null:
+			continue
+		var out: String = drops[c.kind].pop_front()
+		pool.erase(out)
+		pool.append(c.id)
+	return pool
 
 
 static func _build_next(s) -> void:

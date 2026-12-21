@@ -5,6 +5,9 @@ extends SceneTree
 ##   -- 50 hard '{"battle": {"enemy_unit_power": 13}}'
 ## With the environment variable BOT_OUTER=1 the bot also builds (and rebuilds) the outer wall.
 ## BOT_ELITE=1 has it train elites (training ground Lv3), BOT_CAVALRY=0 leaves cavalry out (by default the bot builds the stable, hires cavalry and sends them to clashes).
+## BOT_EXPANSIONS=<n> changes how many times it expands (3 by default; each one is a building slot).
+## BOT_SPECIAL=<facility id> has it build that special facility, Lv1 right after the training ground
+## (its usable cards replace the weakest default cards in the pool).
 ## BOT_COUNTER=1 has it hire to counter the scouted traits of the next attackers.
 
 const DataLoader = preload("res://scripts/core/data_loader.gd")
@@ -29,6 +32,12 @@ func _init() -> void:
 	if OS.get_environment("BOT_CAVALRY") == "0":
 		Bot.use_cavalry = false
 		print("the bot fights without cavalry")
+	if OS.get_environment("BOT_EXPANSIONS") != "":
+		Bot.max_expansions = int(OS.get_environment("BOT_EXPANSIONS"))
+		print("the bot expands up to %d times" % Bot.max_expansions)
+	if OS.get_environment("BOT_SPECIAL") != "":
+		Bot.build_special = OS.get_environment("BOT_SPECIAL")
+		print("the bot builds %s up to Lv3 (Lv1 right after the training ground), with its cards in the pool" % Bot.build_special)
 	if OS.get_environment("BOT_COUNTER") == "1":
 		Bot.use_counters = true
 		print("the bot hires to counter the scouted traits")
@@ -55,6 +64,9 @@ func _init() -> void:
 		if Bot.use_elite or Bot.use_cavalry:
 			print("  army at the end: cavalry %.1f of %.1f troops, elites %.1f · elite trainings %.1f a run · cavalry sent to clashes %.2f a run (intervene %.2f), loot %.2f a run" % [
 				r.end_cavalry, r.end_troops, r.end_elite, r.elite_trainings, r.cav_sent, r.cav_intervene, r.cav_loot])
+		if Bot.build_special != "":
+			print("  %s: built in %d runs (average year %.1f), level at the end %.1f, its cards used %.1f a run, seasons its upkeep went unpaid %.1f a run" % [
+				Bot.build_special, int(r.sp_built), r.sp_year / max(1.0, r.sp_built), r.sp_level, r.sp_cards, r.sp_unpaid])
 		if Bot.use_counters:
 			print("  counters: hires for the next attackers %.1f a run, swaps at the troop cap %.1f a run" % [r.counter_hires, r.counter_swaps])
 		if Bot.build_outer:
@@ -80,11 +92,12 @@ static func simulate(data: Dictionary, key: String, runs: int) -> Dictionary:
 	var outer_fall_total := 0
 	var support_received := 0
 	var bosses := {"epic_battles": 0, "epic_lost": 0, "plain_lost": 0, "boss_mid": 0, "boss_mid_lost": 0, "boss_final": 0, "boss_final_lost": 0}
-	var army := {"end_cavalry": 0.0, "end_troops": 0.0, "end_elite": 0.0, "elite_trainings": 0.0, "cav_sent": 0.0, "cav_intervene": 0.0, "cav_loot": 0.0, "counter_hires": 0.0, "counter_swaps": 0.0}
+	var army := {"end_cavalry": 0.0, "end_troops": 0.0, "end_elite": 0.0, "elite_trainings": 0.0, "cav_sent": 0.0, "cav_intervene": 0.0, "cav_loot": 0.0, "counter_hires": 0.0, "counter_swaps": 0.0, "sp_built": 0.0, "sp_year": 0.0, "sp_level": 0.0, "sp_cards": 0.0, "sp_unpaid": 0.0}
 	var ev := {"staff_deaths": 0, "staff_injuries": 0, "successors": 0, "clashes": 0, "clash_draws": 0, "clash_wins": 0, "clash_defeats": 0, "pincers": 0, "pincer_wins": 0, "pincer_defeats": 0}
 	for seed_value in range(1, runs + 1):
 		var s := RunState.new()
-		s.setup(data.balance, data.cards, data.enemies, seed_value, [], key)
+		var pool: Array = Bot.special_pool(data.balance, data.cards, Bot.build_special) if Bot.build_special != "" else []
+		s.setup(data.balance, data.cards, data.enemies, seed_value, pool, key)
 		Bot.play_run(s)
 		var reached: int = 31 if s.victory else s.year()
 		if s.victory:
@@ -131,6 +144,14 @@ static func simulate(data: Dictionary, key: String, runs: int) -> Dictionary:
 		army.cav_loot += float(s.stats.get("clash_loot", 0)) / runs
 		army.counter_hires += float(s.stats.get("bot_counter_hires", 0)) / runs
 		army.counter_swaps += float(s.stats.get("bot_counter_swaps", 0)) / runs
+		if Bot.build_special != "":
+			var lv: int = s.facility_level(Bot.build_special)
+			if s.special_built_year > 0:
+				army.sp_built += 1
+				army.sp_year += s.special_built_year
+			army.sp_level += float(lv) / runs
+			army.sp_cards += float(s.stats.get("school_cards_" + Bot.build_special, 0)) / runs
+			army.sp_unpaid += float(s.stats.get("special_unpaid_seasons", 0)) / runs
 		for k in ["clash_draws", "clash_wins", "pincer_wins", "staff_deaths", "staff_injuries"]:
 			ev[k] += int(s.stats.get(k, 0))
 		if int(s.stats.get("outer_built", 0)) > 0:
