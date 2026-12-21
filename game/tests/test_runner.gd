@@ -544,7 +544,7 @@ func _invader(s) -> Dictionary:
 func _infantry_for(s, inv: Dictionary, ratio: float) -> int:
 	var b: Dictionary = s.balance.battle
 	var enemy: float = inv.count * float(b.enemy_unit_power) + (float(b.epic_power) if inv.epic != "" else 0.0) \
-		+ (float(b.boss_power) if inv.boss != "" else 0.0)
+		+ (Battle.boss_power(s, inv) if inv.boss != "" else 0.0)
 	return int(ceil(enemy * ratio / float(b.unit_power.infantry)))
 
 

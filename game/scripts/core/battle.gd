@@ -33,7 +33,7 @@ static func resolve(state, inv: Dictionary, mods: Dictionary) -> Dictionary:
 	if inv.epic != "":
 		enemy_power += float(b.epic_power)
 	if inv.boss != "":
-		enemy_power += float(b.boss_power)
+		enemy_power += boss_power(state, inv)
 	enemy_power += float(inv.get("extra_power", 0.0))  # the second epic of a pincer
 	var enemy_cut: float = float(mods.get("enemy_dmg", 0.0)) + state.field_mod("enemy_dmg_auto")
 	if "swarm" in traits or "siege" in traits:
@@ -79,3 +79,10 @@ static func soft_cap(share: float, cap: float, over_mult: float) -> float:
 	if share <= cap:
 		return share
 	return cap + (share - cap) * over_mult
+
+
+## A boss adds a share of its army's power, so it matters as much in year 30 and on every difficulty.
+static func boss_power(state, inv: Dictionary) -> float:
+	var b: Dictionary = state.balance.battle
+	var key := "final" if int(inv.get("year", state.year())) >= int(state.balance.term_years) else "mid"
+	return inv.count * float(b.enemy_unit_power) * float(b.boss_share[key])

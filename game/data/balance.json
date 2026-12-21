@@ -11,7 +11,7 @@
     "easy": {
       "label": "초급",
       "summary": "적이 약하고 세금이 넉넉합니다. 정찰병이 덜 죽고 소문은 3일 전에 들립니다. 게임 방식을 익히는 단계라 외성 함락은 드뭅니다. 일반·희귀 카드만 해금됩니다.",
-      "overrides": {"start": {"gold": 400}, "tax_per_resident_per_day": 0.06, "rumor_days": 3, "scout_levels": {"1": {"death": 0.15}, "2": {"death": 0.08}, "3": {"death": 0.03}}, "battle": {"enemy_unit_power": 30, "boss_power": 250}, "unlocks": {"rarities": ["common", "rare"]}, "facilities": {"rules": {"outer_wall": {"damage_mult": 1.3}}}}
+      "overrides": {"start": {"gold": 400}, "tax_per_resident_per_day": 0.06, "rumor_days": 3, "scout_levels": {"1": {"death": 0.15}, "2": {"death": 0.08}, "3": {"death": 0.03}}, "battle": {"enemy_unit_power": 30}, "unlocks": {"rarities": ["common", "rare"]}, "facilities": {"rules": {"outer_wall": {"damage_mult": 1.3}}}}
     },
     "normal": {
       "label": "중급",
@@ -137,7 +137,8 @@
     "unit_power": { "infantry": 10, "archer": 10, "cavalry": 12 },
     "enemy_unit_power": 32.5,
     "epic_power": 60,
-    "boss_power": 300,
+    "_boss_note": "A boss adds boss_share x the power of its army (count x enemy_unit_power): mid for the year-15 boss, final for year 30. It scales with the difficulty's enemy power and the army's size.",
+    "boss_share": { "mid": 0.12, "final": 0.065 },
     "_wall_note": "Wall damage = wall max HP x wall_damage_at_even / ratio^wall_damage_exponent (ratio = our power / enemy power), then siege and defense, then the soft cap: the part above wall_damage_soft_cap counts x wall_damage_over_cap_mult.",
     "wall_damage_at_even": 0.5,
     "wall_damage_exponent": 1.5,
