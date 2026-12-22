@@ -1,5 +1,6 @@
 extends RefCounted
 ## Card pool chosen before a run: the rules check, the recommended pool and the 3 saved presets.
+const Loc = preload("res://scripts/core/loc.gd")
 
 const CardPack = preload("res://scripts/core/card_pack.gd")
 
@@ -24,12 +25,12 @@ static func problems(ids: Array, cards_by_id: Dictionary, balance: Dictionary, u
 	var seen := {}
 	for id in ids:
 		if seen.has(id):
-			out.append("같은 카드가 두 번 들어 있습니다: %s" % id)
+			out.append(Loc.t("같은 카드가 두 번 들어 있습니다: %s") % id)
 		seen[id] = true
 		if not cards_by_id.has(id):
-			out.append("없는 카드입니다: %s" % id)
+			out.append(Loc.t("없는 카드입니다: %s") % id)
 		elif not is_unlocked(cards_by_id[id], unlocked):
-			out.append("해금되지 않은 카드입니다: %s" % cards_by_id[id].name)
+			out.append(Loc.t("해금되지 않은 카드입니다: %s") % cards_by_id[id].name)
 	if not out.is_empty():
 		return out
 	return CardPack.validate_pool(ids.map(func(id): return cards_by_id[id]), balance)

@@ -1,0 +1,3017 @@
+msgid ""
+msgstr ""
+"Language: en\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "카드 풀은 %d장이어야 합니다 (현재 %d장)"
+msgstr "The card pool must have %d cards (now %d)"
+
+msgid "액티브 카드가 %d장 이상 필요합니다"
+msgstr "At least %d active cards are needed"
+
+msgid "비액티브 카드가 %d장 이상 필요합니다"
+msgstr "At least %d passive cards are needed"
+
+msgid "영웅 카드는 %d장까지입니다"
+msgstr "At most %d hero cards"
+
+msgid "전설 카드는 %d장까지입니다"
+msgstr "At most %d legend cards"
+
+msgid "같은 카드가 두 번 들어 있습니다: %s"
+msgstr "The same card is in twice: %s"
+
+msgid "없는 카드입니다: %s"
+msgstr "No such card: %s"
+
+msgid "해금되지 않은 카드입니다: %s"
+msgstr "This card is not unlocked: %s"
+
+msgid "북쪽"
+msgstr "North"
+
+msgid "동쪽"
+msgstr "East"
+
+msgid "남쪽"
+msgstr "South"
+
+msgid "서쪽"
+msgstr "West"
+
+msgid "보병"
+msgstr "Infantry"
+
+msgid "궁수"
+msgstr "Archers"
+
+msgid "기병"
+msgstr "Cavalry"
+
+msgid "몬스터"
+msgstr "Monsters"
+
+msgid "침략군"
+msgstr "Invaders"
+
+msgid "물량"
+msgstr "Swarm"
+
+msgid "빠름"
+msgstr "Fast"
+
+msgid "비행"
+msgstr "Flying"
+
+msgid "중장갑"
+msgstr "Heavy armor"
+
+msgid "공성"
+msgstr "Siege"
+
+msgid "언데드"
+msgstr "Undead"
+
+msgid "마법"
+msgstr "Magic"
+
+msgid "대형"
+msgstr "Large"
+
+msgid "원거리"
+msgstr "Ranged"
+
+msgid "지휘관"
+msgstr "Commander"
+
+msgid "성벽 오름"
+msgstr "Wall climber"
+
+msgid "대기병"
+msgstr "Anti-cavalry"
+
+msgid "[b]%s의 성주로 부임했습니다.[/b] 임기는 %d년입니다. 난이도: %s"
+msgstr "[b]You have been appointed lord of %s.[/b] Your term is %d years. Difficulty: %s"
+
+msgid "요새"
+msgstr "the Fortress"
+
+msgid "봄"
+msgstr "Spring"
+
+msgid "여름"
+msgstr "Summer"
+
+msgid "가을"
+msgstr "Autumn"
+
+msgid "겨울"
+msgstr "Winter"
+
+msgid "%d년 차 %s %d일"
+msgstr "Year %d, %s day %d"
+
+msgid "병사들의 급료를 다시 지급했습니다."
+msgstr "The soldiers' wages are being paid again."
+
+msgid "급료를 주지 못했습니다 (%d일째). 사기가 떨어져 공격력 -%d%%."
+msgstr "Wages unpaid (day %d). Morale is falling: attack -%d%%."
+
+msgid "[color=#e06c6c][b]국고가 바닥났습니다.[/b][/color] %s %d일이 지나도 급료를 못 주면 탈영이 시작됩니다. 병력을 해산하거나 세금을 늘리세요."
+msgstr "[color=#e06c6c][b]The treasury is empty.[/b][/color] %s If wages stay unpaid for %d days, soldiers will start to desert. Dismiss troops or raise taxes."
+
+msgid "[color=#e06c6c]%s 내일부터 탈영이 시작됩니다.[/color]"
+msgstr "[color=#e06c6c]%s Desertion starts tomorrow.[/color]"
+
+msgid "급료를 주지 못해 병사 %d명이 탈영했습니다 (보병 %d · 궁수 %d · 기병 %d)."
+msgstr "Unpaid, %d soldiers deserted (infantry %d · archers %d · cavalry %d)."
+
+msgid "[color=#e06c6c][b]탈영이 시작되었습니다.[/b][/color] "
+msgstr "[color=#e06c6c][b]Desertion has begun.[/b][/color] "
+
+msgid "전투 중에는 병력을 해산할 수 없습니다."
+msgstr "Troops cannot be dismissed during a battle."
+
+msgid "해산할 %s이(가) 없습니다."
+msgstr "There are no %s to dismiss."
+
+msgid "%s %d명을 해산했습니다. 하루 유지비 -%.1f."
+msgstr "Dismissed %s ×%d. Daily upkeep -%.1f."
+
+msgid "부상병 %d명이 의무소에서 회복해 복귀했습니다."
+msgstr "%d wounded soldiers recovered in the infirmary and returned."
+
+msgid "[color=#e06c6c][b]%s에서 적이 쳐들어왔습니다![/b][/color] 액티브 카드를 쓰고 전투를 시작하세요."
+msgstr "[color=#e06c6c][b]Enemies are attacking from the %s![/b][/color] Use your active cards and start the battle."
+
+msgid "[b]30년 임기를 무사히 마쳤습니다. 승리![/b]"
+msgstr "[b]You served your 30-year term in full. Victory![/b]"
+
+msgid "정찰병은 한 방향에 1~2명 보낼 수 있습니다."
+msgstr "You can send 1-2 scouts in one direction."
+
+msgid "보낼 수 있는 정찰병이 아닙니다."
+msgstr "That scout cannot be sent."
+
+msgid "정찰병 %d명(합동 Lv%d)"
+msgstr "%d scouts (joint Lv%d)"
+
+msgid "Lv%d 정찰병"
+msgstr "Lv%d scout"
+
+msgid "추적 정찰로 "
+msgstr "on a tracking patrol "
+
+msgid "%s을 %s%s으로 보냈습니다. 돌아오기까지 %d일."
+msgstr "Sent %s %sto the %s. Back in %d days."
+
+msgid "[color=#e06c6c]%s으로 간 정찰병이 돌아오지 않았습니다.[/color]"
+msgstr "[color=#e06c6c]The scout sent to the %s did not return.[/color]"
+
+msgid "[color=#e06c6c]합동 정찰 중 정찰병 1명이 전사했습니다.[/color]"
+msgstr "[color=#e06c6c]A scout was killed on the joint patrol.[/color]"
+
+msgid "정찰병 귀환: %s은 이상 없습니다."
+msgstr "Scout returned: all clear in the %s."
+
+msgid "정찰병이 %s에서 돌아왔습니다."
+msgstr "A scout returned from the %s."
+
+msgid "정찰병이 Lv%d로 성장했습니다."
+msgstr "A scout has grown to Lv%d."
+
+msgid "[b]정찰 보고 (%s):[/b] %s"
+msgstr "[b]Scout report (%s):[/b] %s"
+
+msgid "[color=#e0b36c]피난민 소문: %s에서 적이 온다고 합니다. %d일 뒤입니다.[/color]"
+msgstr "[color=#e0b36c]Refugee rumor: enemies are coming from the %s, in %d days.[/color]"
+
+msgid "[color=#e0b36c]피난민 소문: %s에서도 적이 온다고 합니다. %d일 뒤입니다.[/color]"
+msgstr "[color=#e0b36c]Refugee rumor: enemies are coming from the %s as well, in %d days.[/color]"
+
+msgid "충돌의 승자 · "
+msgstr "Winner of the clash · "
+
+msgid "협공 (%s에서도 옴) · "
+msgstr "Pincer attack (also from the %s) · "
+
+msgid "정보 없음"
+msgstr "No information"
+
+msgid "%s에서 적 접근 중 (%d일 뒤)"
+msgstr "Enemies approaching from the %s (in %d days)"
+
+msgid "눈에 띄는 특성: "
+msgstr "Notable traits: "
+
+msgid "특성: "
+msgstr "Traits: "
+
+msgid "약 %d명"
+msgstr "about %d"
+
+msgid "%d일 뒤 도착"
+msgstr "arrives in %d days"
+
+msgid "도착 시기 불명확"
+msgstr "arrival time unclear"
+
+msgid "지휘관: "
+msgstr "Commander: "
+
+msgid "없음"
+msgstr "none"
+
+msgid "충돌: 성 밖에서 두 세력이 서로 싸우려 합니다 · 도착 시기 불명확"
+msgstr "Clash: two forces are about to fight each other outside the walls · arrival time unclear"
+
+msgid "충돌: %s(%s) vs %s(%s) · 도착 시기 불명확"
+msgstr "Clash: %s (%s) vs %s (%s) · arrival time unclear"
+
+msgid "공멸 예상 (침공 취소)"
+msgstr "Mutual destruction expected (invasion called off)"
+
+msgid "예상 승자 %s (약 %d명 남음)"
+msgstr "Expected winner: %s (about %d left)"
+
+msgid "충돌: %s 약 %d명 (전력 %d) vs %s 약 %d명 (전력 %d) · %s · 충돌 %d일 뒤, 공격 %d일 뒤"
+msgstr "Clash: %s about %d (power %d) vs %s about %d (power %d) · %s · clash in %d days, attack in %d days"
+
+msgid "건설 작업이 이미 진행 중입니다."
+msgstr "Construction is already in progress."
+
+msgid "성벽이 멀쩡합니다."
+msgstr "The wall is undamaged."
+
+msgid "골드가 부족합니다 (%d 필요)."
+msgstr "Not enough gold (%d needed)."
+
+msgid "성벽 보수 시작: %d일, %d골드."
+msgstr "Wall repair started: %d days, %d gold."
+
+msgid "성벽에 남은 손상이 없습니다."
+msgstr "The wall has no lasting damage left."
+
+msgid "성벽 대보수 시작: 최대 HP %d%% 복구, %d일, %d골드."
+msgstr "Major wall repair started: restores %d%% of max HP, %d days, %d gold."
+
+msgid "병력 준비가 이미 진행 중입니다."
+msgstr "Troops are already being prepared."
+
+msgid "궁수를 고용하려면 사격장이 필요합니다."
+msgstr "Archers need an archery range."
+
+msgid "기병을 고용하려면 마구간이 필요합니다."
+msgstr "Cavalry need stables."
+
+msgid "병력 상한(%d)을 넘습니다."
+msgstr "That exceeds the troop cap (%d)."
+
+msgid " (의무소의 부상병 %d명 포함)"
+msgstr " (including %d wounded in the infirmary)"
+
+msgid "%s %d명 고용 시작: %d일, %d골드."
+msgstr "Hiring %s ×%d: %d days, %d gold."
+
+msgid "훈련이 최고 단계입니다."
+msgstr "Training is at the highest level."
+
+msgid "병력 훈련 시작: %d일, %d골드."
+msgstr "Troop training started: %d days, %d gold."
+
+msgid "훈련소 Lv3이 필요합니다."
+msgstr "Needs training ground Lv3."
+
+msgid "정예병으로 키울 병사가 없습니다."
+msgstr "There are no soldiers to train as elites."
+
+msgid "정예병 훈련 시작: 병사 %d명, %d일, %d골드."
+msgstr "Elite training started: %d soldiers, %d days, %d gold."
+
+msgid "성벽 보수가 끝났습니다."
+msgstr "The wall repair is finished."
+
+msgid "성벽 대보수가 끝났습니다. 최대 HP %d."
+msgstr "The major wall repair is finished. Max HP %d."
+
+msgid "%s 수리가 끝났습니다."
+msgstr "%s repair is finished."
+
+msgid "%s %d명이 합류했습니다."
+msgstr "%s ×%d have joined."
+
+msgid "정예병 훈련 완료: 정예병 %d명 (병력의 %d%%, 전력 +%d%%)."
+msgstr "Elite training complete: %d elites (%d%% of the troops, power +%d%%)."
+
+msgid "훈련 완료: 병력 공격력 +%d%%."
+msgstr "Training complete: troop attack +%d%%."
+
+msgid "%s이(가) 파손되었습니다. 먼저 수리하세요."
+msgstr "%s is damaged. Repair it first."
+
+msgid "%s은(는) 이미 있습니다. 업그레이드하세요."
+msgstr "You already have %s. Upgrade it instead."
+
+msgid "특수 시설은 지금 %d개까지 지을 수 있습니다."
+msgstr "You can build up to %d special facilities now."
+
+msgid "%s은(는) 마을을 %d번 확장한 뒤 지을 수 있습니다."
+msgstr "%s can be built after expanding the village %d times."
+
+msgid "특수 시설은 전용 자리에 지으므로 외성에 지을 수 없습니다."
+msgstr "Special facilities have their own plots, so they cannot be built in the outer wall."
+
+msgid "외성 자리가 없습니다. 외성을 먼저 지으세요."
+msgstr "No outer-wall plot. Build the outer wall first."
+
+msgid "외성 자리가 없습니다. 함락된 외성을 먼저 재건하세요."
+msgstr "No outer-wall plot. Rebuild the fallen outer wall first."
+
+msgid "외성 자리가 없습니다 (%d/%d). 마을을 확장하세요."
+msgstr "No outer-wall plot free (%d/%d). Expand the village."
+
+msgid "건물 자리가 없습니다 (%d/%d). 마을을 확장하세요."
+msgstr "No building plot free (%d/%d). Expand the village."
+
+msgid "%s이(가) 최고 레벨입니다."
+msgstr "%s is at the highest level."
+
+msgid "%s Lv%d %s 시작: %d일, %d골드."
+msgstr "%s Lv%d: %s started, %d days, %d gold."
+
+msgid "외성에 건설"
+msgstr "build (outer wall)"
+
+msgid "건설"
+msgstr "build"
+
+msgid "업그레이드"
+msgstr "upgrade"
+
+msgid "[b]%s 완공.[/b] 풀에 넣은 %s 카드 %d장을 쓸 수 있습니다. 계절마다 유지비 세금 %d일치."
+msgstr "[b]%s completed.[/b] You can use the %s cards in your pool (%d). Upkeep: %d days of tax each season."
+
+msgid "[b]%s Lv%d 완공.[/b] %s"
+msgstr "[b]%s Lv%d completed.[/b] %s"
+
+msgid "마을을 최대(%d번)까지 확장했습니다."
+msgstr "The village is fully expanded (%d times)."
+
+msgid "마을 %d차 확장 시작: %d일, %d골드."
+msgstr "Village expansion %d started: %d days, %d gold."
+
+msgid "건물 자리 %d"
+msgstr "%d building plots"
+
+msgid "외성 자리 %d"
+msgstr "%d outer-wall plots"
+
+msgid "외성이 없어 건물 자리는 늘지 않음"
+msgstr "no outer wall, so no new building plots"
+
+msgid "[b]마을 %d차 확장 완료.[/b] %s, 주민 +%d, 병력 상한 +%d, 특수 시설 %d개까지."
+msgstr "[b]Village expansion %d complete.[/b] %s, residents +%d, troop cap +%d, up to %d special facilities."
+
+msgid "이제 외성을 지을 수 있습니다."
+msgstr "The outer wall can be built now."
+
+msgid "외성이 이미 있습니다."
+msgstr "The outer wall already stands."
+
+msgid "외성은 마을을 %d번 확장한 뒤 지을 수 있습니다 (지금 %d번)."
+msgstr "The outer wall can be built after expanding the village %d times (now %d)."
+
+msgid "외성 %s 시작: %d일, %d골드."
+msgstr "Outer wall %s started: %d days, %d gold."
+
+msgid "재건"
+msgstr "rebuild"
+
+msgid "후방 지원을 받아 재건했습니다."
+msgstr "Rebuilt with support from the rear."
+
+msgid "지원 요청 없이 스스로 재건해 명성 +%d."
+msgstr "Rebuilt on your own without asking for support: fame +%d."
+
+msgid "[b]외성 재건 완료.[/b] %s%s%s"
+msgstr "[b]Outer wall rebuilt.[/b] %s%s%s"
+
+msgid " 피난민 %d명이 돌아왔습니다."
+msgstr " %d refugees came back."
+
+msgid " 파손된 시설 %d곳은 하나씩 수리해야 합니다."
+msgstr " %d damaged facilities must be repaired one by one."
+
+msgid "[b]외성 완공.[/b] 외성 HP %d, 명성 +%d. 외성이 서 있는 동안 전투 피해를 먼저 받습니다. 계절마다 유지비 세금 %d일치, 외성 자리 %d."
+msgstr "[b]Outer wall completed.[/b] Outer wall HP %d, fame +%d. While it stands it takes battle damage first. Upkeep: %d days of tax each season, %d outer-wall plots."
+
+msgid "[b]외성 무함락 %d년.[/b] 명성 +%d."
+msgstr "[b]%d years without the outer wall falling.[/b] Fame +%d."
+
+msgid "수리할 시설이 아닙니다."
+msgstr "That facility cannot be repaired."
+
+msgid "외성을 먼저 재건해야 수리할 수 있습니다."
+msgstr "Rebuild the outer wall before repairing it."
+
+msgid "%s 수리 시작: %d일, %d골드."
+msgstr "%s repair started: %d days, %d gold."
+
+msgid "외성이 피해 %d를 막았습니다 (외성 %d / %d)."
+msgstr "The outer wall blocked %d damage (outer wall %d / %d)."
+
+msgid "[color=#e0b36c][b]불굴의 요새![/b][/color] 무너지던 외성이 HP %d%%로 버텼습니다 (한 판에 한 번)."
+msgstr "[color=#e0b36c][b]Unyielding Fortress![/b][/color] The crumbling outer wall held at %d%% HP (once per run)."
+
+msgid "몬스터를 피해 주민 %d명이 피난을 떠났습니다 (외성을 재건하면 돌아옵니다)."
+msgstr "Fleeing the monsters, %d residents left as refugees (they return when the outer wall is rebuilt)."
+
+msgid "침략군이 국고에서 %d골드를 약탈했습니다."
+msgstr "The invaders looted %d gold from the treasury."
+
+msgid "[color=#e06c6c][b]외성이 함락되었습니다.[/b][/color] 남은 병력이 내성으로 후퇴했습니다. %s%s 재건: %d일, %d골드.%s"
+msgstr "[color=#e06c6c][b]The outer wall has fallen.[/b][/color] The surviving troops fell back to the inner castle. %s%s Rebuild: %d days, %d gold.%s"
+
+msgid " 파손된 시설: "
+msgstr " Damaged facilities: "
+
+msgid " 정찰병을 후방으로 보내 지원을 요청할 수 있습니다 (%d번 남음)."
+msgstr " You can send a scout to the rear to ask for support (%d left)."
+
+msgid "자급자족이 필드에 있어 지원을 요청할 수 없습니다."
+msgstr "Self-Reliance is on the field, so you cannot ask for support."
+
+msgid "후방 지원은 외성이 함락된 동안에만 요청할 수 있습니다."
+msgstr "You can ask for support from the rear only while the outer wall is down."
+
+msgid "지원 요청은 한 판에 %d번까지입니다."
+msgstr "You can ask for support at most %d times per run."
+
+msgid "전투 중에는 지원을 요청할 수 없습니다."
+msgstr "You cannot ask for support during a battle."
+
+msgid "후방으로 보낼 정찰병이 없습니다."
+msgstr "There is no scout to send to the rear."
+
+msgid "쉬고 있는 정찰병이 없습니다."
+msgstr "No scout is resting."
+
+msgid "Lv%d 정찰병을 후방으로 보내 지원을 요청했습니다. 돌아오기까지 %d일 (남은 요청 %d번, 난수 보정 %+d)."
+msgstr "Sent a Lv%d scout to the rear to ask for support. Back in %d days (%d requests left, roll bonus %+d)."
+
+msgid "다친 정찰병이 회복했습니다."
+msgstr "The injured scout has recovered."
+
+msgid " 정찰병은 돌아오지 않았습니다."
+msgstr " The scout did not return."
+
+msgid " [color=#e06c6c]함께 갔던 정찰대장도 실종되었습니다.[/color]"
+msgstr " [color=#e06c6c]The scout captain who went along is missing too.[/color]"
+
+msgid " 정찰병이 다쳐서 %d일 뒤에 다시 나갈 수 있습니다."
+msgstr " The scout was injured and can go out again in %d days."
+
+msgid "%s: %d골드 (함락 전 세금 %d일치)."
+msgstr "%s: %d gold (%d days of pre-fall tax)."
+
+msgid "지원을 받지 못했습니다."
+msgstr "No support came."
+
+msgid "[b]후방 지원[/b] — 난수 %d%s = %d. %s%s"
+msgstr "[b]Support from the rear[/b] — roll %d%s = %d. %s%s"
+
+msgid "축제를 열려면 광장이 필요합니다."
+msgstr "A festival needs a plaza."
+
+msgid "축제는 한 해에 한 번 열 수 있습니다 (%d년 차에 다시)."
+msgstr "You can hold one festival a year (again in year %d)."
+
+msgid "전투 중에는 축제를 열 수 없습니다."
+msgstr "You cannot hold a festival during a battle."
+
+msgid " 축제를 보러 온 순례자 %d명이 마을에 정착했습니다."
+msgstr " %d pilgrims who came for the festival settled in the village."
+
+msgid "축제를 열었습니다. %d골드, 명성 +%d.%s"
+msgstr "Held a festival. %d gold, fame +%d.%s"
+
+msgid "[b]%s[/b]이 왔습니다. %s"
+msgstr "[b]%s[/b] has come. %s"
+
+msgid "새 정찰병이 합류했습니다 (Lv1)."
+msgstr "A new scout has joined (Lv1)."
+
+msgid "외성 유지비 %d골드를 냈습니다."
+msgstr "Paid %d gold of outer wall upkeep."
+
+msgid "[color=#e0b36c]외성 유지비 %d골드를 내지 못해 외성이 허물어졌습니다 (HP -%d).[/color]"
+msgstr "[color=#e0b36c]Could not pay %d gold of outer wall upkeep, and the outer wall crumbled (HP -%d).[/color]"
+
+msgid "%s 유지비 %d골드를 냈습니다."
+msgstr "Paid %s upkeep: %d gold."
+
+msgid "[color=#e0b36c]%s 유지비 %d골드를 내지 못했습니다. 이번 계절에는 %s 카드를 쓸 수 없습니다.[/color]"
+msgstr "[color=#e0b36c]Could not pay %s upkeep (%d gold). %s cards cannot be used this season.[/color]"
+
+msgid "[color=%s][b]%s[/b][/color] — %s 어떻게 할지 고르세요."
+msgstr "[color=%s][b]%s[/b][/color] — %s Choose what to do."
+
+msgid "고를 사건이 없습니다."
+msgstr "There is no event to choose for."
+
+msgid "성에 기병이 %d명 이상 있어야 합니다."
+msgstr "At least %d cavalry must be in the castle."
+
+msgid " (골드 %+d)"
+msgstr " (gold %+d)"
+
+msgid " (명성 +%d)"
+msgstr " (fame +%d)"
+
+msgid " (병사 -%d)"
+msgstr " (soldiers -%d)"
+
+msgid " (기병 -%d)"
+msgstr " (cavalry -%d)"
+
+msgid " (성벽 -%d)"
+msgstr " (wall -%d)"
+
+msgid "떠돌이 상인이 찾아왔습니다: %s. 이번 계절에 1장을 살 수 있습니다."
+msgstr "A wandering merchant has come: %s. You can buy 1 card this season."
+
+msgid "상인이 그 카드를 갖고 있지 않습니다."
+msgstr "The merchant does not have that card."
+
+msgid "떠돌이 상인에게서 [b]%s[/b]을(를) 샀습니다 (-%d골드). 상인이 떠났습니다."
+msgstr "Bought [b]%s[/b] from the wandering merchant (-%d gold). The merchant has left."
+
+msgid "[color=#e0b36c]손에 든 카드가 %d장을 넘습니다. 1장을 판매하세요.[/color]"
+msgstr "[color=#e0b36c]You hold more than %d cards. Sell 1 card.[/color]"
+
+msgid "전쟁의 해"
+msgstr "Year of War"
+
+msgid "평범한 해"
+msgstr "Ordinary Year"
+
+msgid "풍요의 해"
+msgstr "Year of Plenty"
+
+msgid "몬스터와 침략군 양쪽"
+msgstr "both monsters and invaders"
+
+msgid "침공 없음"
+msgstr "no invasion"
+
+msgid "상반기 (봄·여름)"
+msgstr "first half (spring · summer)"
+
+msgid "하반기 (가을·겨울)"
+msgstr "second half (autumn · winter)"
+
+msgid "상반기와 하반기 모두"
+msgstr "both halves"
+
+msgid "[color=#c9a0dc][b]%s의 노래[/b][/color] (%d년 차 봄, 정확도 %d%%): \"%s\" — %s"
+msgstr "[color=#c9a0dc][b]%s's song[/b][/color] (year %d spring, accuracy %d%%): \"%s\" — %s"
+
+msgid "보스가 오는 해"
+msgstr "A year when a boss comes"
+
+msgid "[color=#c9a0dc][b]음유시인의 특별한 노래:[/b][/color] \"%s\" — 올해는 보스가 옵니다."
+msgstr "[color=#c9a0dc][b]The bard's special song:[/b][/color] \"%s\" — a boss comes this year."
+
+msgid "음유시인은 봄에만 머뭅니다."
+msgstr "The bard stays only in spring."
+
+msgid "올해는 이미 들은 노래입니다."
+msgstr "You already heard this song this year."
+
+msgid "두 번째 곡을 먼저 들어야 합니다."
+msgstr "Hear the second song first."
+
+msgid "침공하는 쪽: "
+msgstr "Who invades: "
+
+msgid "침공 시기: "
+msgstr "When they invade: "
+
+msgid "[color=#c9a0dc][b]%s 곡[/b][/color]%s: \"%s\" — %s"
+msgstr "[color=#c9a0dc][b]%s song[/b][/color]%s: \"%s\" — %s"
+
+msgid "두 번째"
+msgstr "Second"
+
+msgid "세 번째"
+msgstr "Third"
+
+msgid " (%d골드)"
+msgstr " (%d gold)"
+
+msgid " (무료)"
+msgstr " (free)"
+
+msgid "전투 중에는 기병을 보낼 수 없습니다."
+msgstr "You cannot send cavalry during a battle."
+
+msgid "기병이 이미 나가 있습니다."
+msgstr "The cavalry is already out."
+
+msgid "정찰로 알아낸 충돌이 없습니다."
+msgstr "No clash has been scouted."
+
+msgid "보낼 기병이 없습니다."
+msgstr "There is no cavalry to send."
+
+msgid "혼전에 닿기에는 늦었습니다. 전장 수습은 아직 할 수 있습니다."
+msgstr "Too late to reach the melee. You can still salvage the battlefield."
+
+msgid "혼전에 닿기에는 늦었습니다."
+msgstr "Too late to reach the melee."
+
+msgid "기병이 전장에 닿기 전에 승자가 성에 도착합니다."
+msgstr "The winner will reach the castle before the cavalry reaches the battlefield."
+
+msgid "기병 %d명을 %s으로 보냈습니다 (%s). 돌아오기까지 %d일 — 그동안 성에는 기병이 없습니다."
+msgstr "Sent %d cavalry to the %s (%s). Back in %d days — no cavalry in the castle meanwhile."
+
+msgid "혼전 개입"
+msgstr "join the melee"
+
+msgid "전장 수습"
+msgstr "salvage the battlefield"
+
+msgid "기병 %d명이 돌아왔습니다."
+msgstr "%d cavalry have returned."
+
+msgid "[color=#e0b36c][b]충돌:[/b][/color] %s에서 %s와 %s가 싸우다 함께 무너져 물러났습니다. 이번 침공은 취소되었습니다."
+msgstr "[color=#e0b36c][b]Clash:[/b][/color] In the %s, %s and %s fought until both broke and withdrew. This invasion is called off."
+
+msgid "[color=#e0b36c][b]충돌:[/b][/color] %s에서 %s가 %s를 꺾었지만 병력이 줄었습니다 (약 %d명 → %d명). %d일 뒤 성을 공격합니다."
+msgstr "[color=#e0b36c][b]Clash:[/b][/color] In the %s, %s defeated %s but lost troops (about %d → %d). They attack the castle in %d days."
+
+msgid "성 밖 어딘가에서 큰 싸움이 있었다는 소문이 돕니다."
+msgstr "Rumor has it that a great battle was fought somewhere outside the walls."
+
+msgid "%d골드"
+msgstr "%d gold"
+
+msgid "몬스터 소재로 만든 [b]%s[/b] 카드"
+msgstr "a [b]%s[/b] card made from monster parts"
+
+msgid "노획한 투석기 (다음 전투 적 전력 -%d%%)"
+msgstr "a captured catapult (next battle enemy power -%d%%)"
+
+msgid "희귀 이상 카드 1장 (고르세요)"
+msgstr "1 rare-or-better card (choose it)"
+
+msgid "명성 +%d"
+msgstr "fame +%d"
+
+msgid "[color=#e0b36c][b]전리품 (%s):[/b][/color] %s. 기병 %d명을 잃었습니다."
+msgstr "[color=#e0b36c][b]Spoils (%s):[/b][/color] %s. %d cavalry were lost."
+
+msgid "몬스터 미끼에 끌려 두 세력이 %s에서 맞붙게 되었습니다. 충돌은 %d일 뒤입니다."
+msgstr "Lured by the monster bait, the two forces will meet in the %s. The clash is in %d days."
+
+msgid "[b]%s[/b]이(가) 참모로 합류했습니다: %s."
+msgstr "[b]%s[/b] has joined your staff: %s."
+
+msgid "%s이(가) %s."
+msgstr "%s %s."
+
+msgid "회복해 업무에 복귀했습니다"
+msgstr "has recovered and returned to duty"
+
+msgid "후임으로 부임했습니다"
+msgstr "has taken up the post as successor"
+
+msgid "%s의 경험이 쌓였습니다 (%d단계): 효과 %s배."
+msgstr "%s has gained experience (stage %d): effect ×%s."
+
+msgid "[color=#e0b36c]%s이(가) 중상을 입었습니다.[/color] 대사제의 기도로 목숨은 건졌습니다. "
+msgstr "[color=#e0b36c]%s was gravely wounded.[/color] The high priest's prayers saved their life. "
+
+msgid "의무소에서 %d일 동안 치료받는 동안 효과가 멈춥니다."
+msgstr "Their effect stops while they are treated in the infirmary for %d days."
+
+msgid "의무소가 없어 치료할 수 없습니다. 의무소를 지을 때까지 효과가 멈춥니다."
+msgstr "There is no infirmary to treat them. Their effect stops until you build one."
+
+msgid "[color=#e06c6c][b]%s이(가) 전사했습니다.[/b][/color] 장례를 치렀습니다 (명성 +%d). 후임을 임명할 때까지 %s 효과와 조언이 사라집니다."
+msgstr "[color=#e06c6c][b]%s has been killed.[/b][/color] A funeral was held (fame +%d). Until a successor is appointed, the %s effect and advice are gone."
+
+msgid "후임이 필요한 참모가 아닙니다."
+msgstr "That advisor does not need a successor."
+
+msgid "전투 중에는 임명할 수 없습니다."
+msgstr "You cannot appoint anyone during a battle."
+
+msgid "%s의 후임을 부릅니다: %d일 뒤 부임, 첫 단계가 오를 때까지 효과 절반."
+msgstr "Summoning a successor for %s: arrives in %d days, half effect until the first stage up."
+
+msgid "[color=#9fc5e8]참모장:[/color] \"%s\""
+msgstr "[color=#9fc5e8]Chief of staff:[/color] \"%s\""
+
+msgid "보병과 기병"
+msgstr "infantry and cavalry"
+
+msgid "보병과 궁수"
+msgstr "infantry and archers"
+
+msgid "투석기나 화염병"
+msgstr "catapults or firebombs"
+
+msgid "성벽을 지키는 데"
+msgstr "for defending the wall"
+
+msgid "전력을 올리는 데"
+msgstr "for raising your strength"
+
+msgid "적을 미리 아는 데"
+msgstr "for knowing the enemy early"
+
+msgid "살림에"
+msgstr "for the economy"
+
+msgid "완승입니다"
+msgstr "A decisive victory"
+
+msgid "고전 끝에 이겼습니다"
+msgstr "A hard-won victory"
+
+msgid "이겼습니다"
+msgstr "Victory"
+
+msgid "%s. 성벽 피해는 최대 HP의 %d%%, 병력 손실은 %d명입니다."
+msgstr "%s. Wall damage was %d%% of max HP, and %d troops were lost."
+
+msgid " 외성이 피해를 받아내다 무너졌습니다."
+msgstr " The outer wall took the damage and then fell."
+
+msgid " 피해는 외성이 받아냈습니다."
+msgstr " The outer wall took the damage."
+
+msgid "다음 적은 %d일 뒤 %s에서 옵니다"
+msgstr "The next enemy comes in %d days from the %s"
+
+msgid ". %s을(를) 준비하십시오."
+msgstr ". Prepare %s."
+
+msgid "카드팩에서는 '%s'이(가) %s 쓸모 있어 보입니다."
+msgstr "In the card pack, '%s' looks useful %s."
+
+msgid "%s이(가) 필요합니다."
+msgstr "Needs %s."
+
+msgid "%s 유지비를 내지 못해 이번 계절에는 쓸 수 없습니다."
+msgstr "%s upkeep was not paid, so it cannot be used this season."
+
+msgid "%s 레벨이 더 높아야 합니다."
+msgstr "%s needs a higher level."
+
+msgid "시제품에서 아직 구현되지 않은 카드입니다."
+msgstr "This card is not implemented in the prototype yet."
+
+msgid "판매할 다른 카드가 손에 없습니다."
+msgstr "You hold no other card to sell."
+
+msgid "정찰로 알아낸 협공이 없습니다 (공격 2일 전까지 쓸 수 있습니다)."
+msgstr "No pincer attack has been scouted (usable until 2 days before the attack)."
+
+msgid "비액티브 카드는 준비 단계에서만 쓸 수 있습니다."
+msgstr "Passive cards can be used only during preparation."
+
+msgid "필드가 가득 찼습니다. 필드 효과를 하나 없애세요."
+msgstr "The field is full. Remove a field effect first."
+
+msgid "손에 없는 카드입니다."
+msgstr "That card is not in your hand."
+
+msgid "판매할 카드는 손에 있는 다른 카드여야 합니다."
+msgstr "The card to sell must be another card in your hand."
+
+msgid "카드 사용: [b]%s[/b] — %s"
+msgstr "Card used: [b]%s[/b] — %s"
+
+msgid "카드 사용: [b]%s[/b] — %s을(를) %d골드에 판매했습니다."
+msgstr "Card used: [b]%s[/b] — sold %s for %d gold."
+
+msgid "[b]용의 알이 부화했습니다.[/b] 새끼 용이 다음 전투부터 함께 싸웁니다."
+msgstr "[b]The dragon egg has hatched.[/b] The young dragon fights with you from the next battle."
+
+msgid "필드 효과 강화: [b]%s[/b] (1.5배)"
+msgstr "Field effect enhanced: [b]%s[/b] (×1.5)"
+
+msgid "필드 효과 추가: [b]%s[/b] — %s"
+msgstr "Field effect added: [b]%s[/b] — %s"
+
+msgid "필드 효과 제거: %s"
+msgstr "Field effect removed: %s"
+
+msgid "카드 판매: %s (+%d골드)"
+msgstr "Card sold: %s (+%d gold)"
+
+msgid "카드 획득: [b]%s[/b]"
+msgstr "Card gained: [b]%s[/b]"
+
+msgid "다가오는 적이 없습니다."
+msgstr "No enemy is approaching."
+
+msgid "[b]긴급 정찰 (%s):[/b] %s"
+msgstr "[b]Emergency scouting (%s):[/b] %s"
+
+msgid "협공: "
+msgstr "Pincer attack: "
+
+msgid "[b]전투 결과[/b] (%s, %s): 아군 전력 %d vs 적 %d · 성벽 피해 %d · 병력 손실 %d · 현상금 +%d"
+msgstr "[b]Battle result[/b] (%s, %s): our power %d vs enemy %d · wall damage %d · troops lost %d · bounty +%d"
+
+msgid "부상병 %d명이 회복했습니다."
+msgstr "%d wounded recovered."
+
+msgid "부상병 %d명이 의무소로 옮겨졌습니다. %d일 뒤 복귀합니다."
+msgstr "%d wounded were carried to the infirmary. They return in %d days."
+
+msgid "[color=#e06c6c][b]성벽이 무너졌습니다.[/b][/color] 참모장: \"성주님… %s\""
+msgstr "[color=#e06c6c][b]The wall has fallen.[/b][/color] Chief of staff: \"My lord… %s\""
+
+msgid "성벽에 오래 남는 손상: 최대 HP -%d (보수로는 복구되지 않음, 대보수 필요)."
+msgstr "Lasting wall damage: max HP -%d (a repair does not restore it; a major repair does)."
+
+msgid "[color=#e0b36c][b]완승![/b][/color] 성벽 피해를 최대 HP의 %d%%로 막아 명성 +%d."
+msgstr "[color=#e0b36c][b]Decisive victory![/b][/color] Wall damage held to %d%% of max HP: fame +%d."
+
+msgid "[b]전투 보고[/b]"
+msgstr "[b]Battle report[/b]"
+
+msgid "카드팩이 도착했습니다. 3장 중 1장을 고르세요."
+msgstr "A card pack has arrived. Choose 1 of 3 cards."
+
+msgid "소규모"
+msgstr "small"
+
+msgid "중규모"
+msgstr "medium"
+
+msgid "대규모"
+msgstr "large"
+
+msgid "일반"
+msgstr "Common"
+
+msgid "희귀"
+msgstr "Rare"
+
+msgid "영웅"
+msgstr "Hero"
+
+msgid "전설"
+msgstr "Legend"
+
+msgid "성당"
+msgstr "Cathedral"
+
+msgid "마법사의 탑"
+msgstr "Mage Tower"
+
+msgid "연금술 공방"
+msgstr "Alchemy Workshop"
+
+msgid "용 사육장"
+msgstr "Dragon Roost"
+
+msgid "WALL OF VALOR · 시제품"
+msgstr "THIRTY WINTERS · Prototype"
+
+msgid "정찰병"
+msgstr "Scouts"
+
+msgid "참모"
+msgstr "Staff"
+
+msgid "음유시인"
+msgstr "Bard"
+
+msgid "시설"
+msgstr "Facilities"
+
+msgid "알려진 위협"
+msgstr "Known threats"
+
+msgid "기록"
+msgstr "Log"
+
+msgid "평화로운 계절의 사건 · 하나를 고르세요"
+msgstr "Peaceful-season event · choose one"
+
+msgid "참모장의 전투 보고"
+msgstr "Chief of staff's battle report"
+
+msgid "카드팩 · 1장을 고르세요"
+msgstr "Card pack · choose 1 card"
+
+msgid "떠돌이 상인 · 이번 계절에 1장 구매"
+msgstr "Wandering merchant · buy 1 card this season"
+
+msgid "손패 (최대 5장) · 클릭해서 사용"
+msgstr "Hand (up to 5 cards) · click to use"
+
+msgid "필드 효과 (최대 8개)"
+msgstr "Field effects (up to 8)"
+
+msgid "시간"
+msgstr "Time"
+
+msgid "하루 진행"
+msgstr "Next day"
+
+msgid "다음 사건까지 진행"
+msgstr "Advance to the next event"
+
+msgid "다음 계절까지 건너뛰기"
+msgstr "Skip to the next season"
+
+msgid "정찰"
+msgstr "Scouting"
+
+msgid "정찰병 1명 보내기"
+msgstr "Send 1 scout"
+
+msgid "정찰병 2명 합동 정찰"
+msgstr "Joint scouting with 2 scouts"
+
+msgid "후방 지원 요청"
+msgstr "Ask for support from the rear"
+
+msgid "기병 혼전 개입"
+msgstr "Cavalry: join the melee"
+
+msgid "기병 전장 수습"
+msgstr "Cavalry: salvage the battlefield"
+
+msgid "준비 (건설 / 병력 동시 진행)"
+msgstr "Preparation (building and troops run at the same time)"
+
+msgid "성벽 보수"
+msgstr "Repair wall"
+
+msgid "성벽 대보수"
+msgstr "Major wall repair"
+
+msgid "보병 5명 고용"
+msgstr "Hire 5 infantry"
+
+msgid "궁수 5명 고용"
+msgstr "Hire 5 archers"
+
+msgid "기병 5명 고용"
+msgstr "Hire 5 cavalry"
+
+msgid "병력 훈련"
+msgstr "Train troops"
+
+msgid "정예병 훈련"
+msgstr "Train elites"
+
+msgid "%s 5명 해산 (돌려받는 돈 없음, 유지비 즉시 감소)"
+msgstr "Dismiss 5 %s (no refund, upkeep drops at once)"
+
+msgid "시설 (건설 줄)"
+msgstr "Facilities (build queue)"
+
+msgid "건설 / 업그레이드"
+msgstr "Build / upgrade"
+
+msgid "마을 확장"
+msgstr "Expand village"
+
+msgid "외성 건설"
+msgstr "Build outer wall"
+
+msgid "축제 열기"
+msgstr "Hold a festival"
+
+msgid "후임 임명"
+msgstr "Appoint successor"
+
+msgid "전투"
+msgstr "Battle"
+
+msgid "전투 시작"
+msgstr "Start battle"
+
+msgid "새 게임 난이도"
+msgstr "New game difficulty"
+
+msgid "새 게임 (카드 풀 고르기)"
+msgstr "New game (choose card pool)"
+
+msgid "연금 변환: 판매할 카드를 손에서 고르세요."
+msgstr "Transmutation: choose the card in your hand to sell."
+
+msgid "연금 변환을 취소했습니다."
+msgstr "Transmutation cancelled."
+
+msgid "쉬고 있는 정찰병이 %d명 필요합니다."
+msgstr "%d resting scouts are needed."
+
+msgid "지을 시설을 고르세요."
+msgstr "Choose a facility to build."
+
+msgid "%s 달성 — 하지만 %s에서는 '%s'(%s) 카드가 해금되지 않습니다. %s에서 달성하세요."
+msgstr "%s achieved — but on %s the '%s' (%s) card is not unlocked. Achieve it on %s."
+
+msgid "[color=#e0b36c][b]해금![/b][/color] %s 달성 — '%s' 카드를 다음 판부터 카드 풀에 넣을 수 있습니다."
+msgstr "[color=#e0b36c][b]Unlocked![/b][/color] %s achieved — the '%s' card can go into your card pool from the next run."
+
+msgid "[b]%s[/b] · 난이도 %s"
+msgstr "[b]%s[/b] · difficulty %s"
+
+msgid "골드 %d  (하루: 세금 +%.1f · 유지비 -%.1f = %s%.1f)"
+msgstr "Gold %d  (per day: tax +%.1f · upkeep -%.1f = %s%.1f)"
+
+msgid "명성 %d · 승리한 전투 %d (완승 %d)"
+msgstr "Fame %d · battles won %d (decisive %d)"
+
+msgid "성벽 %d / %d  (%d%%)"
+msgstr "Wall %d / %d  (%d%%)"
+
+msgid "  [color=#e0b36c]손상 -%d%%[/color]"
+msgstr "  [color=#e0b36c]damage -%d%%[/color]"
+
+msgid "병력 %d / %d — 보병 %d · 궁수 %d · 기병 %d"
+msgstr "Troops %d / %d — infantry %d · archers %d · cavalry %d"
+
+msgid "  [color=#e0b36c](충돌에 나간 기병 %d명, %d일 뒤 귀환)[/color]"
+msgstr "  [color=#e0b36c](%d cavalry out at a clash, back in %d days)[/color]"
+
+msgid "  [color=#8fc98f](의무소 부상병 %d명)[/color]"
+msgstr "  [color=#8fc98f](%d wounded in the infirmary)[/color]"
+
+msgid "훈련 단계 %d (공격력 +%d%%)"
+msgstr "Training stage %d (attack +%d%%)"
+
+msgid " · 정예병 %d명 (전력 +%d%%)"
+msgstr " · %d elites (power +%d%%)"
+
+msgid "건설: %s"
+msgstr "Building: %s"
+
+msgid "병력 준비: %s"
+msgstr "Troops: %s"
+
+msgid "탈영 중"
+msgstr "deserting"
+
+msgid "%d일 뒤 탈영 시작"
+msgstr "desertion starts in %d days"
+
+msgid "[color=#e06c6c]급료 미지급 %d일째 — 사기 저하 공격력 -%d%%, %s[/color]"
+msgstr "[color=#e06c6c]Wages unpaid for %d days — low morale, attack -%d%%, %s[/color]"
+
+msgid "[color=#e0b36c]적자: 골드 %d로 약 %d일 버팁니다[/color]"
+msgstr "[color=#e0b36c]Deficit: %d gold lasts about %d days[/color]"
+
+msgid "[color=#e06c6c][b]패배 — 새 게임을 시작하세요[/b][/color]"
+msgstr "[color=#e06c6c][b]Defeat — start a new game[/b][/color]"
+
+msgid "[color=#8fd18f][b]임기 완료 — 승리![/b][/color]"
+msgstr "[color=#8fd18f][b]Term complete — victory![/b][/color]"
+
+msgid "외성 %d / %d  (%d%%) · 무함락 %d년"
+msgstr "Outer wall %d / %d  (%d%%) · %d years unfallen"
+
+msgid "[color=#e06c6c]외성 함락됨 — 재건해야 외성 자리를 다시 씁니다[/color]"
+msgstr "[color=#e06c6c]Outer wall fallen — rebuild it to use the outer-wall plots again[/color]"
+
+msgid " (피난민 %d명)"
+msgstr " (%d refugees)"
+
+msgid "외성 없음 (마을 %d회 확장 후 건설 가능)"
+msgstr "No outer wall (can be built after %d village expansions)"
+
+msgid "고용"
+msgstr "Hiring"
+
+msgid "훈련"
+msgstr "Training"
+
+msgid "외성 재건"
+msgstr "Outer wall rebuild"
+
+msgid "%s 수리"
+msgstr "%s repair"
+
+msgid "%s (%d일 남음)"
+msgstr "%s (%d days left)"
+
+msgid "정찰 막사가 없습니다. 시설에서 정찰 막사를 지으세요."
+msgstr "No scout lodge. Build one under Facilities."
+
+msgid "정찰 막사 Lv%d · 레벨 상한 %d"
+msgstr "Scout lodge Lv%d · level cap %d"
+
+msgid "대기"
+msgstr "idle"
+
+msgid "%s %s (%d일)"
+msgstr "%s %s (%d days)"
+
+msgid "탐색 중"
+msgstr "searching"
+
+msgid "귀환 중"
+msgstr "returning"
+
+msgid "후방 지원 요청 중 (%d일)"
+msgstr "asking the rear for support (%d days)"
+
+msgid "부상 회복 중 (%d일)"
+msgstr "recovering from injury (%d days)"
+
+msgid "· Lv%d 정찰병 (경험 %d) — %s"
+msgstr "· Lv%d scout (exp %d) — %s"
+
+msgid "· 정찰병 없음 (다음 계절에 충원)"
+msgstr "· No scouts (reinforced next season)"
+
+msgid "자리 %d/%d"
+msgstr "plots %d/%d"
+
+msgid " · 외성 자리 %d/%d"
+msgstr " · outer-wall plots %d/%d"
+
+msgid "%s · 특수 시설 %d/%d · 마을 확장 %d/%d · 주민 %d"
+msgstr "%s · special facilities %d/%d · village expansions %d/%d · residents %d"
+
+msgid " (외성)"
+msgstr " (outer wall)"
+
+msgid "[color=#e06c6c]%s 파손[/color]"
+msgstr "[color=#e06c6c]%s damaged[/color]"
+
+msgid " [color=#e06c6c](유지비 미납)[/color]"
+msgstr " [color=#e06c6c](upkeep unpaid)[/color]"
+
+msgid "성벽 대보수 (손상 %d%%, %d골드, %d일)"
+msgstr "Major wall repair (damage %d%%, %d gold, %d days)"
+
+msgid "성벽 대보수 (손상 없음)"
+msgstr "Major wall repair (no damage)"
+
+msgid "마을 확장 (%d골드, 10일)"
+msgstr "Expand village (%d gold, 10 days)"
+
+msgid "마을 확장 (최대)"
+msgstr "Expand village (maximum)"
+
+msgid "외성 (서 있음)"
+msgstr "Outer wall (standing)"
+
+msgid "외성 재건 (%d골드, %d일)"
+msgstr "Rebuild outer wall (%d gold, %d days)"
+
+msgid "외성 건설 (%d골드, %d일)"
+msgstr "Build outer wall (%d gold, %d days)"
+
+msgid "외성 건설 (마을 %d회 확장 후)"
+msgstr "Build outer wall (after %d village expansions)"
+
+msgid "후방 지원 요청 (외성 함락 때)"
+msgstr "Ask for support from the rear (when the outer wall falls)"
+
+msgid "쉬고"
+msgstr "No scout is resting"
+
+msgid "후방 지원 요청 (%d번 남음, 보정 %+d)"
+msgstr "Ask for support from the rear (%d left, bonus %+d)"
+
+msgid "후방 지원 요청 (불가)"
+msgstr "Ask for support from the rear (unavailable)"
+
+msgid "정찰병 1명이 %d일 동안 후방에 다녀옵니다. 난수 %d~%d에 보정을 더해 지원금이 정해지며, 낮으면 정찰병이 다치거나 돌아오지 않습니다."
+msgstr "One scout travels to the rear for %d days. The support is set by a roll of %d-%d plus the bonus; a low roll can injure the scout or lose them."
+
+msgid "두 세력이 싸우는 도중에 기병을 모두 보냅니다. 기병 손실 %d~%d%%, 전리품 %d배, 승자 병력 추가 -%d%%, 공멸 범위가 넓어집니다."
+msgstr "Sends all cavalry while the two forces are fighting. Cavalry losses %d-%d%%, spoils ×%d, the winner loses another %d%% of its troops, and mutual destruction becomes more likely."
+
+msgid "싸움이 끝난 뒤 기병을 모두 보내 전리품을 챙깁니다. 기병 손실 %d~%d%%."
+msgstr "Sends all cavalry after the fight to collect the spoils. Cavalry losses %d-%d%%."
+
+msgid " 기병은 %d일 동안 성을 비웁니다."
+msgstr " The cavalry leaves the castle for %d days."
+
+msgid "병사 %d명을 정예병으로 키웁니다 (세금 %d일치, 훈련과 같은 기간). 정예병 비율만큼 전력이 오르고 (모두 정예면 +%d%%), 정예병 1명마다 하루 유지비 +%.2f."
+msgstr "Trains %d soldiers into elites (%d days of tax, as long as training). Power rises with the share of elites (+%d%% if all are elite), and each elite adds %.2f daily upkeep."
+
+msgid "외성이 서 있는 동안 전투 피해를 먼저 받습니다. 함락되면 외성 시설이 파손되고, 몬스터면 주민이 피난하고 침략군이면 국고를 약탈당합니다. 계절마다 유지비 세금 %d일치."
+msgstr "While it stands, the outer wall takes battle damage first. If it falls, its facilities are damaged; monsters drive residents away and invaders loot the treasury. Upkeep: %d days of tax each season."
+
+msgid "축제 열기 (광장 필요)"
+msgstr "Hold a festival (needs a plaza)"
+
+msgid "축제 열기 (올해는 열었음)"
+msgstr "Hold a festival (already held this year)"
+
+msgid "축제 열기 (%d골드, 명성 +%d)"
+msgstr "Hold a festival (%d gold, fame +%d)"
+
+msgid "건설 작업이"
+msgstr "Construction is already"
+
+msgid "골드가"
+msgstr "Not enough gold"
+
+msgid "%s Lv%d 수리 (%d골드, %d일)"
+msgstr "Repair %s Lv%d (%d gold, %d days)"
+
+msgid "파손된 시설은 수리할 때까지 효과가 없습니다."
+msgstr "A damaged facility has no effect until it is repaired."
+
+msgid "Lv%d로"
+msgstr "to Lv%d"
+
+msgid "%s %s (%d골드, %d일)"
+msgstr "%s %s (%d gold, %d days)"
+
+msgid "%s (외성) %s (%d골드, %d일)"
+msgstr "%s (outer wall) %s (%d gold, %d days)"
+
+msgid " (시제품 미구현: %s)"
+msgstr " (not in the prototype yet: %s)"
+
+msgid "%s · %s 카드 사용 · 계절마다 유지비 세금 %d일치"
+msgstr "%s · uses %s cards · upkeep: %d days of tax each season"
+
+msgid "%d단계%s · %s"
+msgstr "Stage %d%s · %s"
+
+msgid " (후임, 효과 절반)"
+msgstr " (successor, half effect)"
+
+msgid "[color=#e0b36c]중상 — %d일 뒤 복귀[/color]"
+msgstr "[color=#e0b36c]Gravely wounded — back in %d days[/color]"
+
+msgid "[color=#e0b36c]후임 부임까지 %d일[/color]"
+msgstr "[color=#e0b36c]Successor arrives in %d days[/color]"
+
+msgid "[color=#e06c6c]전사 — 효과와 조언 없음[/color]"
+msgstr "[color=#e06c6c]Killed — no effect or advice[/color]"
+
+msgid "후임 임명 (%s, %d골드, %d일)"
+msgstr "Appoint successor (%s, %d gold, %d days)"
+
+msgid "후임 임명 (전사한 참모 없음)"
+msgstr "Appoint successor (no advisor killed)"
+
+msgid "참모가 전사하면 세금 %d일치로 후임을 부를 수 있습니다."
+msgstr "When an advisor is killed, you can summon a successor for %d days of tax."
+
+msgid "%s · 정확도 %d%% (식당 Lv%d)"
+msgstr "%s · accuracy %d%% (mess hall Lv%d)"
+
+msgid "· %d년 차: \"%s\" — [b]%s[/b]"
+msgstr "· Year %d: \"%s\" — [b]%s[/b]"
+
+msgid "두 번째 곡"
+msgstr "Second song"
+
+msgid "세 번째 곡"
+msgstr "Third song"
+
+msgid "무료"
+msgstr "free"
+
+msgid "올해 침공하는 쪽 (몬스터 / 침략군 / 양쪽)을 노래합니다."
+msgstr "Sings who invades this year (monsters / invaders / both)."
+
+msgid "올해 침공 시기 (상반기 / 하반기)를 노래합니다."
+msgstr "Sings when they invade this year (first half / second half)."
+
+msgid " 정확도는 첫 곡과 같고, 음유시인이 머무는 봄에만 들을 수 있습니다."
+msgstr " Its accuracy is the same as the first song's, and you can hear it only in spring while the bard stays."
+
+msgid "알려진 위협 없음. 정찰병이 없는 방향은 공격 %d일 전에야 소문으로 알 수 있습니다."
+msgstr "No known threats. From a direction without scouts, you hear of an attack only by rumor %d days before."
+
+msgid " · %d골드"
+msgstr " · %d gold"
+
+msgid "구매 · %d골드"
+msgstr "Buy · %d gold"
+
+msgid "\n\n판매할 카드를 고르는 중입니다."
+msgstr "\n\nChoosing the card to sell."
+
+msgid "변환 취소"
+msgstr "Cancel transmutation"
+
+msgid "변환 판매 · %d골드"
+msgstr "Sell by transmutation · %d gold"
+
+msgid "이 카드를 판매가의 %s배에 팝니다."
+msgstr "Sells this card for ×%s its price."
+
+msgid "\n\n사용 불가: "
+msgstr "\n\nCannot use: "
+
+msgid "판매해야 함 · "
+msgstr "Must sell · "
+
+msgid "판매 · "
+msgstr "Sell · "
+
+msgid " (강화)"
+msgstr " (enhanced)"
+
+msgid "\n클릭하면 필드에서 제거합니다."
+msgstr "\nClick to remove it from the field."
+
+msgid "액티브"
+msgstr "Active"
+
+msgid "비액티브"
+msgstr "Passive"
+
+msgid "\n[%s 필요]"
+msgstr "\n[needs %s]"
+
+msgid "전투 시작 (%s)"
+msgstr "Start battle (%s)"
+
+msgid "전체 종류"
+msgstr "All kinds"
+
+msgid "전체 등급"
+msgstr "All rarities"
+
+msgid "일반 + 판타지"
+msgstr "Standard + fantasy"
+
+msgid "일반 카드"
+msgstr "Standard cards"
+
+msgid "판타지 카드"
+msgstr "Fantasy cards"
+
+msgid "카드 풀 고르기 · 이번 판의 카드팩은 이 25장에서만 나옵니다"
+msgstr "Choose your card pool · this run's card packs come only from these 25 cards"
+
+msgid "  카드를 누르면 풀에 넣고, 다시 누르면 뺍니다. 판타지 카드는 특수 시설을 지어야 쓸 수 있습니다."
+msgstr "  Click a card to put it in the pool, click again to take it out. Fantasy cards need their special facility."
+
+msgid "고른 카드"
+msgstr "Chosen cards"
+
+msgid "풀 불러오기 / 저장"
+msgstr "Load / save pool"
+
+msgid "추천 풀 불러오기"
+msgstr "Load recommended pool"
+
+msgid "저장"
+msgstr "Save"
+
+msgid "모두 비우기"
+msgstr "Clear all"
+
+msgid "돌아가기 (지금 판 계속)"
+msgstr "Back (continue this run)"
+
+msgid "아직 해금되지 않은 카드입니다."
+msgstr "This card is not unlocked yet."
+
+msgid "%d장이 다 찼습니다. 먼저 한 장을 빼세요."
+msgstr "All %d cards are chosen. Take one out first."
+
+msgid "총 %d / %d장"
+msgstr "Total %d / %d"
+
+msgid "액티브 %d (%d 이상)"
+msgstr "Active %d (%d or more)"
+
+msgid "비액티브 %d (%d 이상)"
+msgstr "Passive %d (%d or more)"
+
+msgid "영웅 %d (%d 이하)"
+msgstr "Hero %d (%d or fewer)"
+
+msgid "전설 %d (%d 이하)"
+msgstr "Legend %d (%d or fewer)"
+
+msgid "일반 %d · 희귀 %d · 판타지 %d"
+msgstr "Common %d · Rare %d · Fantasy %d"
+
+msgid "해금 카드 %d / %d"
+msgstr "Unlocked cards %d / %d"
+
+msgid "\n[해금: %s · %s]"
+msgstr "\n[Unlock: %s · %s]"
+
+msgid "\n[해금한 카드]"
+msgstr "\n[Unlocked card]"
+
+msgid "\n(시제품에서 아직 효과가 없는 카드)"
+msgstr "\n(this card has no effect in the prototype yet)"
+
+msgid "\n(%s에서 해금할 수 있습니다%s)"
+msgstr "\n(can be unlocked on %s%s)"
+
+msgid ", 조건을 맞춘 채 클리어해야 합니다"
+msgstr ", and you must clear the run with the condition met"
+
+msgid "이 풀로 시작"
+msgstr "Start with this pool"
+
+msgid "규칙을 맞추면 시작할 수 있습니다"
+msgstr "Meet the rules to start"
+
+msgid "프리셋 %d 불러오기 (%s)"
+msgstr "Load preset %d (%s)"
+
+msgid "%d장"
+msgstr "%d cards"
+
+msgid "비어 있음"
+msgstr "empty"
+
+msgid "초급"
+msgstr "Easy"
+
+msgid "적이 약하고 세금이 넉넉합니다. 정찰병이 덜 죽고 소문은 3일 전에 들립니다. 게임 방식을 익히는 단계라 외성 함락은 드뭅니다. 일반·희귀 카드만 해금됩니다."
+msgstr "Weak enemies and plenty of tax. Scouts die less and rumors come 3 days ahead. A stage for learning the game, so the outer wall rarely falls. Only common and rare cards unlock."
+
+msgid "중급"
+msgstr "Normal"
+
+msgid "기획서 기준 수치입니다. 외성이 함락될 수 있습니다. 일반·희귀·영웅 카드가 해금됩니다."
+msgstr "The numbers from the design document. The outer wall can fall. Common, rare and hero cards unlock."
+
+msgid "고급"
+msgstr "Hard"
+
+msgid "적이 훨씬 강하고 정예가 자주 나옵니다. 시작 골드가 적고 소문은 1일 전에야 들립니다. 외성이 더 쉽게 함락됩니다. 전설 카드까지 모두 해금할 수 있습니다."
+msgstr "Much stronger enemies and frequent elites. Less starting gold, and rumors come only 1 day ahead. The outer wall falls more easily. Every card, legends included, can be unlocked."
+
+msgid "기사단장"
+msgstr "Knight Commander"
+
+msgid "군사"
+msgstr "Military"
+
+msgid "병력 공격력 +5%"
+msgstr "Troop attack +5%"
+
+msgid "공병대장"
+msgstr "Chief Engineer"
+
+msgid "성벽"
+msgstr "Walls"
+
+msgid "보수 기간 -1일"
+msgstr "Repair time -1 day"
+
+msgid "정찰대장"
+msgstr "Scout Captain"
+
+msgid "정보"
+msgstr "Intelligence"
+
+msgid "정찰병 사망 확률 -10%"
+msgstr "Scout death chance -10%"
+
+msgid "재무관"
+msgstr "Treasurer"
+
+msgid "경제"
+msgstr "Economy"
+
+msgid "세금 +5%"
+msgstr "Tax +5%"
+
+msgid "대사제"
+msgstr "High Priest"
+
+msgid "참모 사망이 중상으로 바뀔 확률 50%"
+msgstr "50% chance that an advisor's death becomes a grave wound"
+
+msgid "궁정 마법사"
+msgstr "Court Mage"
+
+msgid "비전 액티브 카드 효과 +15%"
+msgstr "Arcane active card effects +15%"
+
+msgid "연금술사"
+msgstr "Alchemist"
+
+msgid "카드 판매가 +20%"
+msgstr "Card sale price +20%"
+
+msgid "용 조련사"
+msgstr "Dragon Keeper"
+
+msgid "용의 알 부화 1전투 단축 (용의 알이 생기면)"
+msgstr "Dragon egg hatches 1 battle sooner (once you have one)"
+
+msgid "적의 정체를 모르니 무엇을 대비해야 할지 말씀드릴 수 없습니다."
+msgstr "We don't know who the enemy is, so I cannot tell you what to prepare for."
+
+msgid "적의 정체를 모르니 짐작으로 싸울 수밖에 없습니다."
+msgstr "We don't know who the enemy is; we will have to fight on guesswork."
+
+msgid "적의 정체를 모르니 병력을 고루 갖추는 것 말고는 방도가 없습니다."
+msgstr "We don't know who the enemy is; all we can do is keep a balanced force."
+
+msgid "정찰대장의 말로는 %s과 %s에서 같은 날 쳐들어온답니다. 협공입니다."
+msgstr "The scout captain says they will strike from the %s and the %s on the same day. A pincer attack."
+
+msgid "정찰대장이 %s과 %s 양쪽에서 같은 날 온다고 합니다. 협공에 대비하십시오."
+msgstr "The scout captain says they come from both the %s and the %s on the same day. Prepare for a pincer attack."
+
+msgid "정찰대장의 보고로는 %s과 %s, 두 방향에서 동시에 옵니다. 협공입니다."
+msgstr "The scout captain reports two directions, the %s and the %s, at once. A pincer attack."
+
+msgid "정찰대장의 말로는 두 세력이 성 밖에서 맞붙는답니다. 기병을 보내면 전리품을 챙길 수 있습니다."
+msgstr "The scout captain says the two forces will clash outside the walls. Send cavalry and we can take the spoils."
+
+msgid "정찰대장이 두 세력이 성 밖에서 서로 싸울 거라 합니다. 기병을 보내 어부지리를 노려 보시지요."
+msgstr "The scout captain says the two forces will fight each other outside the walls. Send the cavalry and let us profit from their quarrel."
+
+msgid "정찰대장의 보고로는 적끼리 먼저 부딪친답니다. 기병이 있다면 전리품을 챙길 기회입니다."
+msgstr "The scout captain reports the enemies will run into each other first. If we have cavalry, it is a chance for spoils."
+
+msgid "기사단장의 말로는 하늘을 나는 놈들이 섞여 있답니다. 보병은 닿지 않으니 궁수가 필요합니다."
+msgstr "The knight commander says there are flyers among them. Infantry can't reach them; we need archers."
+
+msgid "기사단장이 하늘을 나는 적을 걱정합니다. 창은 닿지 않으니 궁수를 늘리십시오."
+msgstr "The knight commander is worried about flying enemies. Spears won't reach them; add archers."
+
+msgid "기사단장의 말로는 하늘을 나는 적이 온답니다. 궁수가 없으면 성벽만 긁히다 끝납니다."
+msgstr "The knight commander says flying enemies are coming. Without archers they will just claw at our walls."
+
+msgid "공병대장이 공성 병기를 걱정합니다. 기병이 있으면 성벽 피해가 줄어듭니다."
+msgstr "The chief engineer is worried about siege engines. Cavalry would cut the wall damage."
+
+msgid "공병대장의 말로는 공성 병기를 끌고 온답니다. 기병으로 먼저 부수면 성벽이 덜 다칩니다."
+msgstr "The chief engineer says they are hauling siege engines. Break them with cavalry first and the wall suffers less."
+
+msgid "공병대장이 투석기 바퀴 자국을 봤답니다. 기병을 갖추시면 성벽을 지킬 수 있습니다."
+msgstr "The chief engineer saw catapult wheel tracks. Field some cavalry and the wall will hold."
+
+msgid "기사단장의 말로는 중장갑이라 궁수가 잘 통하지 않는답니다."
+msgstr "The knight commander says they are heavily armored, so archers will do little."
+
+msgid "기사단장이 중장갑 적에게는 화살이 튕겨 나간다고 합니다. 보병과 기병이 필요합니다."
+msgstr "The knight commander says arrows bounce off heavy armor. We need infantry and cavalry."
+
+msgid "기사단장의 말로는 갑옷이 두꺼운 놈들이랍니다. 궁수만으로는 어렵습니다."
+msgstr "The knight commander says they wear thick armor. Archers alone won't do."
+
+msgid "기사단장의 말로는 창병이 있어 기병이 힘을 못 쓴답니다."
+msgstr "The knight commander says they have spearmen, so our cavalry will struggle."
+
+msgid "기사단장이 긴 창을 든 적을 봤답니다. 기병 돌격은 피하시는 게 좋겠습니다."
+msgstr "The knight commander saw enemies with long spears. Better avoid a cavalry charge."
+
+msgid "기사단장의 말로는 창벽을 세우는 적이랍니다. 기병보다 보병과 궁수가 낫습니다."
+msgstr "The knight commander says they form a wall of spears. Infantry and archers will serve better than cavalry."
+
+msgid "정찰대장의 말로는 수가 많고 약한 무리랍니다. 투석기나 화염병이 잘 듭니다."
+msgstr "The scout captain says it's a large horde of weak ones. Catapults or firebombs work well."
+
+msgid "정찰대장이 셀 수 없이 많은 무리를 봤답니다. 한꺼번에 쓸어버릴 투석기나 화염병이 좋겠습니다."
+msgstr "The scout captain saw a horde too big to count. Catapults or firebombs to sweep them at once would be best."
+
+msgid "정찰대장의 말로는 떼로 몰려오는 약한 놈들이랍니다. 넓게 치는 무기가 잘 듭니다."
+msgstr "The scout captain says weak ones are coming in swarms. Weapons that hit wide work well."
+
+msgid "기사단장의 판단으로는 우리 전력이 적의 %.1f배, 성벽 피해는 최대 HP의 약 %d%%입니다."
+msgstr "The knight commander judges our power at %.1f× the enemy's, with wall damage around %d%% of max HP."
+
+msgid "기사단장이 셈해 보니 우리 전력이 적의 %.1f배, 성벽은 최대 HP의 약 %d%%가 깎인답니다."
+msgstr "By the knight commander's count our power is %.1f× theirs, and the wall will lose about %d%% of its max HP."
+
+msgid "기사단장의 계산으로는 전력은 적의 %.1f배, 성벽 피해는 최대 HP의 약 %d%%로 봅니다."
+msgstr "The knight commander reckons our power at %.1f× the enemy's and wall damage at about %d%% of max HP."
+
+msgid "공병대장의 말로는 성벽이 절반도 남지 않았답니다. 보수를 서두르셔야 합니다."
+msgstr "The chief engineer says less than half the wall is left. Hurry the repairs."
+
+msgid "공병대장이 성벽 균열을 걱정합니다. 절반도 남지 않았으니 보수를 서두르십시오."
+msgstr "The chief engineer is worried about cracks in the wall. Less than half is left; hurry the repairs."
+
+msgid "공병대장의 말로는 이대로는 성벽이 버티지 못한답니다. 절반도 남지 않았으니 보수가 먼저입니다."
+msgstr "The chief engineer says the wall won't hold like this. Less than half is left; repair it first."
+
+msgid "기사단장의 말로는 하늘을 나는 적에게 보병이 닿지 않아 힘을 잃었답니다. 궁수를 늘리십시오."
+msgstr "The knight commander says our infantry couldn't reach the flyers and lost heart. Add archers."
+
+msgid "기사단장이 하늘을 나는 적 앞에서 보병이 허공만 찔렀다고 합니다. 궁수를 늘리십시오."
+msgstr "The knight commander says our infantry stabbed at thin air against the flyers. Add archers."
+
+msgid "기사단장의 말로는 하늘을 나는 적에게 창이 닿지 않았답니다. 다음에는 궁수가 필요합니다."
+msgstr "The knight commander says our spears couldn't reach the flyers. Next time we need archers."
+
+msgid "기사단장의 말로는 중장갑에 궁수가 잘 통하지 않았답니다. 보병과 기병을 늘리십시오."
+msgstr "The knight commander says our archers did little against the heavy armor. Add infantry and cavalry."
+
+msgid "기사단장이 화살이 중장갑에 튕겨 나갔다고 합니다. 보병과 기병을 늘리십시오."
+msgstr "The knight commander says our arrows bounced off the heavy armor. Add infantry and cavalry."
+
+msgid "기사단장의 말로는 중장갑 앞에서 궁수가 힘을 못 썼답니다. 보병과 기병이 필요합니다."
+msgstr "The knight commander says our archers were helpless against heavy armor. We need infantry and cavalry."
+
+msgid "기사단장의 말로는 창병 때문에 기병이 힘을 못 썼답니다. 보병과 궁수로 맞서십시오."
+msgstr "The knight commander says the spearmen kept our cavalry down. Face them with infantry and archers."
+
+msgid "기사단장이 창벽에 기병이 막혔다고 합니다. 보병과 궁수로 맞서십시오."
+msgstr "The knight commander says our cavalry was stopped by a wall of spears. Face them with infantry and archers."
+
+msgid "기사단장의 말로는 긴 창 앞에서 말들이 멈춰 섰답니다. 보병과 궁수가 낫습니다."
+msgstr "The knight commander says the horses balked at the long spears. Infantry and archers serve better."
+
+msgid "공병대장의 말로는 공성 병기가 성벽을 크게 부쉈답니다. 기병이 있으면 피해가 줄어듭니다."
+msgstr "The chief engineer says the siege engines smashed the wall badly. Cavalry would cut the damage."
+
+msgid "공병대장이 공성 병기에 성벽이 크게 상했다고 합니다. 기병으로 먼저 부수면 피해가 줄어듭니다."
+msgstr "The chief engineer says the siege engines hurt the wall badly. Break them with cavalry first and the damage drops."
+
+msgid "공병대장의 말로는 투석기를 막을 기병이 없어 성벽이 크게 다쳤답니다."
+msgstr "The chief engineer says with no cavalry to stop the catapults, the wall took heavy damage."
+
+msgid "적의 정체를 모른 채 싸웠습니다. 정찰병을 보냈다면 대비할 수 있었을 겁니다."
+msgstr "We fought without knowing who the enemy was. With scouts out we could have prepared."
+
+msgid "적의 정체를 모른 채 싸운 탓이 큽니다. 다음에는 정찰병을 먼저 보내십시오."
+msgstr "Fighting blind cost us dearly. Next time, send scouts first."
+
+msgid "적의 정체를 모른 채 맞섰습니다. 정찰이 있었다면 피해를 줄였을 겁니다."
+msgstr "We faced them without knowing who they were. Scouting would have cut the damage."
+
+msgid "기사단장의 말로는 우리 전력이 적의 %.1f배뿐이었답니다. 병력을 늘리거나 카드를 쓰셔야 합니다."
+msgstr "The knight commander says our power was only %.1f× the enemy's. You need more troops or cards."
+
+msgid "기사단장이 우리 전력이 적의 %.1f배밖에 안 됐다고 합니다. 병력을 늘리거나 카드를 쓰십시오."
+msgstr "The knight commander says our power came to just %.1f× the enemy's. Raise more troops or use cards."
+
+msgid "기사단장의 말로는 적의 %.1f배 전력으로 버틴 셈이랍니다. 병력이나 카드가 더 필요합니다."
+msgstr "The knight commander says we held out with %.1f× the enemy's power. We need more troops or cards."
+
+msgid "기사단장은 성벽 피해를 약 %d%%로 봤는데, 쓰신 카드 덕분에 %d%%로 막았습니다."
+msgstr "The knight commander expected about %d%% wall damage, but thanks to your cards we held it to %d%%."
+
+msgid "기사단장은 성벽 피해를 약 %d%%로 봤는데, 쓰신 카드 덕분에 %d%%에 그쳤습니다."
+msgstr "The knight commander expected about %d%% wall damage; thanks to your cards it was only %d%%."
+
+msgid "기사단장은 성벽 피해를 약 %d%%로 봤는데, 예상보다 잘 싸워 %d%%로 막았습니다."
+msgstr "The knight commander expected about %d%% wall damage, but we fought better than expected and held it to %d%%."
+
+msgid "기사단장은 성벽 피해를 약 %d%%로 봤는데, 병사들이 분전해 %d%%에 그쳤습니다."
+msgstr "The knight commander expected about %d%% wall damage, but the soldiers fought hard and kept it to %d%%."
+
+msgid "기사단장은 성벽 피해를 약 %d%%로 봤는데, 실제로는 %d%%였습니다."
+msgstr "The knight commander expected about %d%% wall damage; in the end it was %d%%."
+
+msgid "기사단장은 성벽 피해를 약 %d%%로 봤는데, 적이 예상보다 거세 %d%%가 깎였습니다."
+msgstr "The knight commander expected about %d%% wall damage, but the enemy was fiercer than expected and took %d%%."
+
+msgid "공병대장의 말로는 성벽이 절반도 남지 않았답니다. 다음 적이 오기 전에 보수하십시오."
+msgstr "The chief engineer says less than half the wall is left. Repair it before the next enemy comes."
+
+msgid "공병대장이 성벽이 절반도 남지 않았다고 합니다. 다음 적이 오기 전에 보수하십시오."
+msgstr "The chief engineer reports less than half the wall remains. Repair it before the next enemy comes."
+
+msgid "공병대장의 말로는 성벽이 위태롭답니다. 다음 적이 오기 전에 보수하십시오."
+msgstr "The chief engineer says the wall is in danger. Repair it before the next enemy comes."
+
+msgid "다음 적은 아직 모릅니다. 정찰병을 보내 두십시오."
+msgstr "We don't know the next enemy yet. Send out scouts."
+
+msgid "다음 적은 아직 모릅니다. 미리 정찰병을 내보내 두시지요."
+msgstr "We don't know the next enemy yet. Better send scouts ahead."
+
+msgid "다음 적은 아직 모릅니다. 정찰이 없으면 또 눈을 감고 싸우게 됩니다."
+msgstr "We don't know the next enemy yet. Without scouting we will fight blind again."
+
+msgid "양쪽에서 밀려드는 적을 막기에는 우리 힘이 부족했습니다."
+msgstr "We lacked the strength to hold back enemies pressing from both sides."
+
+msgid "양쪽에서 조여 오는 적 앞에 성문이 버티지 못했습니다."
+msgstr "The gates could not hold against enemies closing in from both sides."
+
+msgid "양쪽 성벽을 한꺼번에 지킬 수는 없었습니다."
+msgstr "We could not defend both walls at once."
+
+msgid "%s도, %s도 없이 여기까지 온 것만으로도 기적이었습니다."
+msgstr "Coming this far without the %s or the %s was a miracle in itself."
+
+msgid "%s도, %s도 먼저 보낸 채 싸운 성이었습니다. 이만하면 잘 버텼습니다."
+msgstr "This castle fought on after losing the %s and the %s. It held out well."
+
+msgid "%s도, %s도 없는 빈자리가 끝내 메워지지 않았습니다."
+msgstr "The empty places of the %s and the %s were never filled."
+
+msgid "너무 이른 결말입니다. 후임 성주께서는 더 단단한 성을 쌓으시기를."
+msgstr "An ending far too early. May the next lord build a sturdier castle."
+
+msgid "너무 이른 결말입니다. 이 성의 이야기는 이제 막 시작이었는데…"
+msgstr "An ending far too early. This castle's story had only just begun…"
+
+msgid "너무 이른 결말입니다. 다음 성주께서는 부디 더 오래 버티시기를."
+msgstr "An ending far too early. May the next lord hold out longer."
+
+msgid "임기를 고작 몇 해 남기고… 그래도 이 성이 버틴 세월은 헛되지 않았습니다."
+msgstr "With only a few years of the term left… still, the years this castle held were not in vain."
+
+msgid "임기를 몇 해 남기고 무너졌지만, 이 성이 지킨 세월은 노래로 남을 겁니다."
+msgstr "It fell with a few years of the term left, but the years it held will live on in song."
+
+msgid "임기를 몇 해 남기고… 끝이 보였기에 더 아쉽습니다."
+msgstr "With only a few years left… the end was in sight, and that makes it harder."
+
+msgid "여기까지인가 봅니다."
+msgstr "It seems this is the end."
+
+msgid "성벽이 무너졌습니다. 성주님을 모실 수 있어 영광이었습니다."
+msgstr "The wall has fallen. It was an honor to serve you, my lord."
+
+msgid "더는 버틸 수 없습니다. 남은 백성이라도 피신시키겠습니다."
+msgstr "We can hold no longer. I will get the remaining people to safety."
+
+msgid "떠돌이 음유시인"
+msgstr "Wandering Bard"
+
+msgid "이름난 음유시인"
+msgstr "Renowned Bard"
+
+msgid "궁정 음유시인"
+msgstr "Court Bard"
+
+msgid "칼날이 노래하고 까마귀가 배부른 해가 오리라"
+msgstr "A year will come when blades sing and crows grow fat"
+
+msgid "성벽 아래 붉은 강이 흐르는 해가 오리라"
+msgstr "A year will come when a red river runs beneath the walls"
+
+msgid "어머니들이 문간에서 아들을 기다리는 해가 오리라"
+msgstr "A year will come when mothers wait at the door for their sons"
+
+msgid "대장간 불이 밤에도 꺼지지 않는 해가 오리라"
+msgstr "A year will come when the forge fires burn through the night"
+
+msgid "북소리가 봄비보다 먼저 들판을 적시리라"
+msgstr "The drums will soak the fields before the spring rain"
+
+msgid "깃발이 찢기고 다시 꿰매지는 해가 오리라"
+msgstr "A year will come when banners are torn and sewn again"
+
+msgid "들판의 허수아비마저 창을 드는 해가 오리라"
+msgstr "A year will come when even the scarecrows take up spears"
+
+msgid "종탑의 종이 쉬지 못하는 해가 오리라"
+msgstr "A year will come when the bell tower's bell finds no rest"
+
+msgid "바람은 잔잔하나 먼 북소리는 들리리라"
+msgstr "The wind is calm, yet distant drums will be heard"
+
+msgid "고요한 들판에도 그림자 하나 지나가리라"
+msgstr "Even over the quiet fields a single shadow will pass"
+
+msgid "밀은 평년만큼 자라고 칼은 한 번쯤 뽑히리라"
+msgstr "The wheat will grow as usual, and a sword will be drawn once or so"
+
+msgid "잔칫상도 초상도 한 번씩 오가는 해가 되리라"
+msgstr "A year of one feast and one funeral, each in turn"
+
+msgid "구름 낀 하늘 아래 한 줄기 연기가 오르리라"
+msgstr "Beneath a cloudy sky a single wisp of smoke will rise"
+
+msgid "성문은 대개 열려 있고 한 번쯤 닫히리라"
+msgstr "The gates will stand mostly open, and close once or so"
+
+msgid "노래도 한숨도 반반인 해가 되리라"
+msgstr "A year of half songs and half sighs"
+
+msgid "강물은 제 길로 흐르고 손님 하나 찾아오리라"
+msgstr "The river will keep its course, and one guest will come calling"
+
+msgid "보리가 허리까지 자라고 창고가 넘치는 해가 오리라"
+msgstr "A year will come when barley grows waist-high and the granaries overflow"
+
+msgid "칼은 녹슬고 잔은 넘치는 해가 오리라"
+msgstr "A year will come when swords rust and cups run over"
+
+msgid "아이들이 성벽 위에서 연을 날리는 해가 오리라"
+msgstr "A year will come when children fly kites on the walls"
+
+msgid "파수꾼이 졸아도 아무도 탓하지 않는 해가 오리라"
+msgstr "A year will come when no one blames the dozing watchman"
+
+msgid "포도주 통이 모자라 새로 짜는 해가 오리라"
+msgstr "A year will come when wine barrels run short and new ones are made"
+
+msgid "장터의 웃음소리가 성 밖까지 들리는 해가 오리라"
+msgstr "A year will come when market laughter carries beyond the walls"
+
+msgid "병사들이 창 대신 낫을 드는 해가 오리라"
+msgstr "A year will come when soldiers take up sickles instead of spears"
+
+msgid "세금 걷는 이의 주머니도 가벼운 해가 오리라"
+msgstr "A year will come when even the tax collector's purse is light"
+
+msgid "%s 하늘에 까마귀 떼가 모이네"
+msgstr "Crows gather in the sky to the %s"
+
+msgid "%s에서 불어오는 바람에 쇠 냄새가 나네"
+msgstr "The wind from the %s smells of iron"
+
+msgid "%s 길의 새들이 울음을 그쳤네"
+msgstr "The birds on the %s road have stopped singing"
+
+msgid "%s 언덕 너머로 먼지가 이네"
+msgstr "Dust rises beyond the %s hills"
+
+msgid "짐승의 울음이 숲을 흔드네"
+msgstr "The howls of beasts shake the forest"
+
+msgid "발톱 자국이 나무마다 새겨지네"
+msgstr "Claw marks are carved into every tree"
+
+msgid "달밤마다 늑대보다 큰 그림자가 우네"
+msgstr "Each moonlit night a shadow bigger than a wolf cries out"
+
+msgid "낯선 깃발이 언덕을 넘네"
+msgstr "Strange banners cross the hills"
+
+msgid "모르는 말로 부르는 행군가가 들리네"
+msgstr "A marching song in an unknown tongue is heard"
+
+msgid "쇠 투구들이 햇빛에 번쩍이네"
+msgstr "Iron helmets flash in the sun"
+
+msgid "짐승과 깃발이 함께 오네"
+msgstr "Beasts and banners come together"
+
+msgid "울음소리와 행군가가 뒤섞이네"
+msgstr "Howls and marching songs mingle"
+
+msgid "발톱과 칼날이 한 길로 오네"
+msgstr "Claws and blades come down one road"
+
+msgid "적의 그림자는 보이지 않네"
+msgstr "No shadow of the enemy is seen"
+
+msgid "숲도 언덕도 조용히 잠들었네"
+msgstr "Forest and hills alike sleep quietly"
+
+msgid "칼집 속 칼이 편히 쉬겠네"
+msgstr "The sword in its sheath will rest easy"
+
+msgid "꽃이 지기 전에 북이 울리리"
+msgstr "The drums will sound before the flowers fall"
+
+msgid "첫 수확보다 먼저 북이 울리리"
+msgstr "The drums will sound before the first harvest"
+
+msgid "제비가 떠나기 전에 북이 울리리"
+msgstr "The drums will sound before the swallows leave"
+
+msgid "낙엽이 진 뒤에 북이 울리리"
+msgstr "The drums will sound after the leaves have fallen"
+
+msgid "첫눈이 오기 전후로 북이 울리리"
+msgstr "The drums will sound around the first snow"
+
+msgid "추수가 끝난 뒤에 북이 울리리"
+msgstr "The drums will sound after the harvest is done"
+
+msgid "꽃 필 때도 낙엽 질 때도 북이 울리리"
+msgstr "The drums will sound when flowers bloom and when leaves fall"
+
+msgid "봄에도 가을에도 북이 쉬지 않으리"
+msgstr "The drums will rest neither in spring nor in autumn"
+
+msgid "한 해에 두 번, 앞뒤로 북이 울리리"
+msgstr "Twice in a year, early and late, the drums will sound"
+
+msgid "올해는 북이 울리지 않으리"
+msgstr "This year the drums will not sound"
+
+msgid "북채는 벽에 걸린 채 한 해를 나리"
+msgstr "The drumsticks will hang on the wall all year"
+
+msgid "북 가죽에 먼지가 앉으리"
+msgstr "Dust will settle on the drumhead"
+
+msgid "무덤이 열리고 죽은 왕이 걸어 나오는 날…"
+msgstr "The day the tombs open and a dead king walks out…"
+
+msgid "종소리 대신 뼈 부딪는 소리가 나는 날…"
+msgstr "The day bones clatter instead of bells…"
+
+msgid "쇠 갑옷의 장군이 피의 맹세를 하는 날…"
+msgstr "The day a general in iron armor swears an oath in blood…"
+
+msgid "쇠 발굽 소리가 땅을 가르는 날…"
+msgstr "The day iron hooves split the earth…"
+
+msgid "검은 날개가 하늘을 덮는 날…"
+msgstr "The day black wings cover the sky…"
+
+msgid "한낮에 해가 지고 불비가 내리는 날…"
+msgstr "The day the sun sets at noon and fire rains down…"
+
+msgid "왕관 쓴 정복자가 깃발을 꽂는 날…"
+msgstr "The day a crowned conqueror plants his banner…"
+
+msgid "열 나라를 삼킨 왕이 이 성을 바라보는 날…"
+msgstr "The day the king who swallowed ten kingdoms gazes upon this castle…"
+
+msgid "굶주린 몬스터가 깨어남: 몬스터 전력 +10%"
+msgstr "Hungry monsters awaken: monster power +10%"
+
+msgid "원정 철: 침략군 전력 +10%"
+msgstr "Campaign season: invader power +10%"
+
+msgid "수확: 세금 +15%"
+msgstr "Harvest: tax +15%"
+
+msgid "추위: 몬스터 전력 -20%, 침략군 전력 -10%, 병력 유지비 +15%(땔감), 건설 기간 +50%"
+msgstr "Cold: monster power -20%, invader power -10%, troop upkeep +15% (firewood), build time +50%"
+
+msgid "흉년"
+msgstr "Famine"
+
+msgid "가뭄으로 곡식이 말랐습니다. 주민들이 굶주립니다."
+msgstr "Drought has withered the crops. The people are starving."
+
+msgid "구휼미를 푼다"
+msgstr "Hand out relief grain"
+
+msgid "창고를 열어 주민을 먹였습니다."
+msgstr "You opened the granaries and fed the people."
+
+msgid "그대로 둔다"
+msgstr "Leave it be"
+
+msgid "이번 계절 세금이 25% 줄어듭니다."
+msgstr "Tax is down 25% this season."
+
+msgid "농민 반란"
+msgstr "Peasant revolt"
+
+msgid "무거운 세금에 지친 농민들이 들고일어났습니다."
+msgstr "Peasants worn out by heavy taxes have risen up."
+
+msgid "요구를 들어준다"
+msgstr "Meet their demands"
+
+msgid "세금을 깎아 주고 농민들을 달랬습니다."
+msgstr "You cut taxes and calmed the peasants."
+
+msgid "병력으로 진압한다"
+msgstr "Put it down by force"
+
+msgid "반란을 진압했지만 병사를 잃고, 이번 계절 세금이 10% 줄어듭니다."
+msgstr "The revolt was crushed, but soldiers were lost and tax is down 10% this season."
+
+msgid "역병"
+msgstr "Plague"
+
+msgid "병영에 역병이 돌았습니다."
+msgstr "A plague has broken out in the barracks."
+
+msgid "병사를 잃었습니다. 의무소가 있으면 덜 잃습니다."
+msgstr "Soldiers were lost. An infirmary means fewer losses."
+
+msgid "폭풍"
+msgstr "Storm"
+
+msgid "거센 폭풍이 성벽을 때렸습니다."
+msgstr "A fierce storm battered the walls."
+
+msgid "성벽이 상했습니다 (보수로 회복)."
+msgstr "The wall was damaged (a repair restores it)."
+
+msgid "도적 떼"
+msgstr "Bandits"
+
+msgid "도적 떼가 영지 마을을 털고 있습니다."
+msgstr "A band of robbers is raiding the villages of the domain."
+
+msgid "기병을 보낸다"
+msgstr "Send cavalry"
+
+msgid "도적을 쫓아내고 빼앗긴 재물을 되찾았습니다."
+msgstr "The bandits were driven off and the stolen goods recovered."
+
+msgid "막지 않는다"
+msgstr "Don't stop them"
+
+msgid "도적이 재물을 빼앗아 갔습니다."
+msgstr "The bandits made off with the goods."
+
+msgid "풍작"
+msgstr "Bumper crop"
+
+msgid "날씨가 좋아 곡식이 잘 여물었습니다."
+msgstr "Good weather ripened the crops well."
+
+msgid "이번 계절 세금이 20% 늘어납니다."
+msgstr "Tax is up 20% this season."
+
+msgid "이주민"
+msgstr "Immigrants"
+
+msgid "전란을 피해 온 사람들이 성문 앞에 모였습니다."
+msgstr "People fleeing the wars have gathered at the gates."
+
+msgid "받아들인다"
+msgstr "Take them in"
+
+msgid "이주민이 정착했습니다 (주민 +10)."
+msgstr "The immigrants settled (residents +10)."
+
+msgid "돌려보낸다"
+msgstr "Turn them away"
+
+msgid "이주민을 돌려보냈습니다."
+msgstr "You turned the immigrants away."
+
+msgid "떠돌이 용병"
+msgstr "Wandering mercenaries"
+
+msgid "일거리를 찾는 용병들이 찾아왔습니다. 바로 싸울 수 있습니다."
+msgstr "Mercenaries looking for work have come by. They can fight at once."
+
+msgid "고용한다"
+msgstr "Hire them"
+
+msgid "용병이 바로 합류했습니다."
+msgstr "The mercenaries joined at once."
+
+msgid "용병을 돌려보냈습니다."
+msgstr "You sent the mercenaries away."
+
+msgid "귀족의 후원"
+msgstr "A noble's patronage"
+
+msgid "이웃 귀족이 성주의 명성을 듣고 후원금을 보냈습니다."
+msgstr "A neighboring noble heard of your fame and sent funds."
+
+msgid "후원금을 받았습니다."
+msgstr "You received the funds."
+
+msgid "지원 없음"
+msgstr "No support"
+
+msgid "후방도 흉작·전쟁·습격으로 어려움"
+msgstr "The rear is struggling too, with bad harvests, war and raids"
+
+msgid "약간의 지원"
+msgstr "A little support"
+
+msgid "황실 지원금"
+msgstr "Imperial grant"
+
+msgid "지원금"
+msgstr "Grant"
+
+msgid "넉넉한 지원금"
+msgstr "Generous grant"
+
+msgid "큰 지원금"
+msgstr "Large grant"
+
+msgid "화살비"
+msgstr "Arrow Rain"
+
+msgid "지정한 범위의 적에게 피해"
+msgstr "Damages enemies in the chosen area"
+
+msgid "끓는 기름"
+msgstr "Boiling Oil"
+
+msgid "성벽에 붙은 적에게 큰 피해"
+msgstr "Heavy damage to enemies at the wall"
+
+msgid "긴급 보수"
+msgstr "Emergency Repair"
+
+msgid "성벽 HP 15% 회복"
+msgstr "Restores 15% of wall HP"
+
+msgid "함성"
+msgstr "War Cry"
+
+msgid "10초 동안 아군 공격 속도 +30%"
+msgstr "Allied attack speed +30% for 10 seconds"
+
+msgid "덫 설치"
+msgstr "Trap"
+
+msgid "지정한 지점의 적을 둔화"
+msgstr "Slows enemies at the chosen spot"
+
+msgid "신속 징집"
+msgstr "Rapid Levy"
+
+msgid "민병 5명 즉시 배치 (전투가 끝나면 해산)"
+msgstr "Deploys 5 militia at once (disbanded after the battle)"
+
+msgid "비상 국고"
+msgstr "Emergency Treasury"
+
+msgid "세금 20일치 즉시 획득"
+msgstr "Gain 20 days of tax at once"
+
+msgid "투석기 일제 사격"
+msgstr "Catapult Volley"
+
+msgid "넓은 범위에 큰 피해"
+msgstr "Heavy damage over a wide area"
+
+msgid "방패벽"
+msgstr "Shield Wall"
+
+msgid "15초 동안 아군이 받는 피해 30% 감소"
+msgstr "Allies take 30% less damage for 15 seconds"
+
+msgid "용병단 호출"
+msgstr "Mercenary Band"
+
+msgid "정예 용병 3명 소환 (이번 전투)"
+msgstr "Summons 3 elite mercenaries (this battle)"
+
+msgid "연막"
+msgstr "Smoke Screen"
+
+msgid "10초 동안 적 원거리 공격 무효"
+msgstr "Blocks enemy ranged attacks for 10 seconds"
+
+msgid "기병 돌격"
+msgstr "Cavalry Charge"
+
+msgid "한 방향의 적을 뒤로 밀어냄"
+msgstr "Pushes the enemies of one direction back"
+
+msgid "긴급 정찰"
+msgstr "Emergency Scouting"
+
+msgid "선택한 한 방향의 완전한 정보 즉시 공개"
+msgstr "Reveals full information on one chosen direction at once"
+
+msgid "결사 항전"
+msgstr "Last Stand"
+
+msgid "성벽 HP 30% 회복 + 아군 공격력 +20%"
+msgstr "Restores 30% of wall HP + allied attack +20%"
+
+msgid "지휘관 저격"
+msgstr "Commander Snipe"
+
+msgid "에픽 몬스터·장군에게 최대 HP 50% 피해"
+msgstr "Deals 50% of max HP to epic monsters and generals"
+
+msgid "매복"
+msgstr "Ambush"
+
+msgid "적 뒤쪽에 아군 병력 소환"
+msgstr "Summons allied troops behind the enemy"
+
+msgid "이간계"
+msgstr "Sow Discord"
+
+msgid "침략군 일부가 아군으로 돌아섬 (침략군 전용)"
+msgstr "Some invaders turn to your side (invaders only)"
+
+msgid "화약 폭발"
+msgstr "Gunpowder Blast"
+
+msgid "한 방향의 적에게 큰 피해"
+msgstr "Heavy damage to the enemies of one direction"
+
+msgid "황실 기사단"
+msgstr "Royal Knights"
+
+msgid "최정예 기사 10명 소환 (이번 전투)"
+msgstr "Summons 10 elite knights (this battle)"
+
+msgid "후방 총동원령"
+msgstr "Rear Mobilization"
+
+msgid "지원 요청 1번을 즉시 처리하고 난수 +30"
+msgstr "Handles 1 support request at once with roll +30"
+
+msgid "대장간"
+msgstr "Blacksmith"
+
+msgid "아군 공격력 +10%"
+msgstr "Allied attack +10%"
+
+msgid "방패 보급"
+msgstr "Shield Supply"
+
+msgid "아군 방어력 +10%"
+msgstr "Allied defense +10%"
+
+msgid "곡물 창고"
+msgstr "Granary"
+
+msgid "세금 +10%"
+msgstr "Tax +10%"
+
+msgid "현상금 게시판"
+msgstr "Bounty Board"
+
+msgid "현상금 +20%"
+msgstr "Bounty +20%"
+
+msgid "석공 조합"
+msgstr "Masons' Guild"
+
+msgid "성벽 보수 기간 -1일 (최소 1일)"
+msgstr "Wall repair time -1 day (minimum 1 day)"
+
+msgid "망루"
+msgstr "Watchtower"
+
+msgid "궁수 사거리 +15% (궁수 전력 +15%)"
+msgstr "Archer range +15% (archer power +15%)"
+
+msgid "민병대 훈련"
+msgstr "Militia Drill"
+
+msgid "병력 상한 +3"
+msgstr "Troop cap +3"
+
+msgid "전서구"
+msgstr "Carrier Pigeon"
+
+msgid "적을 발견하는 즉시 보고 (돌아오는 시간 0)"
+msgstr "Reports an enemy the moment it is found (no return time)"
+
+msgid "노련한 정찰병"
+msgstr "Veteran Scouts"
+
+msgid "정찰병 사망 확률 절반"
+msgstr "Scout death chance halved"
+
+msgid "단골 주점"
+msgstr "Regular Tavern"
+
+msgid "음유시인 정확도 +10% (최대 95%)"
+msgstr "Bard accuracy +10% (up to 95%)"
+
+msgid "대공 쇠뇌"
+msgstr "Anti-Air Ballista"
+
+msgid "비행하는 적과 싸울 때 아군 전력 +30%"
+msgstr "Allied power +30% against flying enemies"
+
+msgid "병참선"
+msgstr "Supply Line"
+
+msgid "고용·훈련 기간 -1일"
+msgstr "Hiring and training time -1 day"
+
+msgid "해자"
+msgstr "Moat"
+
+msgid "적 이동 속도 -20%"
+msgstr "Enemy movement speed -20%"
+
+msgid "축제 광장"
+msgstr "Festival Square"
+
+msgid "축제 비용 절반, 축제 명성 +10"
+msgstr "Festival cost halved, festival fame +10"
+
+msgid "외교 사절"
+msgstr "Diplomatic Envoy"
+
+msgid "지원 난수 +15"
+msgstr "Support roll +15"
+
+msgid "성벽 증축"
+msgstr "Wall Extension"
+
+msgid "성벽 최대 HP +25%"
+msgstr "Wall max HP +25%"
+
+msgid "전쟁 영웅 동상"
+msgstr "War Hero Statue"
+
+msgid "전투가 시작될 때 \"함성\" 자동 발동"
+msgstr "Triggers \"War Cry\" automatically when a battle starts"
+
+msgid "연발 쇠뇌탑"
+msgstr "Repeating Ballista Tower"
+
+msgid "전투마다 무작위 적 3마리 공격"
+msgstr "Attacks 3 random enemies every battle"
+
+msgid "불굴의 요새"
+msgstr "Unyielding Fortress"
+
+msgid "외성이 함락될 때 1번에 한해 HP 50%로 버팀"
+msgstr "When the outer wall falls, it holds at 50% HP once"
+
+msgid "황금의 시대"
+msgstr "Golden Age"
+
+msgid "풍요의 해 세금 보너스 +50%, 전쟁의 해 현상금 2배"
+msgstr "Year of Plenty tax bonus +50%, Year of War bounty ×2"
+
+msgid "성수 세례"
+msgstr "Holy Water"
+
+msgid "범위 피해, 언데드에게 2배"
+msgstr "Area damage, double against undead"
+
+msgid "축복의 기도"
+msgstr "Blessing Prayer"
+
+msgid "15초 동안 아군이 받는 피해 50% 감소"
+msgstr "Allies take 50% less damage for 15 seconds"
+
+msgid "순례자의 길"
+msgstr "Pilgrims' Road"
+
+msgid "축제 명성 +10, 축제 때마다 주민 +10"
+msgstr "Festival fame +10, residents +10 at each festival"
+
+msgid "성녀의 축복"
+msgstr "Saint's Blessing"
+
+msgid "성벽 HP 50% 회복 + 10초 무적"
+msgstr "Restores 50% of wall HP + 10 seconds of invincibility"
+
+msgid "신성 결계"
+msgstr "Holy Barrier"
+
+msgid "성벽이 받는 피해 -20%"
+msgstr "Damage to the wall -20%"
+
+msgid "화염구"
+msgstr "Fireball"
+
+msgid "지정한 지점에 폭발 피해"
+msgstr "Explosive damage at the chosen spot"
+
+msgid "마법사 고용"
+msgstr "Hire Mages"
+
+msgid "이번 전투에 마법사 2명 참전"
+msgstr "2 mages join this battle"
+
+msgid "마력 탐지"
+msgstr "Mana Detection"
+
+msgid "정찰 탐지 범위 +3일"
+msgstr "Scouting range +3 days"
+
+msgid "얼음 장벽"
+msgstr "Ice Wall"
+
+msgid "한 방향을 10초 동안 막음"
+msgstr "Blocks one direction for 10 seconds"
+
+msgid "운석 낙하"
+msgstr "Meteor"
+
+msgid "전장 전체에 큰 피해"
+msgstr "Heavy damage across the whole battlefield"
+
+msgid "화염병"
+msgstr "Firebomb"
+
+msgid "지정한 범위에 지속 화염 피해"
+msgstr "Lasting fire damage in the chosen area"
+
+msgid "강화 물약"
+msgstr "Strength Potion"
+
+msgid "아군 공격력 +15%"
+msgstr "Allied attack +15%"
+
+msgid "연금 변환"
+msgstr "Transmutation"
+
+msgid "손에 든 다른 카드 1장을 골라 판매가의 3배로 판매"
+msgstr "Choose another card in your hand and sell it for 3× its price"
+
+msgid "치유 물약 비축"
+msgstr "Healing Potion Stock"
+
+msgid "전투가 끝나면 잃은 병력의 30% 회복"
+msgstr "Restores 30% of the troops lost after each battle"
+
+msgid "현자의 돌"
+msgstr "Philosopher's Stone"
+
+msgid "세금 +25%"
+msgstr "Tax +25%"
+
+msgid "용의 알"
+msgstr "Dragon Egg"
+
+msgid "전투 5번 후 새끼 용이 부화해 참전 (아군 전력 +10%)"
+msgstr "After 5 battles a young dragon hatches and joins the fight (allied power +10%)"
+
+msgid "용기사 출격"
+msgstr "Dragon Knight Sortie"
+
+msgid "용기사 1명이 이번 전투에 참전"
+msgstr "1 dragon knight joins this battle"
+
+msgid "용비늘 갑옷"
+msgstr "Dragonscale Armor"
+
+msgid "아군 방어력 +25%"
+msgstr "Allied defense +25%"
+
+msgid "용의 숨결"
+msgstr "Dragon's Breath"
+
+msgid "한 방향의 적 전멸 (보스는 최대 HP 30% 피해)"
+msgstr "Wipes out the enemies of one direction (a boss takes 30% of max HP)"
+
+msgid "성룡의 수호"
+msgstr "Elder Dragon's Guard"
+
+msgid "매 전투에 성룡이 참전 (아군 전력 +30%)"
+msgstr "An elder dragon joins every battle (allied power +30%)"
+
+msgid "노병의 지혜"
+msgstr "Veteran's Wisdom"
+
+msgid "훈련 기간 -1일, 훈련된 병력 공격력 +15%"
+msgstr "Training time -1 day, trained troop attack +15%"
+
+msgid "근위대"
+msgstr "Royal Guard"
+
+msgid "참모가 전사할 확률 -50%"
+msgstr "Chance of an advisor being killed -50%"
+
+msgid "땔감 비축"
+msgstr "Firewood Store"
+
+msgid "겨울 병력 유지비 증가 없음"
+msgstr "No winter increase in troop upkeep"
+
+msgid "구휼 창고"
+msgstr "Relief Granary"
+
+msgid "평화로운 계절의 사건에서 쓰는 골드 -50%"
+msgstr "Gold spent on peaceful-season events -50%"
+
+msgid "이주민 마을"
+msgstr "Settlers' Quarter"
+
+msgid "이주민이 정착할 때 주민 +10 더"
+msgstr "10 more residents when immigrants settle"
+
+msgid "수확 축제"
+msgstr "Harvest Festival"
+
+msgid "가을 세금 보너스 2배 (+15% → +30%)"
+msgstr "Autumn tax bonus doubled (+15% → +30%)"
+
+msgid "사냥꾼 오두막"
+msgstr "Hunters' Lodge"
+
+msgid "몬스터와 싸울 때 아군 전력 +10%"
+msgstr "Allied power +10% against monsters"
+
+msgid "야경대"
+msgstr "Night Watch"
+
+msgid "적 전력 -5%"
+msgstr "Enemy power -5%"
+
+msgid "설원 매복"
+msgstr "Snow Ambush"
+
+msgid "적 전력 -15% (겨울에는 -30%)"
+msgstr "Enemy power -15% (-30% in winter)"
+
+msgid "특별세 징수"
+msgstr "Special Levy"
+
+msgid "세금 30일치 즉시 획득, 이번 계절 세금 -10%"
+msgstr "Gain 30 days of tax at once, tax -10% this season"
+
+msgid "기병 기습"
+msgstr "Cavalry Raid"
+
+msgid "기병이 적의 후방을 기습 (적 전력 -18%)"
+msgstr "Cavalry strikes the enemy's rear (enemy power -18%)"
+
+msgid "야전 병원"
+msgstr "Field Hospital"
+
+msgid "이번 전투에서 잃은 병력의 30% 회복"
+msgstr "Restores 30% of the troops lost in this battle"
+
+msgid "자원 민병"
+msgstr "Volunteer Militia"
+
+msgid "자원 민병 5명 배치 (전투가 끝나면 해산)"
+msgstr "Deploys 5 volunteer militia (disbanded after the battle)"
+
+msgid "봉화"
+msgstr "Beacon Fire"
+
+msgid "다가오는 적 1무리의 정보 공개 (정찰 Lv2만큼)"
+msgstr "Reveals one approaching force (as much as scouting Lv2)"
+
+msgid "인간의 긍지"
+msgstr "Human Pride"
+
+msgid "마법 없이 지켜 낸 성의 자부심: 이번 전투 동안 아군의 모든 능력치 2배"
+msgstr "The pride of a castle held without magic: all allied stats ×2 for this battle"
+
+msgid "철벽"
+msgstr "Iron Wall"
+
+msgid "외성 최대 HP +40%"
+msgstr "Outer wall max HP +40%"
+
+msgid "난공불락"
+msgstr "Impregnable"
+
+msgid "성벽이 받는 피해 -25%"
+msgstr "Damage to the wall -25%"
+
+msgid "전설의 음유시인"
+msgstr "Legendary Bard"
+
+msgid "음유시인의 추가 곡 모두 무료"
+msgstr "All of the bard's extra songs are free"
+
+msgid "백성의 영웅"
+msgstr "People's Hero"
+
+msgid "적 처치 명성 2배, 세금 +20%"
+msgstr "Fame from kills ×2, tax +20%"
+
+msgid "몬스터 미끼"
+msgstr "Monster Bait"
+
+msgid "몬스터가 침략군을 공격 (협공을 충돌로 바꿈)"
+msgstr "Monsters attack the invaders (turns a pincer attack into a clash)"
+
+msgid "자급자족"
+msgstr "Self-Reliance"
+
+msgid "세금 +30%, 대신 지원 요청 불가"
+msgstr "Tax +30%, but you cannot ask for support"
+
+msgid "고블린 무리"
+msgstr "Goblin Pack"
+
+msgid "늑대 떼"
+msgstr "Wolf Pack"
+
+msgid "하피"
+msgstr "Harpy"
+
+msgid "해골 병사"
+msgstr "Skeleton Soldier"
+
+msgid "오크 전사"
+msgstr "Orc Warrior"
+
+msgid "고블린 주술사"
+msgstr "Goblin Shaman"
+
+msgid "가고일"
+msgstr "Gargoyle"
+
+msgid "거미 떼"
+msgstr "Spider Swarm"
+
+msgid "트롤"
+msgstr "Troll"
+
+msgid "화염 피해를 입으면 재생이 멈춤"
+msgstr "Fire damage stops its regeneration"
+
+msgid "오우거"
+msgstr "Ogre"
+
+msgid "와이번"
+msgstr "Wyvern"
+
+msgid "리치"
+msgstr "Lich"
+
+msgid "처치하면 주변 언데드 부활 중단"
+msgstr "Killing it stops nearby undead from rising"
+
+msgid "망자의 왕"
+msgstr "King of the Dead"
+
+msgid "부활 2번"
+msgstr "Revives twice"
+
+msgid "흑룡"
+msgstr "Black Dragon"
+
+msgid "징집병"
+msgstr "Conscript"
+
+msgid "창병"
+msgstr "Spearman"
+
+msgid "궁병"
+msgstr "Bowman"
+
+msgid "공병"
+msgstr "Sapper"
+
+msgid "중장 보병"
+msgstr "Heavy Infantry"
+
+msgid "기마병"
+msgstr "Horseman"
+
+msgid "공성추"
+msgstr "Battering Ram"
+
+msgid "적 투석기"
+msgstr "Enemy Catapult"
+
+msgid "공성탑"
+msgstr "Siege Tower"
+
+msgid "기사대장"
+msgstr "Knight Captain"
+
+msgid "전투 마법사"
+msgstr "Battle Mage"
+
+msgid "용병 대장"
+msgstr "Mercenary Captain"
+
+msgid "골드를 주면 퇴각"
+msgstr "Retreats if paid gold"
+
+msgid "철혈 장군"
+msgstr "Iron-Blood General"
+
+msgid "정복왕"
+msgstr "The Conqueror King"
+
+msgid "사기 붕괴 무효"
+msgstr "Immune to morale collapse"
+
+msgid "주택가"
+msgstr "Residential District"
+
+msgid "주민 +100"
+msgstr "Residents +100"
+
+msgid "주민 +200"
+msgstr "Residents +200"
+
+msgid "주민 +350"
+msgstr "Residents +350"
+
+msgid "시장"
+msgstr "Market"
+
+msgid "세금 +20%"
+msgstr "Tax +20%"
+
+msgid "세금 +30%, 떠돌이 상인 방문 (계절마다 카드 1장 구매)"
+msgstr "Tax +30%, a wandering merchant visits (buy 1 card each season)"
+
+msgid "광장"
+msgstr "Plaza"
+
+msgid "축제 개최 가능"
+msgstr "Festivals can be held"
+
+msgid "축제 비용 -25%"
+msgstr "Festival cost -25%"
+
+msgid "축제 비용 -50%, 축제 명성 +10"
+msgstr "Festival cost -50%, festival fame +10"
+
+msgid "병영"
+msgstr "Barracks"
+
+msgid "병력 상한 +10"
+msgstr "Troop cap +10"
+
+msgid "병력 상한 +20"
+msgstr "Troop cap +20"
+
+msgid "병력 상한 +30"
+msgstr "Troop cap +30"
+
+msgid "사격장"
+msgstr "Archery Range"
+
+msgid "궁수 고용"
+msgstr "Archers can be hired"
+
+msgid "쇠뇌수 (비행 적에게 2배)"
+msgstr "Crossbowmen (×2 against flying enemies)"
+
+msgid "원거리 사거리 +15% (궁수 전력 +15%)"
+msgstr "Ranged reach +15% (archer power +15%)"
+
+msgid "마구간"
+msgstr "Stables"
+
+msgid "기병 고용"
+msgstr "Cavalry can be hired"
+
+msgid "기병 이동 속도 +20% (출격 편도 -1일)"
+msgstr "Cavalry speed +20% (sortie one way -1 day)"
+
+msgid "기병 돌격 피해 +30%, 출격 편도 -1일"
+msgstr "Cavalry charge damage +30%, sortie one way -1 day"
+
+msgid "훈련소"
+msgstr "Training Ground"
+
+msgid "병력 공격력 +10%, 훈련 기간 2일"
+msgstr "Troop attack +10%, training takes 2 days"
+
+msgid "병력 공격력 +20%, 정예병 훈련"
+msgstr "Troop attack +20%, elite training"
+
+msgid "무기고"
+msgstr "Armory"
+
+msgid "병력 방어력 +5%"
+msgstr "Troop defense +5%"
+
+msgid "병력 방어력 +10%"
+msgstr "Troop defense +10%"
+
+msgid "병력 방어력 +15%, 투석기 (물량·공성 적 전력 -10%)"
+msgstr "Troop defense +15%, catapults (swarm and siege enemy power -10%)"
+
+msgid "정찰 막사"
+msgstr "Scout Lodge"
+
+msgid "지원"
+msgstr "Support"
+
+msgid "정찰병 2명, 레벨 상한 Lv1"
+msgstr "2 scouts, level cap Lv1"
+
+msgid "정찰병 3명, 레벨 상한 Lv2"
+msgstr "3 scouts, level cap Lv2"
+
+msgid "정찰병 3명, 레벨 상한 Lv3"
+msgstr "3 scouts, level cap Lv3"
+
+msgid "식당"
+msgstr "Mess Hall"
+
+msgid "음유시인 정확도 70%, 병력 유지비 -5%"
+msgstr "Bard accuracy 70%, troop upkeep -5%"
+
+msgid "음유시인 정확도 85%, 용병 고용 1일, 병력 유지비 -10%"
+msgstr "Bard accuracy 85%, mercenaries hired in 1 day, troop upkeep -10%"
+
+msgid "음유시인 정확도 95%, 병력 유지비 -15%"
+msgstr "Bard accuracy 95%, troop upkeep -15%"
+
+msgid "석공소"
+msgstr "Masonry"
+
+msgid "보수 비용 -20%, 성벽에 오래 남는 손상 -20%"
+msgstr "Repair cost -20%, lasting wall damage -20%"
+
+msgid "보수 비용 -35%, 성벽에 오래 남는 손상 -35%"
+msgstr "Repair cost -35%, lasting wall damage -35%"
+
+msgid "보수 비용 -50%, 성벽에 오래 남는 손상 -50%, 외성 재건 15일"
+msgstr "Repair cost -50%, lasting wall damage -50%, outer wall rebuild 15 days"
+
+msgid "의무소"
+msgstr "Infirmary"
+
+msgid "전투 손실의 30%가 부상병이 되어 10일 뒤 복귀, 다친 참모 치료 (10일)"
+msgstr "30% of battle losses become wounded who return after 10 days; treats injured advisors (10 days)"
+
+msgid "전투 손실의 45%가 부상병이 되어 7일 뒤 복귀, 다친 참모 치료 (8일)"
+msgstr "45% of battle losses become wounded who return after 7 days; treats injured advisors (8 days)"
+
+msgid "전투 손실의 60%가 부상병이 되어 5일 뒤 복귀, 다친 참모 치료 (5일)"
+msgstr "60% of battle losses become wounded who return after 5 days; treats injured advisors (5 days)"
+
+msgid "신성"
+msgstr "Holy"
+
+msgid "성벽 피해 -6% (신성 보호)"
+msgstr "Wall damage -6% (holy protection)"
+
+msgid "성벽 피해 -10%"
+msgstr "Wall damage -10%"
+
+msgid "성벽 피해 -15%"
+msgstr "Wall damage -15%"
+
+msgid "비전"
+msgstr "Arcane"
+
+msgid "적 전력 -5% (마법 견제)"
+msgstr "Enemy power -5% (magic harassment)"
+
+msgid "적 전력 -8%"
+msgstr "Enemy power -8%"
+
+msgid "적 전력 -12%"
+msgstr "Enemy power -12%"
+
+msgid "연금"
+msgstr "Alchemy"
+
+msgid "세금 +3% (연금 상품)"
+msgstr "Tax +3% (alchemical goods)"
+
+msgid "세금 +6%"
+msgstr "Tax +6%"
+
+msgid "용"
+msgstr "Dragon"
+
+msgid "병력 공격력 +12% (용의 위압)"
+msgstr "Troop attack +12% (the dragon's menace)"
+
+msgid "병력 공격력 +22%"
+msgstr "Troop attack +22%"
+
+msgid "병력 공격력 +35%"
+msgstr "Troop attack +35%"
+
+msgid "성당 건설"
+msgstr "Build a cathedral"
+
+msgid "성당 Lv2"
+msgstr "Cathedral Lv2"
+
+msgid "마법사의 탑 건설"
+msgstr "Build a mage tower"
+
+msgid "마법사의 탑 Lv2"
+msgstr "Mage Tower Lv2"
+
+msgid "연금술 공방 건설"
+msgstr "Build an alchemy workshop"
+
+msgid "연금술 공방 Lv2"
+msgstr "Alchemy Workshop Lv2"
+
+msgid "용 사육장 건설"
+msgstr "Build a dragon roost"
+
+msgid "한 판에서 침략군 전투 5번 승리"
+msgstr "Win 5 battles against invaders in one run"
+
+msgid "한 판에서 비행 적이 나온 전투 3번 승리"
+msgstr "Win 3 battles with flying enemies in one run"
+
+msgid "10년 생존"
+msgstr "Survive 10 years"
+
+msgid "한 판에서 참모 2명 전사"
+msgstr "Lose 2 advisors in one run"
+
+msgid "5년 생존"
+msgstr "Survive 5 years"
+
+msgid "한 판에서 흉년을 구휼로 3번 넘기기"
+msgstr "Get through famine with relief 3 times in one run"
+
+msgid "한 판에서 이주민을 3번 받아들이기"
+msgstr "Take in immigrants 3 times in one run"
+
+msgid "한 판에서 축제 3번"
+msgstr "Hold 3 festivals in one run"
+
+msgid "한 판에서 몬스터 전투 8번 승리"
+msgstr "Win 8 battles against monsters in one run"
+
+msgid "한 판에서 여름 전투 3번 승리"
+msgstr "Win 3 summer battles in one run"
+
+msgid "한 판에서 겨울 전투 3번 승리"
+msgstr "Win 3 winter battles in one run"
+
+msgid "한 판에서 평화로운 계절의 사건 10번 겪기"
+msgstr "Go through 10 peaceful-season events in one run"
+
+msgid "한 판에서 도적 떼를 기병으로 3번 쫓아내기"
+msgstr "Drive off bandits with cavalry 3 times in one run"
+
+msgid "한 판에서 역병 2번 겪기"
+msgstr "Go through plague twice in one run"
+
+msgid "한 판에서 떠돌이 용병 3번 고용"
+msgstr "Hire wandering mercenaries 3 times in one run"
+
+msgid "한 판에서 정찰로 알아낸 침공 5번 승리"
+msgstr "Win 5 scouted invasions in one run"
+
+msgid "성벽 HP 10% 이하로 버틴 전투에서 승리"
+msgstr "Win a battle while holding at 10% wall HP or less"
+
+msgid "한 판에서 에픽 몬스터·장군 8번 처치"
+msgstr "Kill epic monsters and generals 8 times in one run"
+
+msgid "한 판에서 정찰로 미리 알아낸 침공 10번 막기"
+msgstr "Stop 10 invasions scouted in advance in one run"
+
+msgid "한 판에서 침략군 전투 3번 완승"
+msgstr "Win 3 decisive victories against invaders in one run"
+
+msgid "한 판에서 후방 지원을 3번 모두 받기"
+msgstr "Receive all 3 supports from the rear in one run"
+
+msgid "한 판에서 성벽 대보수 3번"
+msgstr "Do 3 major wall repairs in one run"
+
+msgid "한 판에서 완승 10번"
+msgstr "Win 10 decisive victories in one run"
+
+msgid "사격장 Lv3을 짓고 한 판에서 적 1,000명 처치"
+msgstr "Build archery range Lv3 and kill 1,000 enemies in one run"
+
+msgid "외성 무함락 10년"
+msgstr "10 years without the outer wall falling"
+
+msgid "한 판에서 명성 2,500"
+msgstr "Reach 2,500 fame in one run"
+
+msgid "충돌 이벤트를 무피해로 승리 (기병이 혼전에 개입해 두 세력이 공멸)"
+msgstr "Win a clash event without damage (cavalry joins the melee and both forces destroy each other)"
+
+msgid "성당 Lv3을 짓고 성당 카드 5장 사용"
+msgstr "Build cathedral Lv3 and use 5 cathedral cards"
+
+msgid "마법사의 탑 Lv3을 짓고 마법 카드 5장 사용"
+msgstr "Build mage tower Lv3 and use 5 magic cards"
+
+msgid "연금술 공방 Lv3을 짓고 연금술 카드 5장 사용"
+msgstr "Build alchemy workshop Lv3 and use 5 alchemy cards"
+
+msgid "용 사육장 Lv3을 짓고 용 카드 5장 사용"
+msgstr "Build dragon roost Lv3 and use 5 dragon cards"
+
+msgid "용 사육장 Lv3을 짓고 20년 생존"
+msgstr "Build dragon roost Lv3 and survive 20 years"
+
+msgid "고급을 무기고 Lv3으로 클리어"
+msgstr "Clear Hard with armory Lv3"
+
+msgid "고급을 기병 30명 이상으로 클리어"
+msgstr "Clear Hard with 30 or more cavalry"
+
+msgid "고급을 후방 지원 3번을 모두 받고 클리어"
+msgstr "Clear Hard after receiving all 3 supports from the rear"
+
+msgid "고급을 성벽 HP 10% 이하로 버틴 승리 3번과 함께 클리어"
+msgstr "Clear Hard with 3 wins held at 10% wall HP or less"
+
+msgid "고급을 축제 20번 이상 열고 클리어"
+msgstr "Clear Hard after holding 20 or more festivals"
+
+msgid "특수 시설 없이 고급 클리어"
+msgstr "Clear Hard without special facilities"
+
+msgid "고급을 외성이 한 번도 함락되지 않은 채 클리어"
+msgstr "Clear Hard without the outer wall ever falling"
+
+msgid "고급을 명성 3,000 이상으로 클리어"
+msgstr "Clear Hard with 3,000 fame or more"
+
+msgid "고급을 외성이 함락되고도 후방 지원을 요청하지 않고 클리어"
+msgstr "Clear Hard without asking for support even after the outer wall falls"
+
+msgid "고급을 성당 Lv3만으로 클리어 (다른 특수 시설 없이)"
+msgstr "Clear Hard with only cathedral Lv3 (no other special facility)"
+
+msgid "고급을 마법사의 탑 Lv3만으로 클리어 (다른 특수 시설 없이)"
+msgstr "Clear Hard with only mage tower Lv3 (no other special facility)"
+
+msgid "고급을 연금술 공방 Lv3만으로 클리어 (다른 특수 시설 없이)"
+msgstr "Clear Hard with only alchemy workshop Lv3 (no other special facility)"
+
+msgid "고급을 용 사육장 Lv3만으로 클리어 (다른 특수 시설 없이)"
+msgstr "Clear Hard with only dragon roost Lv3 (no other special facility)"
+
+msgid "고급을 용 사육장 Lv3으로 완승 10번 이상 거두고 클리어"
+msgstr "Clear Hard with dragon roost Lv3 and 10 or more decisive victories"
+

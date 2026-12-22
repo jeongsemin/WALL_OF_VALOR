@@ -1,9 +1,11 @@
 extends Control
 ## Card pool screen shown before a run: pick 25 cards under the pool rules, or load the
 ## recommended pool or a saved preset. Emits start_requested with the chosen card ids.
+const Loc = preload("res://scripts/core/loc.gd")
 
 signal start_requested(pool_ids: Array)
 signal closed
+signal language_requested(code: String)
 
 const CardPool = preload("res://scripts/core/card_pool.gd")
 const Unlocks = preload("res://scripts/core/unlocks.gd")
@@ -74,10 +76,25 @@ func _build() -> void:
 	root.add_theme_constant_override("separation", 10)
 	margin.add_child(root)
 
+	var top := HBoxContainer.new()
+	root.add_child(top)
 	var title := Label.new()
-	title.text = "카드 풀 고르기 · 이번 판의 카드팩은 이 25장에서만 나옵니다"
+	title.text = Loc.t("카드 풀 고르기 · 이번 판의 카드팩은 이 25장에서만 나옵니다")
 	title.add_theme_font_size_override("font_size", 22)
-	root.add_child(title)
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	top.add_child(title)
+	# The language picker shows each language in its own words, so anyone can find theirs.
+	var lang_label := Label.new()
+	lang_label.text = "언어 / Language"
+	top.add_child(lang_label)
+	var lang := OptionButton.new()
+	lang.name = "language"
+	for l in Loc.LANGUAGES:
+		lang.add_item(l[1])
+		if l[0] == Loc.language():
+			lang.select(lang.item_count - 1)
+	lang.item_selected.connect(func(i): language_requested.emit(Loc.LANGUAGES[i][0]))
+	top.add_child(lang)
 	rules_label = RichTextLabel.new()
 	rules_label.bbcode_enabled = true
 	rules_label.fit_content = true
@@ -89,7 +106,7 @@ func _build() -> void:
 	rarity_filter = _filter(filters, RARITY_FILTERS)
 	group_filter = _filter(filters, GROUP_FILTERS)
 	var hint := Label.new()
-	hint.text = "  카드를 누르면 풀에 넣고, 다시 누르면 뺍니다. 판타지 카드는 특수 시설을 지어야 쓸 수 있습니다."
+	hint.text = Loc.t("  카드를 누르면 풀에 넣고, 다시 누르면 뺍니다. 판타지 카드는 특수 시설을 지어야 쓸 수 있습니다.")
 	hint.add_theme_color_override("font_color", Color("8a919c"))
 	filters.add_child(hint)
 
@@ -125,7 +142,7 @@ func _build() -> void:
 	side.custom_minimum_size.x = 300
 	side.add_theme_constant_override("separation", 6)
 	body.add_child(side)
-	_heading(side, "고른 카드")
+	_heading(side, Loc.t("고른 카드"))
 	var pool_scroll := ScrollContainer.new()
 	pool_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	pool_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -139,9 +156,9 @@ func _build() -> void:
 	problems_label.add_theme_color_override("font_color", Color("e06c6c"))
 	side.add_child(problems_label)
 
-	_heading(side, "풀 불러오기 / 저장")
+	_heading(side, Loc.t("풀 불러오기 / 저장"))
 	var rec := Button.new()
-	rec.text = "추천 풀 불러오기"
+	rec.text = Loc.t("추천 풀 불러오기")
 	rec.pressed.connect(func(): load_ids(CardPool.recommended(balance)))
 	side.add_child(rec)
 	for i in CardPool.PRESET_SLOTS:
@@ -154,12 +171,12 @@ func _build() -> void:
 		row.add_child(l)
 		preset_load.append(l)
 		var s := Button.new()
-		s.text = "저장"
+		s.text = Loc.t("저장")
 		s.pressed.connect(func(): save_slot(slot))
 		row.add_child(s)
 		preset_save.append(s)
 	var clear := Button.new()
-	clear.text = "모두 비우기"
+	clear.text = Loc.t("모두 비우기")
 	clear.pressed.connect(func(): load_ids([]))
 	side.add_child(clear)
 
@@ -168,7 +185,7 @@ func _build() -> void:
 	start_button.pressed.connect(func(): start_requested.emit(selected.duplicate()))
 	side.add_child(start_button)
 	cancel_button = Button.new()
-	cancel_button.text = "돌아가기 (지금 판 계속)"
+	cancel_button.text = Loc.t("돌아가기 (지금 판 계속)")
 	cancel_button.pressed.connect(func():
 		visible = false
 		closed.emit())
@@ -178,7 +195,7 @@ func _build() -> void:
 func _filter(parent: Control, items: Array) -> OptionButton:
 	var o := OptionButton.new()
 	for it in items:
-		o.add_item(it[1])
+		o.add_item(Loc.t(it[1]))
 	o.item_selected.connect(func(_i): refresh())
 	parent.add_child(o)
 	return o
@@ -198,9 +215,9 @@ func toggle(id: String) -> void:
 	if id in selected:
 		selected.erase(id)
 	elif not CardPool.is_unlocked(cards_by_id[id], unlocked):
-		note = "아직 해금되지 않은 카드입니다."
+		note = Loc.t("아직 해금되지 않은 카드입니다.")
 	elif selected.size() >= int(balance.cards.pool_rules.size):
-		note = "%d장이 다 찼습니다. 먼저 한 장을 빼세요." % int(balance.cards.pool_rules.size)
+		note = Loc.t("%d장이 다 찼습니다. 먼저 한 장을 빼세요.") % int(balance.cards.pool_rules.size)
 	else:
 		selected.append(id)
 	refresh()
@@ -231,13 +248,13 @@ func refresh() -> void:
 	var rules: Dictionary = balance.cards.pool_rules
 	var n := CardPool.counts(selected, cards_by_id)
 	var parts: Array = [
-		_rule("총 %d / %d장" % [n.total, int(rules.size)], n.total == int(rules.size)),
-		_rule("액티브 %d (%d 이상)" % [n.active, int(rules.min_active)], n.active >= int(rules.min_active)),
-		_rule("비액티브 %d (%d 이상)" % [n.passive, int(rules.min_passive)], n.passive >= int(rules.min_passive)),
-		_rule("영웅 %d (%d 이하)" % [n.hero, int(rules.max_hero)], n.hero <= int(rules.max_hero)),
-		_rule("전설 %d (%d 이하)" % [n.legend, int(rules.max_legend)], n.legend <= int(rules.max_legend)),
-		"일반 %d · 희귀 %d · 판타지 %d" % [n.common, n.rare, n.fantasy],
-		"해금 카드 %d / %d" % [unlock_count(), cards.filter(func(c): return c.unlock != null).size()],
+		_rule(Loc.t("총 %d / %d장") % [n.total, int(rules.size)], n.total == int(rules.size)),
+		_rule(Loc.t("액티브 %d (%d 이상)") % [n.active, int(rules.min_active)], n.active >= int(rules.min_active)),
+		_rule(Loc.t("비액티브 %d (%d 이상)") % [n.passive, int(rules.min_passive)], n.passive >= int(rules.min_passive)),
+		_rule(Loc.t("영웅 %d (%d 이하)") % [n.hero, int(rules.max_hero)], n.hero <= int(rules.max_hero)),
+		_rule(Loc.t("전설 %d (%d 이하)") % [n.legend, int(rules.max_legend)], n.legend <= int(rules.max_legend)),
+		Loc.t("일반 %d · 희귀 %d · 판타지 %d") % [n.common, n.rare, n.fantasy],
+		Loc.t("해금 카드 %d / %d") % [unlock_count(), cards.filter(func(c): return c.unlock != null).size()],
 	]
 	rules_label.text = "   ".join(parts)
 
@@ -250,22 +267,22 @@ func refresh() -> void:
 		b.disabled = not unlocked_card
 		var note := ""
 		if not unlocked_card:
-			note = "\n[해금: %s · %s]" % [Unlocks.text(c.unlock),
+			note = Loc.t("\n[해금: %s · %s]") % [Unlocks.text(c.unlock),
 				"·".join(Unlocks.allowed_difficulties(balance, c.rarity))]
 		elif c.unlock != null:
-			note = "\n[해금한 카드]"
+			note = Loc.t("\n[해금한 카드]")
 		elif c.facility != null:
-			note = "\n[%s 필요]" % FACILITY_NAMES[c.facility]
-		var kind := "액티브" if c.kind == "active" else "비액티브"
-		b.text = "%s%s\n%s · %s%s" % ["✔ " if picked else "", c.name, RARITY_NAMES[c.rarity], kind, note]
-		var tip: String = "%s (%s %s)\n%s" % [c.name, RARITY_NAMES[c.rarity], kind, c.text]
+			note = Loc.t("\n[%s 필요]") % Loc.t(FACILITY_NAMES[c.facility])
+		var kind := Loc.t("액티브") if c.kind == "active" else Loc.t("비액티브")
+		b.text = "%s%s\n%s · %s%s" % ["✔ " if picked else "", c.name, Loc.t(RARITY_NAMES[c.rarity]), kind, note]
+		var tip: String = "%s (%s %s)\n%s" % [c.name, Loc.t(RARITY_NAMES[c.rarity]), kind, c.text]
 		if c.effect == null:
-			tip += "\n(시제품에서 아직 효과가 없는 카드)"
+			tip += Loc.t("\n(시제품에서 아직 효과가 없는 카드)")
 		if not unlocked_card and Unlocks.waiting_text(c.unlock) != "":
 			tip += "\n(%s)" % Unlocks.waiting_text(c.unlock)
 		if not unlocked_card:
-			tip += "\n(%s에서 해금할 수 있습니다%s)" % [", ".join(Unlocks.allowed_difficulties(balance, c.rarity)),
-				", 조건을 맞춘 채 클리어해야 합니다" if c.rarity == "legend" else ""]
+			tip += Loc.t("\n(%s에서 해금할 수 있습니다%s)") % [", ".join(Unlocks.allowed_difficulties(balance, c.rarity)),
+				Loc.t(", 조건을 맞춘 채 클리어해야 합니다") if c.rarity == "legend" else ""]
 		b.tooltip_text = tip
 
 	for child in pool_list.get_children():
@@ -281,7 +298,7 @@ func refresh() -> void:
 	for id in sorted:
 		var c: Dictionary = cards_by_id[id]
 		var row := Button.new()
-		row.text = "%s  (%s · %s)  ✕" % [c.name, RARITY_NAMES[c.rarity], "액티브" if c.kind == "active" else "비액티브"]
+		row.text = "%s  (%s · %s)  ✕" % [c.name, Loc.t(RARITY_NAMES[c.rarity]), Loc.t("액티브") if c.kind == "active" else Loc.t("비액티브")]
 		row.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		row.add_theme_color_override("font_color", RARITY_COLORS[c.rarity])
 		var cid: String = id
@@ -291,12 +308,12 @@ func refresh() -> void:
 	var probs := CardPool.problems(selected, cards_by_id, balance, unlocked)
 	problems_label.text = "\n".join(([note] if note != "" else []) + probs)
 	start_button.disabled = not probs.is_empty()
-	start_button.text = "이 풀로 시작" if probs.is_empty() else "규칙을 맞추면 시작할 수 있습니다"
+	start_button.text = Loc.t("이 풀로 시작") if probs.is_empty() else Loc.t("규칙을 맞추면 시작할 수 있습니다")
 
 	var presets := CardPool.load_presets(preset_path)
 	for i in CardPool.PRESET_SLOTS:
 		var ids: Array = presets[i]
-		preset_load[i].text = "프리셋 %d 불러오기 (%s)" % [i + 1, "%d장" % ids.size() if not ids.is_empty() else "비어 있음"]
+		preset_load[i].text = Loc.t("프리셋 %d 불러오기 (%s)") % [i + 1, Loc.t("%d장") % ids.size() if not ids.is_empty() else Loc.t("비어 있음")]
 		preset_load[i].disabled = ids.is_empty()
 
 

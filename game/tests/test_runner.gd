@@ -22,6 +22,7 @@ var checks := 0
 
 
 func _init() -> void:
+	TranslationServer.set_locale("ko")  # the checks read the Korean source texts
 	data = DataLoader.load_all()
 	test_data_tables()
 	test_default_pool()

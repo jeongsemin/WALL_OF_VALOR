@@ -19,6 +19,7 @@ const Bot = preload("res://tests/bot.gd")
 
 
 func _init() -> void:
+	TranslationServer.set_locale("ko")  # the checks read the Korean source texts
 	var runs := 100
 	var args := OS.get_cmdline_user_args()
 	if not args.is_empty():

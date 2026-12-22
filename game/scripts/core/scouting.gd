@@ -7,6 +7,7 @@ extends RefCounted
 ##   2  scout 2 — + faction and traits
 ##   3  scout 3 — + exact size and arrival day
 ##   Lv3 + Lv3 joint scouting also reveals the epic enemy or boss.
+const Loc = preload("res://scripts/core/loc.gd")
 
 
 ## Effective level of one or two scouts sent to the same direction.
@@ -43,7 +44,7 @@ static func best_prep_days(balance: Dictionary, level: int) -> int:
 
 static func size_class(count: int) -> String:
 	if count < 50:
-		return "소규모"
+		return Loc.t("소규모")
 	if count < 100:
-		return "중규모"
-	return "대규모"
+		return Loc.t("중규모")
+	return Loc.t("대규모")

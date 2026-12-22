@@ -23,6 +23,11 @@ window/size/viewport_height=900
 
 theme/custom_font="res://fonts/NanumGothic-Regular.ttf"
 
+[internationalization]
+
+locale/translations=PackedStringArray("res://locale/en.po")
+locale/fallback="ko"
+
 [rendering]
 
 renderer/rendering_method="gl_compatibility"

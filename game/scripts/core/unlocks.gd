@@ -6,17 +6,21 @@ extends RefCounted
 ## Each difficulty unlocks only some rarities (balance.json "unlocks"). A condition counts the
 ## moment it is met, even if the run is lost later; the card can go in the pool from the next run.
 
+const Loc = preload("res://scripts/core/loc.gd")
 const PATH := "user://progress.json"
 const DATA_PATH := "res://data/unlocks.json"
 const SPECIALS := ["cathedral", "mage_tower", "alchemy", "dragon"]
 
 static var _defs := {}
+static var _defs_lang := ""
 
 
 ## Condition id -> {id, text, requires | waiting}.
 static func defs() -> Dictionary:
-	if _defs.is_empty():
-		var data = JSON.parse_string(FileAccess.get_file_as_string(DATA_PATH))
+	if _defs.is_empty() or _defs_lang != Loc.language():
+		_defs = {}
+		_defs_lang = Loc.language()
+		var data = Loc.data(JSON.parse_string(FileAccess.get_file_as_string(DATA_PATH)))
 		for d in data.conditions:
 			_defs[d.id] = d
 	return _defs

@@ -2,6 +2,8 @@ extends RefCounted
 ## Reads the JSON tables in res://data. Balance values live there, not in code,
 ## so numbers from the design document can be tuned without touching scripts.
 
+const Loc = preload("res://scripts/core/loc.gd")
+
 
 static func load_json(path: String) -> Variant:
 	var text := FileAccess.get_file_as_string(path)
@@ -14,11 +16,12 @@ static func load_json(path: String) -> Variant:
 	return data
 
 
+## The texts in the data come translated into the current language (Loc).
 static func load_all() -> Dictionary:
-	var balance: Dictionary = load_json("res://data/balance.json")
-	balance.facilities = load_json("res://data/facilities.json")
+	var balance: Dictionary = Loc.data(load_json("res://data/balance.json"))
+	balance.facilities = Loc.data(load_json("res://data/facilities.json"))
 	return {
 		"balance": balance,
-		"cards": load_json("res://data/cards.json").cards,
-		"enemies": load_json("res://data/enemies.json").enemies,
+		"cards": Loc.data(load_json("res://data/cards.json").cards),
+		"enemies": Loc.data(load_json("res://data/enemies.json").enemies),
 	}

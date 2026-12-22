@@ -5,6 +5,8 @@ extends SceneTree
 ## Script errors show up in the output; the run ends with "UI smoke test done".
 
 func _init() -> void:
+	TranslationServer.set_locale("ko")  # the checks read the Korean source texts
+	preload("res://scripts/core/loc.gd").keep_locale = true
 	var main = load("res://scenes/main.tscn").instantiate()
 	main.unlock_path = "user://smoke_progress.json"
 	if FileAccess.file_exists(main.unlock_path):

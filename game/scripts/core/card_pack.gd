@@ -1,6 +1,7 @@
 extends RefCounted
 ## Card pack rules: rarity by year, 3 distinct cards from the run's pool,
 ## at least one active and one passive, falling back to a lower rarity when the pool has none.
+const Loc = preload("res://scripts/core/loc.gd")
 
 const RARITIES := ["common", "rare", "hero", "legend"]
 
@@ -68,19 +69,19 @@ static func validate_pool(pool: Array, balance: Dictionary) -> Array:
 	var rules: Dictionary = balance.cards.pool_rules
 	var problems: Array = []
 	if pool.size() != int(rules.size):
-		problems.append("카드 풀은 %d장이어야 합니다 (현재 %d장)" % [int(rules.size), pool.size()])
+		problems.append(Loc.t("카드 풀은 %d장이어야 합니다 (현재 %d장)") % [int(rules.size), pool.size()])
 	var actives := pool.filter(func(c): return c.kind == "active").size()
 	var passives := pool.filter(func(c): return c.kind == "passive").size()
 	var heroes := pool.filter(func(c): return c.rarity == "hero").size()
 	var legends := pool.filter(func(c): return c.rarity == "legend").size()
 	if actives < int(rules.min_active):
-		problems.append("액티브 카드가 %d장 이상 필요합니다" % int(rules.min_active))
+		problems.append(Loc.t("액티브 카드가 %d장 이상 필요합니다") % int(rules.min_active))
 	if passives < int(rules.min_passive):
-		problems.append("비액티브 카드가 %d장 이상 필요합니다" % int(rules.min_passive))
+		problems.append(Loc.t("비액티브 카드가 %d장 이상 필요합니다") % int(rules.min_passive))
 	if heroes > int(rules.max_hero):
-		problems.append("영웅 카드는 %d장까지입니다" % int(rules.max_hero))
+		problems.append(Loc.t("영웅 카드는 %d장까지입니다") % int(rules.max_hero))
 	if legends > int(rules.max_legend):
-		problems.append("전설 카드는 %d장까지입니다" % int(rules.max_legend))
+		problems.append(Loc.t("전설 카드는 %d장까지입니다") % int(rules.max_legend))
 	return problems
 
 
