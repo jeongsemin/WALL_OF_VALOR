@@ -136,6 +136,14 @@
   "_merchant": "떠돌이 상인 (시장 Lv3): 계절이 시작될 때 카드팩처럼 pack_size장을 뽑아 오고, 그 계절에 1장을 판매가의 price_mult배로 살 수 있다.",
   "merchant": { "price_mult": 3 },
 
+  "_seasons": "계절별 특성. monster_power_pct·invader_power_pct는 그 계절에 오는 침공의 적 전력(전투 날 기준), tax_pct는 세금, upkeep_pct는 병력 유지비, build_days_pct는 그 계절에 시작한 시설 건설·확장 기간을 바꾼다 (올림).",
+  "seasons": [
+    { "name": "봄", "text": "굶주린 몬스터가 깨어남: 몬스터 전력 +10%", "effect": { "monster_power_pct": 0.1 } },
+    { "name": "여름", "text": "원정 철: 침략군 전력 +10%", "effect": { "invader_power_pct": 0.1 } },
+    { "name": "가을", "text": "수확: 세금 +15%", "effect": { "tax_pct": 0.15 } },
+    { "name": "겨울", "text": "추위: 몬스터 전력 -20%, 침략군 전력 -10%, 병력 유지비 +15%(땔감), 건설 기간 +50%", "effect": { "monster_power_pct": -0.2, "invader_power_pct": -0.1, "upkeep_pct": 0.15, "build_days_pct": 0.5 } }
+  ],
+
   "_peace_events": "평화로운 계절의 사건: 침공이 없는 계절이 시작될 때 chance 확률로 일어난다 (from_year부터). 좋은/나쁜 사건 가중치에 그해 종류의 year_weight를 곱한다. 선택지가 있는 사건은 유저가 고를 때까지 시간이 멈춘다. 첫 선택지는 무언가를 쓰고, 마지막 선택지는 언제나 고를 수 있다. 세금 n일치는 그때의 하루 세금 기준. season_tax_pct는 그 계절이 끝날 때까지 세금을 바꾼다. heal이 true인 병력 손실은 시설의 heal_losses_pct(의무소)만큼 줄어든다.",
   "peace_events": {
     "chance": 0.4, "from_year": 2,

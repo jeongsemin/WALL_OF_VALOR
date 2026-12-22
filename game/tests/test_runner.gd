@@ -48,6 +48,7 @@ func _init() -> void:
 	test_bot_special()
 	test_new_card_effects()
 	test_peace_events()
+	test_seasons()
 	test_upkeep()
 	test_difficulty_presets()
 	test_full_run_simulation()
@@ -1646,6 +1647,48 @@ func test_peace_events() -> void:
 	b.balance.peace_events.chance = 1.0
 	Bot.play_run(b)
 	check(int(b.stats.get("peace_events", 0)) > 0 and b.pending_peace.is_empty(), "the bot answers peaceful-season events (%d)" % int(b.stats.get("peace_events", 0)))
+
+
+func test_seasons() -> void:
+	print("seasons: spring monsters, summer invaders, autumn tax, winter cold")
+	var s := RunState.new()
+	s.setup(data.balance, data.cards, data.enemies, 5)
+	s.troops = {"infantry": 30, "archer": 10, "cavalry": 0}
+	var names: Array = s.balance.seasons.map(func(x): return x.name)
+	check(names == ["봄", "여름", "가을", "겨울"], "four seasons in order")
+	var spring := 360
+	var summer := 450
+	var autumn := 540
+	var winter := 630
+	s.day = spring
+	var tax := s.daily_tax()
+	var upkeep := s.daily_upkeep()
+	var build: int = s.facility_cost("market").days
+	s.day = autumn
+	check(is_equal_approx(s.daily_tax(), tax * (1.0 + s.mod("tax_pct") + 0.15) / (1.0 + s.mod("tax_pct"))), "autumn: tax +15%")
+	s.day = winter
+	check(is_equal_approx(s.daily_upkeep(), upkeep * 1.15), "winter: upkeep +15%")
+	check(s.facility_cost("market").days == int(ceil(build * 1.5)), "winter: building takes 50%% longer (%d → %d)" % [build, s.facility_cost("market").days])
+	s.gold = 100000.0
+	s.start_expansion()
+	check(int(s.jobs.build.days_left) == int(ceil(float(s.balance.facilities.rules.expansions[0].days) * 1.5)), "winter: expanding takes 50% longer")
+	# Enemy power follows the season of the battle day, by faction.
+	var inv: Dictionary = s.invasions[0].duplicate(true)
+	inv.traits = []
+	inv.epic = ""
+	inv.boss = ""
+	inv.faction = "monster"
+	var powers := {}
+	for d in [spring, summer, autumn, winter]:
+		inv.day = d
+		powers[d] = float(Battle.resolve(s, inv, {}).enemy_power)
+	var base: float = powers[autumn]
+	check(is_equal_approx(powers[spring], base * 1.1) and is_equal_approx(powers[summer], base) and is_equal_approx(powers[winter], base * 0.8), "monsters: spring +10%, winter -20%")
+	inv.faction = "invader"
+	for d in [spring, summer, autumn, winter]:
+		inv.day = d
+		powers[d] = float(Battle.resolve(s, inv, {}).enemy_power)
+	check(is_equal_approx(powers[summer], base * 1.1) and is_equal_approx(powers[spring], base) and is_equal_approx(powers[winter], base * 0.9), "invaders: summer +10%, winter -10%")
 
 
 func test_new_card_effects() -> void:

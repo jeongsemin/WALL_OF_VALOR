@@ -39,6 +39,7 @@ static func resolve(state, inv: Dictionary, mods: Dictionary) -> Dictionary:
 	if inv.boss != "":
 		enemy_power += boss_power(state, inv)
 	enemy_power += float(inv.get("extra_power", 0.0))  # the second epic of a pincer
+	enemy_power *= 1.0 + state.season_enemy_pct(inv)  # spring monsters, summer invaders, winter cold
 	var enemy_cut: float = float(mods.get("enemy_dmg", 0.0)) + state.field_mod("enemy_dmg_auto") + state.mod("enemy_cut_pct")
 	if "swarm" in traits or "siege" in traits:
 		enemy_cut += state.mod("catapult")

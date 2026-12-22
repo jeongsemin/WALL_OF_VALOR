@@ -367,6 +367,7 @@ func _refresh_status() -> void:
 	var wall_pct: float = 100.0 * s.wall_hp / s.wall_max()
 	var lines: Array = [
 		"[b]%s[/b] · 난이도 %s" % [s.date_text(), Difficulty.label(s.balance, s.difficulty)],
+		"[color=#8a919c]%s: %s[/color]" % [s.season_name(), s.season_rules().text],
 		"골드 %d  (하루: 세금 +%.1f · 유지비 -%.1f = %s%.1f)" % [
 			s.gold, s.daily_tax(), s.daily_upkeep(), "+" if s.daily_net() >= 0 else "", s.daily_net()],
 		"명성 %d · 승리한 전투 %d (완승 %d)" % [s.fame, s.battles_won,

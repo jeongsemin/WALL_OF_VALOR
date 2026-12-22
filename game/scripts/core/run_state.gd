@@ -162,6 +162,27 @@ func season_name() -> String:
 	return ["봄", "여름", "가을", "겨울"][season_index()]
 
 
+## The season's trait (balance.seasons), for today or for day d.
+func season_rules(d: int = -1) -> Dictionary:
+	if d < 0:
+		d = day
+	return balance.seasons[(d % days_per_year()) / int(balance.days_per_season)]
+
+
+func season_mod(key: String, d: int = -1) -> float:
+	return float(season_rules(d).effect.get(key, 0.0))
+
+
+## Enemy power change of the season an invasion arrives in, for its faction.
+func season_enemy_pct(inv: Dictionary) -> float:
+	return season_mod(String(inv.get("faction", "")) + "_power_pct", int(inv.get("day", day)))
+
+
+## Build days in this season (winter is slower).
+func season_days(days: int) -> int:
+	return int(ceil(days * (1.0 + season_mod("build_days_pct"))))
+
+
 func date_text() -> String:
 	return "%d년 차 %s %d일" % [year(), season_name(), day_in_season()]
 
@@ -183,7 +204,7 @@ func mod(key: String) -> float:
 
 
 func daily_tax() -> float:
-	return residents * float(balance.tax_per_resident_per_day) * (1.0 + mod("tax_pct") + year_tax_bonus() + season_tax_pct)
+	return residents * float(balance.tax_per_resident_per_day) * (1.0 + mod("tax_pct") + year_tax_bonus() + season_tax_pct + season_mod("tax_pct"))
 
 
 ## An abundant year raises the tax.
@@ -203,7 +224,7 @@ func daily_upkeep(extra_unit: String = "", extra_count: int = 0) -> float:
 	total += elite_count() * float(balance.elite.upkeep_per_day)
 	if extra_unit != "":
 		total += extra_count * float(rates[extra_unit])
-	return total
+	return total * (1.0 + season_mod("upkeep_pct"))
 
 
 func daily_net() -> float:
@@ -892,9 +913,9 @@ func facility_cost(id: String, index: int = -1) -> Dictionary:
 		return {}
 	if is_special(id):
 		var row: Dictionary = facility_def(id).levels[next - 1]
-		return {"level": next, "days": int(row.days), "cost": tax_days(float(row.cost_tax_days))}
+		return {"level": next, "days": season_days(int(row.days)), "cost": tax_days(float(row.cost_tax_days))}
 	var rules: Dictionary = balance.facilities.rules
-	return {"level": next, "days": int(rules.general_build_days),
+	return {"level": next, "days": season_days(int(rules.general_build_days)),
 		"cost": tax_days(float(rules.general_cost_tax_days[next - 1]))}
 
 
@@ -979,8 +1000,9 @@ func start_expansion() -> String:
 	if gold < cost:
 		return "골드가 부족합니다 (%d 필요)." % cost
 	gold -= cost
-	jobs.build = {"kind": "expand", "days_left": int(row.days)}
-	_log("마을 %d차 확장 시작: %d일, %d골드." % [expansions + 1, int(row.days), cost])
+	var days := season_days(int(row.days))
+	jobs.build = {"kind": "expand", "days_left": days}
+	_log("마을 %d차 확장 시작: %d일, %d골드." % [expansions + 1, days, cost])
 	return ""
 
 
@@ -1335,6 +1357,7 @@ func hold_festival() -> String:
 
 func _season_start() -> void:
 	season_tax_pct = 0.0
+	_log("[b]%s[/b]이 왔습니다. %s" % [season_name(), season_rules().text])
 	if season_index() == 0:
 		_bard_visit()
 	_merchant_visit()
