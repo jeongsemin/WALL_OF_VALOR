@@ -86,14 +86,14 @@
   ],
 
   "special": [
-    { "id": "cathedral", "name": "성당", "school": "신성", "upkeep_tax_days_per_season": 2, "needs_expansions": 0,
-      "levels": [ { "days": 10, "cost_tax_days": 15 , "text": "성벽 피해 -5% (신성 보호)", "effect": {"def_pct": 0.05} }, { "days": 10, "cost_tax_days": 30 , "text": "성벽 피해 -8%", "effect": {"def_pct": 0.08} }, { "days": 15, "cost_tax_days": 60 , "text": "성벽 피해 -12%", "effect": {"def_pct": 0.12} } ] },
-    { "id": "mage_tower", "name": "마법사의 탑", "school": "비전", "upkeep_tax_days_per_season": 2, "needs_expansions": 0,
-      "levels": [ { "days": 10, "cost_tax_days": 15 , "text": "적 전력 -5% (마법 견제)", "effect": {"enemy_cut_pct": 0.05} }, { "days": 10, "cost_tax_days": 30 , "text": "적 전력 -8%", "effect": {"enemy_cut_pct": 0.08} }, { "days": 15, "cost_tax_days": 60 , "text": "적 전력 -12%", "effect": {"enemy_cut_pct": 0.12} } ] },
+    { "id": "cathedral", "name": "성당", "school": "신성", "upkeep_tax_days_per_season": 1, "needs_expansions": 0,
+      "levels": [ { "days": 10, "cost_tax_days": 8 , "text": "성벽 피해 -6% (신성 보호)", "effect": {"def_pct": 0.06} }, { "days": 10, "cost_tax_days": 15 , "text": "성벽 피해 -10%", "effect": {"def_pct": 0.10} }, { "days": 15, "cost_tax_days": 30 , "text": "성벽 피해 -15%", "effect": {"def_pct": 0.15} } ] },
+    { "id": "mage_tower", "name": "마법사의 탑", "school": "비전", "upkeep_tax_days_per_season": 1, "needs_expansions": 0,
+      "levels": [ { "days": 10, "cost_tax_days": 8 , "text": "적 전력 -5% (마법 견제)", "effect": {"enemy_cut_pct": 0.05} }, { "days": 10, "cost_tax_days": 15 , "text": "적 전력 -8%", "effect": {"enemy_cut_pct": 0.08} }, { "days": 15, "cost_tax_days": 30 , "text": "적 전력 -12%", "effect": {"enemy_cut_pct": 0.12} } ] },
     { "id": "alchemy", "name": "연금술 공방", "school": "연금", "upkeep_tax_days_per_season": 1, "needs_expansions": 0,
       "levels": [ { "days": 7, "cost_tax_days": 10 , "text": "세금 +3% (연금 상품)", "effect": {"tax_pct": 0.03} }, { "days": 10, "cost_tax_days": 20 , "text": "세금 +6%", "effect": {"tax_pct": 0.06} }, { "days": 15, "cost_tax_days": 45 , "text": "세금 +10%", "effect": {"tax_pct": 0.1} } ] },
-    { "id": "dragon", "name": "용 사육장", "school": "용", "upkeep_tax_days_per_season": 5, "needs_expansions": 3,
-      "levels": [ { "days": 20, "cost_tax_days": 45 , "text": "병력 공격력 +12% (용의 위압)", "effect": {"atk_pct": 0.12} }, { "days": 10, "cost_tax_days": 30 , "text": "병력 공격력 +22%", "effect": {"atk_pct": 0.22} }, { "days": 15, "cost_tax_days": 60 , "text": "병력 공격력 +35%", "effect": {"atk_pct": 0.35} } ] }
+    { "id": "dragon", "name": "용 사육장", "school": "용", "upkeep_tax_days_per_season": 3, "needs_expansions": 3,
+      "levels": [ { "days": 20, "cost_tax_days": 30 , "text": "병력 공격력 +12% (용의 위압)", "effect": {"atk_pct": 0.12} }, { "days": 10, "cost_tax_days": 20 , "text": "병력 공격력 +22%", "effect": {"atk_pct": 0.22} }, { "days": 15, "cost_tax_days": 40 , "text": "병력 공격력 +35%", "effect": {"atk_pct": 0.35} } ] }
   ],
   "_special_note": "Special facilities have their own places (special_cap), not building slots. Each level has a lasting effect like a general facility, paused while its upkeep is unpaid; enemy_cut_pct lowers the enemy power in battle.",
   "special_rarity_by_level": [ ["common", "rare"], ["common", "rare", "hero"], ["common", "rare", "hero", "legend"] ]
