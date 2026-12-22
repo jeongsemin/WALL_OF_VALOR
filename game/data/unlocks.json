@@ -112,6 +112,126 @@
    ]
   },
   {
+   "id": "survive_5",
+   "text": "5년 생존",
+   "requires": [
+    {
+     "stat": "years",
+     "min": 5
+    }
+   ]
+  },
+  {
+   "id": "relief_3",
+   "text": "한 판에서 흉년을 구휼로 3번 넘기기",
+   "requires": [
+    {
+     "stat": "peace_famine_0",
+     "min": 3
+    }
+   ]
+  },
+  {
+   "id": "migrants_3",
+   "text": "한 판에서 이주민을 3번 받아들이기",
+   "requires": [
+    {
+     "stat": "peace_migrants_0",
+     "min": 3
+    }
+   ]
+  },
+  {
+   "id": "festivals_3",
+   "text": "한 판에서 축제 3번",
+   "requires": [
+    {
+     "stat": "festivals",
+     "min": 3
+    }
+   ]
+  },
+  {
+   "id": "monster_wins_8",
+   "text": "한 판에서 몬스터 전투 8번 승리",
+   "requires": [
+    {
+     "stat": "monster_wins",
+     "min": 8
+    }
+   ]
+  },
+  {
+   "id": "summer_wins_3",
+   "text": "한 판에서 여름 전투 3번 승리",
+   "requires": [
+    {
+     "stat": "wins_summer",
+     "min": 3
+    }
+   ]
+  },
+  {
+   "id": "winter_wins_3",
+   "text": "한 판에서 겨울 전투 3번 승리",
+   "requires": [
+    {
+     "stat": "wins_winter",
+     "min": 3
+    }
+   ]
+  },
+  {
+   "id": "peace_events_10",
+   "text": "한 판에서 평화로운 계절의 사건 10번 겪기",
+   "requires": [
+    {
+     "stat": "peace_events",
+     "min": 10
+    }
+   ]
+  },
+  {
+   "id": "bandits_3",
+   "text": "한 판에서 도적 떼를 기병으로 3번 쫓아내기",
+   "requires": [
+    {
+     "stat": "peace_bandits_0",
+     "min": 3
+    }
+   ]
+  },
+  {
+   "id": "plague_2",
+   "text": "한 판에서 역병 2번 겪기",
+   "requires": [
+    {
+     "stat": "peace_plague",
+     "min": 2
+    }
+   ]
+  },
+  {
+   "id": "mercenaries_3",
+   "text": "한 판에서 떠돌이 용병 3번 고용",
+   "requires": [
+    {
+     "stat": "peace_mercenaries_0",
+     "min": 3
+    }
+   ]
+  },
+  {
+   "id": "scouted_wins_5",
+   "text": "한 판에서 정찰로 알아낸 침공 5번 승리",
+   "requires": [
+    {
+     "stat": "scouted_wins",
+     "min": 5
+    }
+   ]
+  },
+  {
    "id": "near_death_win",
    "text": "성벽 HP 10% 이하로 버틴 전투에서 승리",
    "requires": [

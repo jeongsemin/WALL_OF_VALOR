@@ -32,6 +32,8 @@ static func resolve(state, inv: Dictionary, mods: Dictionary) -> Dictionary:
 	my_power *= 1.0 + state.mod("dragon_power_pct") + state.whelp_power()
 	if "flying" in traits:
 		my_power *= 1.0 + state.mod("flying_power_pct")
+	if inv.get("faction", "") == "monster":
+		my_power *= 1.0 + state.mod("vs_monster_pct")
 
 	var enemy_power: float = inv.count * float(b.enemy_unit_power)
 	if inv.epic != "":
@@ -41,6 +43,9 @@ static func resolve(state, inv: Dictionary, mods: Dictionary) -> Dictionary:
 	enemy_power += float(inv.get("extra_power", 0.0))  # the second epic of a pincer
 	enemy_power *= 1.0 + state.season_enemy_pct(inv)  # spring monsters, summer invaders, winter cold
 	var enemy_cut: float = float(mods.get("enemy_dmg", 0.0)) + state.field_mod("enemy_dmg_auto") + state.mod("enemy_cut_pct")
+	# The snow ambush card hits twice as hard in winter.
+	var winter: bool = state.season_index_at(int(inv.get("day", state.day))) == 3
+	enemy_cut += float(mods.get("enemy_dmg_winter", 0.0)) * (2.0 if winter else 1.0)
 	if "swarm" in traits or "siege" in traits:
 		enemy_cut += state.mod("catapult")
 	enemy_power *= max(0.3, 1.0 - enemy_cut)

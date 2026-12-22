@@ -50,6 +50,7 @@ func _init() -> void:
 	test_peace_events()
 	test_seasons()
 	test_royal_guard()
+	test_natural_unlock_cards()
 	test_upkeep()
 	test_difficulty_presets()
 	test_full_run_simulation()
@@ -67,10 +68,10 @@ func check(cond: bool, what: String) -> void:
 func test_data_tables() -> void:
 	print("data tables")
 	var cards: Array = data.cards
-	check(cards.size() == 69, "69 cards (got %d)" % cards.size())
-	check(cards.filter(func(c): return c.facility == null).size() == 49, "49 cards that need no special facility")
+	check(cards.size() == 81, "81 cards (got %d)" % cards.size())
+	check(cards.filter(func(c): return c.facility == null).size() == 61, "61 cards that need no special facility")
 	check(cards.filter(func(c): return c.facility != null).size() == 20, "20 fantasy cards")
-	check(cards.filter(func(c): return c.unlock != null).size() == 44, "44 cards to unlock (all but the 25 starters)")
+	check(cards.filter(func(c): return c.unlock != null).size() == 56, "56 cards to unlock (all but the 25 starters)")
 	var ids := {}
 	for c in cards:
 		check(not ids.has(c.id), "unique card id " + c.id)
@@ -177,7 +178,7 @@ func test_unlocks() -> void:
 	s.day = 10 * s.days_per_year() - 1
 	check(not "survive_10" in Unlocks.achieved(s), "not yet on the last day of year 10")
 	s.day += 1
-	check(Unlocks.achieved(s) == ["survive_10"], "ten years survived on day 0 of year 11")
+	check(Unlocks.achieved(s) == ["survive_10", "survive_5"], "ten years survived on day 0 of year 11 (five too)")
 	s.fame = 2500
 	check("fame_2500" in Unlocks.achieved(s), "fame 2,500 counts at exactly 2,500 (hero, normal)")
 	s.facilities.append({"id": "cathedral", "level": 2})
@@ -195,7 +196,7 @@ func test_unlocks() -> void:
 	e.setup(data.balance, data.cards, data.enemies, 9, [], "easy")
 	e.day = 10 * e.days_per_year()
 	e.fame = 4000
-	check(Unlocks.achieved(e) == ["survive_10"], "easy unlocks the rare card: %s" % str(Unlocks.achieved(e)))
+	check(Unlocks.achieved(e) == ["survive_10", "survive_5"], "easy unlocks the common and rare cards: %s" % str(Unlocks.achieved(e)))
 	check(Unlocks.blocked(e) == ["fame_2500"], "easy blocks the hero card")
 
 	# Hard: legends at a clear with their condition.
@@ -1718,6 +1719,106 @@ func test_royal_guard() -> void:
 		deaths[guard] = int(s.stats.get("staff_deaths", 0)) + int(s.stats.get("staff_injuries", 0))
 	var ratio: float = float(deaths[true]) / max(1.0, float(deaths[false]))
 	check(ratio > 0.4 and ratio < 0.6, "casualties with the guard: %d vs %d without (%.2f)" % [deaths[true], deaths[false], ratio])
+
+
+func test_natural_unlock_cards() -> void:
+	print("natural unlock cards: a pool without the starters, seasons and events")
+	var by_id := {}
+	for c in data.cards:
+		by_id[c.id] = c
+	# The common and rare cards that open while playing are enough for a pool of their own.
+	var natural: Array = data.cards.filter(func(c): return c.unlock != null and c.rarity in ["common", "rare"])
+	var act: Array = natural.filter(func(c): return c.kind == "active").map(func(c): return c.id)
+	var pas: Array = natural.filter(func(c): return c.kind == "passive").map(func(c): return c.id)
+	check(act.size() >= 10 and pas.size() >= 10 and natural.size() >= 25, "natural unlocks: %d active, %d passive" % [act.size(), pas.size()])
+	var pool: Array = (act + pas).slice(0, 25)
+	var opened: Array = natural.map(func(c): return c.unlock)
+	check(CardPool.problems(pool, by_id, data.balance, opened).is_empty(), "a pool of natural unlocks only is valid: %s" % str(CardPool.problems(pool, by_id, data.balance, opened)))
+
+	var s := RunState.new()
+	s.setup(data.balance, data.cards, data.enemies, 31)
+	s.troops = {"infantry": 30, "archer": 10, "cavalry": 10}
+	var autumn := 540
+	var winter := 630
+	# Firewood stores: no winter upkeep rise.
+	s.day = winter
+	var up := s.daily_upkeep()
+	s.field = [{"id": "firewood_store", "enhanced": false}]
+	check(is_equal_approx(s.daily_upkeep(), up / 1.15), "firewood stores: winter upkeep back to normal")
+	# Harvest festival: the autumn bonus doubles.
+	s.field = []
+	s.day = autumn
+	var bonus := s.season_tax_bonus()
+	s.field = [{"id": "harvest_festival", "enhanced": false}]
+	check(is_equal_approx(s.season_tax_bonus(), bonus * 2.0), "harvest festival: autumn tax +15% → +30%")
+	s.day = winter
+	check(is_equal_approx(s.season_tax_bonus(), 0.0), "harvest festival does nothing outside autumn")
+	# Relief granary: event costs halved. Settlers' quarter: more migrants stay.
+	s.field = []
+	s.pending_peace = _peace(s, "famine")
+	var cost := s.peace_option_cost(0)
+	s.field = [{"id": "relief_granary", "enhanced": false}, {"id": "settlers_quarter", "enhanced": false}]
+	check(is_equal_approx(s.peace_option_cost(0), s.tax_days(7.5)) and s.peace_option_cost(0) < cost, "relief granary: famine relief costs half")
+	s.gold = 10000.0
+	var residents := s.residents
+	s.pending_peace = _peace(s, "migrants")
+	s.choose_peace(0)
+	check(s.residents == residents + 20, "settlers' quarter: migrants +10 more")
+	# Hunters' lodge against monsters only; night watch against all.
+	s.field = []
+	var inv: Dictionary = s.invasions[0].duplicate(true)
+	inv.traits = []
+	inv.epic = ""
+	inv.boss = ""
+	inv.day = autumn
+	inv.faction = "monster"
+	var mine: float = Battle.resolve(s, inv, {}).my_power
+	var theirs: float = Battle.resolve(s, inv, {}).enemy_power
+	s.field = [{"id": "hunters_lodge", "enhanced": false}, {"id": "night_watch", "enhanced": false}]
+	check(is_equal_approx(Battle.resolve(s, inv, {}).my_power, mine * 1.1), "hunters' lodge: +10% against monsters")
+	check(is_equal_approx(Battle.resolve(s, inv, {}).enemy_power, theirs * 0.95), "night watch: enemy -5%")
+	inv.faction = "invader"
+	check(is_equal_approx(Battle.resolve(s, inv, {}).my_power, mine), "hunters' lodge does not help against invaders")
+	s.field = []
+	# Snow ambush: twice as strong in winter.
+	var mods := {"enemy_dmg_winter": 0.15}
+	check(is_equal_approx(Battle.resolve(s, inv, mods).enemy_power, theirs * 0.85), "snow ambush: -15% in autumn")
+	inv.day = winter
+	var winter_power: float = Battle.resolve(s, inv, {}).enemy_power
+	check(is_equal_approx(Battle.resolve(s, inv, mods).enemy_power, winter_power * 0.7), "snow ambush: -30% in winter")
+	# Special levy: gold now, less tax this season.
+	s.day = autumn
+	s.hand = ["special_levy"]
+	var gold := s.gold
+	var gain := s.tax_days(30)
+	check(s.use_card("special_levy") == "" and is_equal_approx(s.gold, gold + gain) and is_equal_approx(s.season_tax_pct, -0.1), "special levy: 30 tax days, -10% tax this season")
+	# Field hospital: 30% of this battle's losses come back.
+	var b := RunState.new()
+	b.setup(data.balance, data.cards, data.enemies, 31)
+	b.troops = {"infantry": 40, "archer": 0, "cavalry": 0}
+	var bi: Dictionary = b.invasions[0]
+	b.day = int(bi.day)
+	b.pending_battle = bi
+	var est: Dictionary = Battle.resolve(b, bi, {"heal_now": 0.3})
+	b.battle_mods = {"heal_now": 0.3}
+	b.fight()
+	var lost: int = est.losses.infantry
+	check(b.troops.infantry == 40 - lost + int(round(lost * 0.3)), "field hospital: %d lost, %d back" % [lost, int(round(lost * 0.3))])
+	# The conditions read run stats.
+	var u := RunState.new()
+	u.setup(data.balance, data.cards, data.enemies, 31)
+	for pair in [["monster_wins", 8, "monster_wins_8"], ["wins_winter", 3, "winter_wins_3"], ["wins_summer", 3, "summer_wins_3"],
+			["peace_famine_0", 3, "relief_3"], ["peace_migrants_0", 3, "migrants_3"], ["peace_bandits_0", 3, "bandits_3"],
+			["peace_mercenaries_0", 3, "mercenaries_3"], ["peace_plague", 2, "plague_2"], ["peace_events", 10, "peace_events_10"],
+			["scouted_wins", 5, "scouted_wins_5"]]:
+		u.stats[pair[0]] = int(pair[1]) - 1
+		check(not pair[2] in Unlocks.achieved(u), "%s: not yet" % pair[2])
+		u.stats[pair[0]] = int(pair[1])
+		check(pair[2] in Unlocks.achieved(u), "%s: met" % pair[2])
+	# A won battle counts its season and faction.
+	check(int(b.stats.get("monster_wins", 0)) + int(b.stats.get("invader_wins", 0)) == 1, "a win counts for its faction")
+	var season_key: String = "wins_" + ["spring", "summer", "autumn", "winter"][b.season_index_at(int(bi.day))]
+	check(int(b.stats.get(season_key, 0)) == 1, "a win counts for its season (%s)" % season_key)
 
 
 func test_new_card_effects() -> void:

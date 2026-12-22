@@ -173,6 +173,27 @@ func season_mod(key: String, d: int = -1) -> float:
 	return float(season_rules(d).effect.get(key, 0.0))
 
 
+## The season's tax change (autumn); the harvest festival card raises it.
+func season_tax_bonus() -> float:
+	var pct := season_mod("tax_pct")
+	if pct > 0.0:
+		pct *= 1.0 + mod("harvest_tax_mult")
+	return pct
+
+
+## The season's troop upkeep change (winter); firewood stores take it away.
+func season_upkeep_pct() -> float:
+	var pct := season_mod("upkeep_pct")
+	if pct > 0.0:
+		pct *= max(0.0, 1.0 - mod("winter_upkeep_cut"))
+	return pct
+
+
+## 0 spring .. 3 winter, for day d.
+func season_index_at(d: int) -> int:
+	return (d % days_per_year()) / int(balance.days_per_season)
+
+
 ## Enemy power change of the season an invasion arrives in, for its faction.
 func season_enemy_pct(inv: Dictionary) -> float:
 	return season_mod(String(inv.get("faction", "")) + "_power_pct", int(inv.get("day", day)))
@@ -204,7 +225,7 @@ func mod(key: String) -> float:
 
 
 func daily_tax() -> float:
-	return residents * float(balance.tax_per_resident_per_day) * (1.0 + mod("tax_pct") + year_tax_bonus() + season_tax_pct + season_mod("tax_pct"))
+	return residents * float(balance.tax_per_resident_per_day) * (1.0 + mod("tax_pct") + year_tax_bonus() + season_tax_pct + season_tax_bonus())
 
 
 ## An abundant year raises the tax.
@@ -224,7 +245,7 @@ func daily_upkeep(extra_unit: String = "", extra_count: int = 0) -> float:
 	total += elite_count() * float(balance.elite.upkeep_per_day)
 	if extra_unit != "":
 		total += extra_count * float(rates[extra_unit])
-	return total * (1.0 + season_mod("upkeep_pct"))
+	return total * (1.0 + season_upkeep_pct())
 
 
 func daily_net() -> float:
@@ -1454,7 +1475,7 @@ func peace_option_check(index: int) -> String:
 ## Gold an option of the waiting event costs up front.
 func peace_option_cost(index: int) -> float:
 	var o: Dictionary = pending_peace.options[index]
-	var cost := tax_days(float(o.get("cost_tax_days", 0.0)))
+	var cost := tax_days(float(o.get("cost_tax_days", 0.0)) * (1.0 - min(0.9, mod("event_cost_cut"))))
 	if o.has("hire"):
 		cost += round(float(balance.prep.hire_cost_per_unit[o.hire.unit]) * int(o.hire.count) * float(o.hire.cost_mult))
 	return cost
@@ -1504,7 +1525,7 @@ func _apply_peace(e: Dictionary) -> String:
 		wall_hp = max(1.0, wall_hp - dmg)
 		said += " (성벽 -%d)" % int(dmg)
 	if e.has("residents"):
-		event_residents += int(e.residents)
+		event_residents += int(e.residents) + int(mod("migrant_residents_plus"))
 		_refresh_residents()
 	if e.has("hire"):
 		troops[e.hire.unit] += int(e.hire.count)
@@ -2130,9 +2151,9 @@ const COUNTER_HINTS := {
 }
 const REPORT_NEEDS := {
 	"wall": ["wall_heal_pct", "wall_reduce", "def_pct", "wall_max_pct", "outer_wall_max_pct", "repair_days_minus"],
-	"power": ["atk_pct", "atk_buff", "temp_troops", "enemy_dmg", "enemy_dmg_auto", "troop_cap", "archer_power_pct", "cavalry_power_pct"],
+	"power": ["atk_pct", "atk_buff", "temp_troops", "enemy_dmg", "enemy_dmg_auto", "enemy_dmg_winter", "enemy_cut_pct", "vs_monster_pct", "troop_cap", "archer_power_pct", "cavalry_power_pct"],
 	"scout": ["reveal_next", "scout_instant_report", "scout_death_reduce", "scout_range_plus"],
-	"gold": ["tax_pct", "bounty_pct", "gold_tax_days"],
+	"gold": ["tax_pct", "bounty_pct", "gold_tax_days", "harvest_tax_mult", "winter_upkeep_cut"],
 }
 const NEED_REASONS := {
 	"wall": "성벽을 지키는 데", "power": "전력을 올리는 데", "scout": "적을 미리 아는 데", "gold": "살림에",
@@ -2314,6 +2335,8 @@ func use_card(card_id: String, sell_target := "") -> String:
 				wall_hp = min(wall_max(), wall_hp + wall_max() * float(e[key]))
 			"gold_tax_days":
 				gold += tax_days(float(e[key]))
+			"season_tax_pct":
+				season_tax_pct += float(e[key])
 			"reveal_next":
 				_reveal_next(int(e[key]))
 			"support_now":
@@ -2451,6 +2474,7 @@ func fight() -> Dictionary:
 	var est: Dictionary = Battle.resolve(self, view, {}) if int(inv.get("known", 0)) >= 3 else {}
 	var used_cards := not battle_mods.is_empty()
 	var r := Battle.resolve(self, view, battle_mods)
+	var heal: float = min(1.0, mod("heal_losses_pct") + float(battle_mods.get("heal_now", 0.0)))
 	inv.fought = true
 	pending_battle = {}
 	battle_mods = {}
@@ -2462,7 +2486,7 @@ func fight() -> Dictionary:
 	wall_hp -= r.wall_damage
 	var healed := 0
 	for k in r.losses:
-		var back := int(round(int(r.losses[k]) * mod("heal_losses_pct")))
+		var back := int(round(int(r.losses[k]) * heal))
 		troops[k] = max(0, troops[k] - int(r.losses[k]) + back)
 		healed += back
 	var f: Dictionary = balance.fame
@@ -2494,7 +2518,7 @@ func fight() -> Dictionary:
 	_log("[b]전투 결과[/b] (%s, %s): 아군 전력 %d vs 적 %d · 성벽 피해 %d · 병력 손실 %d · 현상금 +%d" % [
 		FACTION_NAMES[inv.faction], ", ".join(names), r.my_power, r.enemy_power, r.wall_damage, lost, bounty])
 	if healed > 0:
-		_log("의무소에서 부상병 %d명이 회복했습니다." % healed)
+		_log("부상병 %d명이 회복했습니다." % healed)
 	if elite > 0:
 		elite = clampi(elite - int(r.get("elite_losses", 0)), 0, troop_total())
 
@@ -2522,6 +2546,9 @@ func fight() -> Dictionary:
 		add_stat(inv.event + "_wins")
 	if inv.faction == "invader":
 		add_stat("invader_wins")
+	else:
+		add_stat("monster_wins")
+	add_stat("wins_" + ["spring", "summer", "autumn", "winter"][season_index()])
 	if "flying" in inv.traits:
 		add_stat("flying_wins")
 	if int(inv.get("known", -1)) >= 1:
