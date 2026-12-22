@@ -8,6 +8,7 @@ extends SceneTree
 ## BOT_EXPANSIONS=<n> changes how many times it expands (3 by default; each one is a building slot).
 ## BOT_SPECIAL=<facility id> has it build that special facility, Lv1 right after the training ground
 ## (its usable cards replace the weakest default cards in the pool).
+## BOT_SWAP=armory:infirmary,market:plaza has it build the second facility wherever its build order names the first.
 ## BOT_COUNTER=1 has it hire to counter the scouted traits of the next attackers.
 
 const DataLoader = preload("res://scripts/core/data_loader.gd")
@@ -38,6 +39,11 @@ func _init() -> void:
 	if OS.get_environment("BOT_SPECIAL") != "":
 		Bot.build_special = OS.get_environment("BOT_SPECIAL")
 		print("the bot builds %s up to Lv3 (Lv1 right after the training ground), with its cards in the pool" % Bot.build_special)
+	if OS.get_environment("BOT_SWAP") != "":
+		for pair in OS.get_environment("BOT_SWAP").split(","):
+			var ab: PackedStringArray = pair.split(":")
+			Bot.swaps[ab[0]] = ab[1]
+		print("the bot builds in place of: %s" % str(Bot.swaps))
 	if OS.get_environment("BOT_COUNTER") == "1":
 		Bot.use_counters = true
 		print("the bot hires to counter the scouted traits")
@@ -74,6 +80,10 @@ func _init() -> void:
 					picks.append(str(int(r.peace.get("peace_%s_%d" % [e.id, i], 0))))
 				text += " (%s)" % "/".join(picks)
 			parts.append(text)
+		var lv: Array = []
+		for id in r.levels:
+			lv.append("%s %.1f" % [id, r.levels[id]])
+		print("  facility levels at the end (average): %s" % ", ".join(lv))
 		print("  peaceful-season events: %.1f a run · %s" % [float(r.peace.get("peace_events", 0)) / runs, ", ".join(parts)])
 		if Bot.build_special != "":
 			print("  %s: built in %d runs (average year %.1f), level at the end %.1f, its cards used %.1f a run, seasons its upkeep went unpaid %.1f a run" % [
@@ -104,6 +114,7 @@ static func simulate(data: Dictionary, key: String, runs: int) -> Dictionary:
 	var support_received := 0
 	var bosses := {"epic_battles": 0, "epic_lost": 0, "plain_lost": 0, "boss_mid": 0, "boss_mid_lost": 0, "boss_final": 0, "boss_final_lost": 0}
 	var peace := {}  # stats "peace_*" summed over the runs
+	var levels := {}  # facility id -> level summed at the end of the runs
 	var army := {"end_cavalry": 0.0, "end_troops": 0.0, "end_elite": 0.0, "elite_trainings": 0.0, "cav_sent": 0.0, "cav_intervene": 0.0, "cav_loot": 0.0, "counter_hires": 0.0, "counter_swaps": 0.0, "sp_built": 0.0, "sp_year": 0.0, "sp_level": 0.0, "sp_cards": 0.0, "sp_unpaid": 0.0}
 	var ev := {"staff_deaths": 0, "staff_injuries": 0, "successors": 0, "clashes": 0, "clash_draws": 0, "clash_wins": 0, "clash_defeats": 0, "pincers": 0, "pincer_wins": 0, "pincer_defeats": 0}
 	for seed_value in range(1, runs + 1):
@@ -164,6 +175,8 @@ static func simulate(data: Dictionary, key: String, runs: int) -> Dictionary:
 			army.sp_level += float(lv) / runs
 			army.sp_cards += float(s.stats.get("school_cards_" + Bot.build_special, 0)) / runs
 			army.sp_unpaid += float(s.stats.get("special_unpaid_seasons", 0)) / runs
+		for f in s.facilities:
+			levels[f.id] = float(levels.get(f.id, 0.0)) + float(f.level) / runs
 		for k in s.stats:
 			if String(k).begins_with("peace_"):
 				peace[k] = int(peace.get(k, 0)) + int(s.stats[k])
@@ -189,5 +202,5 @@ static func simulate(data: Dictionary, key: String, runs: int) -> Dictionary:
 		"outer_falls": float(outer_falls) / max(1, outer_built), "outer_safe": outer_safe,
 		"support_requests": support_requests, "support_received": support_received,
 		"outer_battles": outer_battles, "outer_fall_total": outer_fall_total,
-		"peace": peace,
+		"peace": peace, "levels": levels,
 	}.merged(ev).merged(army).merged(bosses)

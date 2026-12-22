@@ -2,6 +2,8 @@
   "_note": "Facilities from docs/design.md. effect: values the prototype simulates at that level (a level's numbers replace the previous level's, they do not add up). note: parts of a level that need systems the prototype does not have yet.",
 
   "rules": {
+    "_infirmary_cathedral": "의무소와 성당이 함께 있으면 치료 효과가 커진다: 부상병 비율 +wounded_pct_plus, 부상병 복귀와 참모 치료 기간 -days_minus일 (최소 1일).",
+    "infirmary_cathedral": { "wounded_pct_plus": 0.1, "days_minus": 2 },
     "base_slots": 5,
     "max_inner_slots": 8,
     "base_residents": 100,
@@ -20,12 +22,12 @@
     "_outer_wall": "외성: 3회 확장 뒤 지을 수 있다. 서 있는 동안 전투 피해를 먼저 받는다 (피해 비율 x 외성 최대 HP). 무너지면 남은 피해 비율의 spill_to_inner만큼 내성이 받고, 외성 자리의 시설이 파손되며, 몬스터면 주민 일부가 피난하고 침략군이면 국고 일부를 빼앗긴다. 재건 비용은 함락 직전 세금 기준. 외성이 받는 피해는 damage_mult배 (난이도마다 다름).",
     "outer_wall": {
       "needs_expansions": 3, "build_days": 30, "cost_tax_days": 270,
-      "max_hp_pct": 0.8, "upkeep_tax_days_per_season": 10, "unpaid_hp_loss": 0.25,
+      "max_hp_pct": 0.8, "upkeep_tax_days_per_season": 6, "unpaid_hp_loss": 0.25,
       "spill_to_inner": 0.5, "monster_refugees": 0.2, "invader_plunder": 0.3,
       "rebuild_days": 20, "rebuild_cost_tax_days": 180,
       "facility_repair_days": 3, "facility_repair_cost_tax_days": 10,
       "hold_hp_pct": 0.5,
-      "damage_mult": 1.4,
+      "damage_mult": 1.2,
       "fame_build": 50, "fame_rebuild": 100, "fame_safe": 100, "safe_years": 10
     },
     "base_special_cap": 1,
@@ -70,17 +72,17 @@
       { "text": "정찰병 3명, 레벨 상한 Lv2", "effect": { "scouts": 3, "scout_level_cap": 2 } },
       { "text": "정찰병 3명, 레벨 상한 Lv3", "effect": { "scouts": 3, "scout_level_cap": 3 } } ] },
     { "id": "mess_hall", "name": "식당", "category": "지원", "levels": [
-      { "text": "음유시인 정확도 70%", "effect": {} },
-      { "text": "음유시인 정확도 85%, 용병 고용 1일", "effect": { "hire_days_minus": 1 } },
-      { "text": "음유시인 정확도 95%", "effect": { "hire_days_minus": 1 } } ] },
+      { "text": "음유시인 정확도 70%, 병력 유지비 -5%", "effect": { "upkeep_cut": 0.05 } },
+      { "text": "음유시인 정확도 85%, 용병 고용 1일, 병력 유지비 -10%", "effect": { "hire_days_minus": 1, "upkeep_cut": 0.10 } },
+      { "text": "음유시인 정확도 95%, 병력 유지비 -15%", "effect": { "hire_days_minus": 1, "upkeep_cut": 0.15 } } ] },
     { "id": "masonry", "name": "석공소", "category": "지원", "levels": [
-      { "text": "보수 비용 -20%", "effect": { "repair_cost_cut": 0.20 } },
-      { "text": "보수 비용 -35%", "effect": { "repair_cost_cut": 0.35 } },
-      { "text": "보수 비용 -50%, 외성 재건 15일", "effect": { "repair_cost_cut": 0.50, "outer_rebuild_days_minus": 5 } } ] },
+      { "text": "보수 비용 -20%, 성벽에 오래 남는 손상 -20%", "effect": { "repair_cost_cut": 0.20, "scar_cut": 0.20 } },
+      { "text": "보수 비용 -35%, 성벽에 오래 남는 손상 -35%", "effect": { "repair_cost_cut": 0.35, "scar_cut": 0.35 } },
+      { "text": "보수 비용 -50%, 성벽에 오래 남는 손상 -50%, 외성 재건 15일", "effect": { "repair_cost_cut": 0.50, "scar_cut": 0.50, "outer_rebuild_days_minus": 5 } } ] },
     { "id": "infirmary", "name": "의무소", "category": "지원", "levels": [
-      { "text": "전투 후 전사자 10% 회복", "effect": { "heal_losses_pct": 0.10 } },
-      { "text": "전투 후 전사자 20% 회복", "effect": { "heal_losses_pct": 0.20 } },
-      { "text": "전투 후 전사자 30% 회복, 참모 중상 회복 5일", "effect": { "heal_losses_pct": 0.30, "staff_injury_days_minus": 5 } } ] }
+      { "text": "전투 손실의 30%가 부상병이 되어 10일 뒤 복귀, 다친 참모 치료 (10일)", "effect": { "wounded_pct": 0.30, "wound_days": 10, "staff_care": 1 } },
+      { "text": "전투 손실의 45%가 부상병이 되어 7일 뒤 복귀, 다친 참모 치료 (8일)", "effect": { "wounded_pct": 0.45, "wound_days": 7, "staff_care": 1, "staff_injury_days_minus": 2 } },
+      { "text": "전투 손실의 60%가 부상병이 되어 5일 뒤 복귀, 다친 참모 치료 (5일)", "effect": { "wounded_pct": 0.60, "wound_days": 5, "staff_care": 1, "staff_injury_days_minus": 5 } } ] }
   ],
 
   "special": [

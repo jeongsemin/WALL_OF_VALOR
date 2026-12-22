@@ -41,6 +41,7 @@ var wall_hp: float = 0.0
 var wall_base_max: float = 0.0
 var wall_scar: float = 0.0  # max HP lost to lasting damage; only a major repair restores it
 var troops := {"infantry": 0, "archer": 0, "cavalry": 0}
+var wounded: Array = []  # {infantry, archer, cavalry, back}: soldiers in the infirmary, back on day "back"; they keep their place under the troop cap
 var train_level: int = 0
 var elite: int = 0  # soldiers trained as elites (training ground Lv3), out of troop_total()
 var facilities: Array = []  # {id, level}; one entry per building slot used
@@ -245,7 +246,7 @@ func daily_upkeep(extra_unit: String = "", extra_count: int = 0) -> float:
 	total += elite_count() * float(balance.elite.upkeep_per_day)
 	if extra_unit != "":
 		total += extra_count * float(rates[extra_unit])
-	return total * (1.0 + season_upkeep_pct())
+	return total * (1.0 + season_upkeep_pct()) * (1.0 - min(0.9, mod("upkeep_cut")))
 
 
 func daily_net() -> float:
@@ -341,6 +342,53 @@ func troop_cap() -> int:
 	return int(cap.base) + int(cap.per_year) * year() + int(mod("troop_cap")) + from_expansions
 
 
+func wounded_total() -> int:
+	var n := 0
+	for w in wounded:
+		n += int(w.infantry) + int(w.archer) + int(w.cavalry)
+	return n
+
+
+## Places left under the troop cap: the wounded in the infirmary keep theirs.
+func troop_room() -> int:
+	return troop_cap() - troop_total() - wounded_total()
+
+
+## Infirmary and cathedral together: {wounded_pct_plus, days_minus} or zeros.
+func _care_bonus() -> Dictionary:
+	if mod("staff_care") > 0.0 and facility_level("cathedral") > 0:
+		return balance.facilities.rules.infirmary_cathedral
+	return {"wounded_pct_plus": 0.0, "days_minus": 0}
+
+
+## Share of battle losses that go to the infirmary instead of dying.
+func wounded_pct() -> float:
+	if mod("wounded_pct") <= 0.0:
+		return 0.0
+	return min(0.9, mod("wounded_pct") + float(_care_bonus().wounded_pct_plus))
+
+
+func wound_days() -> int:
+	return max(1, int(mod("wound_days")) - int(_care_bonus().days_minus))
+
+
+## Days an injured advisor needs in the infirmary (no infirmary: no recovery).
+func staff_heal_days() -> int:
+	return max(1, int(staff_rules().injury_days) - int(mod("staff_injury_days_minus")) - int(_care_bonus().days_minus))
+
+
+func _progress_wounded() -> void:
+	var back := 0
+	for w in wounded.duplicate():
+		if day >= int(w.back):
+			for k in troops:
+				troops[k] += int(w[k])
+				back += int(w[k])
+			wounded.erase(w)
+	if back > 0:
+		_log("부상병 %d명이 의무소에서 회복해 복귀했습니다." % back)
+
+
 ## Every soldier on the payroll, cavalry away at a clash included.
 func troop_total() -> int:
 	return troops.infantry + troops.archer + troops.cavalry + int(cavalry_away.get("count", 0))
@@ -367,6 +415,7 @@ func advance_day() -> bool:
 	_progress_missions()
 	_progress_support()
 	_progress_staff()
+	_progress_wounded()
 	_check_rumors()
 	_progress_clashes()
 	elite = min(elite, troop_total())  # deserters and cavalry lost at a clash take their share of elites
@@ -731,8 +780,8 @@ func start_hire(unit: String) -> String:
 		return "기병을 고용하려면 마구간이 필요합니다."
 	var p: Dictionary = balance.prep
 	var n := int(p.hire_batch)
-	if troop_total() + n > troop_cap():
-		return "병력 상한(%d)을 넘습니다." % troop_cap()
+	if n > troop_room():
+		return "병력 상한(%d)을 넘습니다." % troop_cap() + (" (의무소의 부상병 %d명 포함)" % wounded_total() if wounded_total() > 0 else "")
 	var cost := float(p.hire_cost_per_unit[unit]) * n
 	if gold < cost:
 		return "골드가 부족합니다 (%d 필요)." % cost
@@ -1467,7 +1516,7 @@ func peace_option_check(index: int) -> String:
 		return "골드가 부족합니다 (%d 필요)." % cost
 	if o.has("needs_cavalry") and troops.cavalry < int(o.needs_cavalry):
 		return "성에 기병이 %d명 이상 있어야 합니다." % int(o.needs_cavalry)
-	if o.has("hire") and troop_total() + int(o.hire.count) > troop_cap():
+	if o.has("hire") and int(o.hire.count) > troop_room():
 		return "병력 상한(%d)을 넘습니다." % troop_cap()
 	return ""
 
@@ -1512,7 +1561,7 @@ func _apply_peace(e: Dictionary) -> String:
 	if e.has("troop_loss_pct"):
 		var pct := float(e.troop_loss_pct)
 		if e.get("heal", false):
-			pct *= max(0.0, 1.0 - mod("heal_losses_pct"))
+			pct *= max(0.0, 1.0 - min(0.9, mod("heal_losses_pct") + wounded_pct()))
 		var n: int = max(1, int(round(troop_total() * pct))) if pct > 0.0 else 0
 		var lost := _lose_troops(n)
 		said += " (병사 -%d)" % lost
@@ -1982,9 +2031,11 @@ func _join_special(facility: String) -> void:
 
 func _progress_staff() -> void:
 	for m in staff:
+		if m.state == "injured" and mod("staff_care") <= 0.0:
+			continue  # only the infirmary treats an injured advisor
 		if m.state == "injured" or m.state == "appointing":
 			m.timer -= 1
-			if m.timer <= 0:
+			if m.timer <= 0 or (m.state == "injured" and int(staff_rules().injury_days) - m.timer >= staff_heal_days()):
 				var was: String = m.state
 				m.state = "ok"
 				_event("%s이(가) %s." % [staff_role(m.id).name, "회복해 업무에 복귀했습니다" if was == "injured" else "후임으로 부임했습니다"])
@@ -2045,9 +2096,11 @@ func _staff_casualty(outer_fell: bool) -> void:
 	var name: String = staff_role(victim.id).name
 	if rng.randf() < mod("staff_injury_instead"):
 		victim.state = "injured"
-		victim.timer = max(1, int(r.injury_days) - int(mod("staff_injury_days_minus")))
+		victim.timer = int(r.injury_days)
 		add_stat("staff_injuries")
-		_event("[color=#e0b36c]%s이(가) 중상을 입었습니다.[/color] 대사제의 기도로 목숨은 건졌습니다. %d일 동안 효과가 멈춥니다." % [name, victim.timer])
+		_event("[color=#e0b36c]%s이(가) 중상을 입었습니다.[/color] 대사제의 기도로 목숨은 건졌습니다. " % name + (
+			"의무소에서 %d일 동안 치료받는 동안 효과가 멈춥니다." % staff_heal_days() if mod("staff_care") > 0.0
+			else "의무소가 없어 치료할 수 없습니다. 의무소를 지을 때까지 효과가 멈춥니다."))
 		return
 	victim.state = "dead"
 	add_stat("staff_deaths")
@@ -2485,10 +2538,18 @@ func fight() -> Dictionary:
 
 	wall_hp -= r.wall_damage
 	var healed := 0
+	var hurt := {"infantry": 0, "archer": 0, "cavalry": 0, "back": day + wound_days()}
+	var hurt_n := 0
 	for k in r.losses:
 		var back := int(round(int(r.losses[k]) * heal))
+		var to_infirmary := int(round((int(r.losses[k]) - back) * wounded_pct()))
 		troops[k] = max(0, troops[k] - int(r.losses[k]) + back)
 		healed += back
+		hurt[k] = to_infirmary
+		hurt_n += to_infirmary
+	if hurt_n > 0:
+		wounded.append(hurt)
+		add_stat("wounded", hurt_n)
 	var f: Dictionary = balance.fame
 	var bounty: float = r.kills * float(balance.battle.bounty_gold_per_kill) * (1.0 + mod("bounty_pct"))
 	if year_types.get(year(), "") == "war":
@@ -2519,6 +2580,8 @@ func fight() -> Dictionary:
 		FACTION_NAMES[inv.faction], ", ".join(names), r.my_power, r.enemy_power, r.wall_damage, lost, bounty])
 	if healed > 0:
 		_log("부상병 %d명이 회복했습니다." % healed)
+	if hurt_n > 0:
+		_log("부상병 %d명이 의무소로 옮겨졌습니다. %d일 뒤 복귀합니다." % [hurt_n, wound_days()])
 	if elite > 0:
 		elite = clampi(elite - int(r.get("elite_losses", 0)), 0, troop_total())
 
@@ -2530,7 +2593,7 @@ func fight() -> Dictionary:
 
 	var full := wall_full()
 	var scar_before := wall_scar
-	wall_scar = min(wall_scar + r.wall_damage * float(balance.wall_scar.share), full * (1.0 - float(balance.wall_scar.min_max_pct)))
+	wall_scar = min(wall_scar + r.wall_damage * float(balance.wall_scar.share) * (1.0 - min(0.9, mod("scar_cut"))), full * (1.0 - float(balance.wall_scar.min_max_pct)))
 	wall_hp = min(wall_hp, wall_max())
 	if wall_scar > scar_before:
 		_log("성벽에 오래 남는 손상: 최대 HP -%d (보수로는 복구되지 않음, 대보수 필요)." % int(wall_scar - scar_before))

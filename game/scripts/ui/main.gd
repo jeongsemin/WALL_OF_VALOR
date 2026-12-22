@@ -377,7 +377,8 @@ func _refresh_status() -> void:
 		_outer_text(),
 		"병력 %d / %d — 보병 %d · 궁수 %d · 기병 %d" % [s.troop_total(), s.troop_cap(), s.troops.infantry, s.troops.archer, s.troops.cavalry] + (
 			"  [color=#e0b36c](충돌에 나간 기병 %d명, %d일 뒤 귀환)[/color]" % [int(s.cavalry_away.count), int(s.cavalry_away.back) - s.day]
-			if not s.cavalry_away.is_empty() else ""),
+			if not s.cavalry_away.is_empty() else "") + (
+			"  [color=#8fc98f](의무소 부상병 %d명)[/color]" % s.wounded_total() if s.wounded_total() > 0 else ""),
 		"훈련 단계 %d (공격력 +%d%%)" % [s.train_level, int(s.train_level * float(s.balance.prep.train_atk_per_level) * 100)] + (
 			" · 정예병 %d명 (전력 +%d%%)" % [s.elite_count(), int(round(s.elite_share() * float(s.balance.elite.power_pct) * 100))]
 			if s.elite_count() > 0 else ""),

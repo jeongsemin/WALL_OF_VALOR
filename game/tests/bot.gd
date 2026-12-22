@@ -37,6 +37,8 @@ static var use_counters := false
 ## Set to a special facility id (cathedral, mage_tower, alchemy, dragon) to have the bot build it up to Lv3.
 ## Its cards only come in a pool that holds them: use special_pool() for the run's pool.
 static var build_special := ""
+## Facility id -> facility id: build the second wherever the build order names the first (for comparing facilities).
+static var swaps := {}
 
 ## Default pool cards that make room for a school's cards, weakest first, by kind.
 const SPECIAL_POOL_DROP := {
@@ -132,6 +134,8 @@ static func _send_cavalry(s) -> void:
 
 static func _build_order() -> Array:
 	var order: Array = BUILD_ORDER.duplicate()
+	if not swaps.is_empty():
+		order = order.map(func(step): return [swaps.get(step[0], step[0]), step[1]] if step is Array else step)
 	if use_cavalry:
 		# The stable goes in after the archery range, Lv2 and Lv3 alongside the other military buildings.
 		order.insert(order.find(["archery", 1]) + 1, ["stable", 1])
@@ -231,7 +235,7 @@ static func _hire_or_train(s) -> void:
 	var days_left: int = int(s.balance.term_years) * s.days_per_year() - s.day
 	var deficit: float = max(0.0, upkeep_after - s.daily_tax())
 	var budget_ok: bool = upkeep_after <= s.daily_tax() * HIRE_SHARE or s.gold >= cost + deficit * days_left + upkeep_after * 30 + 3000
-	if s.troop_total() + batch <= s.troop_cap() and budget_ok and s.gold >= cost + upkeep_after * 30:
+	if batch <= s.troop_room() and budget_ok and s.gold >= cost + upkeep_after * 30:
 		if s.start_hire(unit) == "" and not counter.is_empty():
 			s.add_stat("bot_counter_hires")
 	elif not counter.is_empty() and _counter_swap(s, counter, batch, cost):
@@ -312,7 +316,7 @@ static func _counter_swap(s, counter: Dictionary, batch: int, cost: float) -> bo
 	var worst: String = counter.worst
 	if worst == "" or worst == counter.best or float(counter.gain) < 0.5:
 		return false
-	if s.troop_total() + batch <= s.troop_cap():
+	if batch <= s.troop_room():
 		return false  # not at the cap: the budget, not room, is what stopped the hire
 	var hire_days: int = max(1, int(s.balance.prep.hire_days) - int(s.mod("troop_days_minus")) - int(s.mod("hire_days_minus")))
 	if int(counter.days) <= hire_days or not s.jobs.troop.is_empty():

@@ -51,6 +51,7 @@ func _init() -> void:
 	test_seasons()
 	test_royal_guard()
 	test_natural_unlock_cards()
+	test_support_facilities()
 	test_upkeep()
 	test_difficulty_presets()
 	test_full_run_simulation()
@@ -443,7 +444,15 @@ func test_facilities() -> void:
 	t.pending_battle = t.invasions[0]
 	var r: Dictionary = t.fight()
 	var lost: int = r.losses.infantry
-	check(t.troops.infantry == 100 - lost + int(round(lost * 0.1)), "infirmary Lv1 brings back 10% of the dead")
+	var hurt := int(round(lost * 0.3))
+	check(t.troops.infantry == 100 - lost and t.wounded_total() == hurt and hurt > 0, "infirmary Lv1: 30%% of the losses go to the infirmary (%d)" % hurt)
+	check(t.troop_room() == t.troop_cap() - t.troop_total() - hurt, "the wounded keep their place under the troop cap")
+	t.day += 9
+	t._progress_wounded()
+	check(t.wounded_total() == hurt, "the wounded are still away after 9 days")
+	t.day += 1
+	t._progress_wounded()
+	check(t.wounded_total() == 0 and t.troops.infantry == 100 - lost + hurt, "the wounded come back after 10 days")
 
 
 func test_wall_damage_curve() -> void:
@@ -1077,6 +1086,7 @@ func test_staff() -> void:
 	p._finish_facility({"id": "cathedral", "index": -1, "level": 1})
 	check(not p.staff_member("high_priest").is_empty(), "the high priest joins when the cathedral is built")
 	p.facilities.append({"id": "infirmary", "level": 3})
+	check(p.staff_heal_days() == int(r.injury_days) - 5 - 2, "infirmary Lv3 with the cathedral: %d days" % p.staff_heal_days())
 	var injured := 0
 	for i in 200:
 		for m in p.staff:
@@ -1085,7 +1095,7 @@ func test_staff() -> void:
 		if p.staff.any(func(m): return m.state == "injured"):
 			injured += 1
 			var hurt: Dictionary = p.staff.filter(func(m): return m.state == "injured")[0]
-			check(int(hurt.timer) == int(r.injury_days) - 5, "infirmary Lv3: injured for 5 days")
+			check(int(hurt.timer) == int(r.injury_days), "an injury starts at %d days" % int(r.injury_days))
 	check(injured > 70 and injured < 130, "the high priest saves about half (%d/200)" % injured)
 	var a := RunState.new()
 	a.setup(data.balance, data.cards, data.enemies, 65)
@@ -1819,6 +1829,51 @@ func test_natural_unlock_cards() -> void:
 	check(int(b.stats.get("monster_wins", 0)) + int(b.stats.get("invader_wins", 0)) == 1, "a win counts for its faction")
 	var season_key: String = "wins_" + ["spring", "summer", "autumn", "winter"][b.season_index_at(int(bi.day))]
 	check(int(b.stats.get(season_key, 0)) == 1, "a win counts for its season (%s)" % season_key)
+
+
+func test_support_facilities() -> void:
+	print("support facilities: mess hall upkeep, masonry lasting damage")
+	var s := RunState.new()
+	s.setup(data.balance, data.cards, data.enemies, 41)
+	s.troops = {"infantry": 40, "archer": 20, "cavalry": 0}
+	s.day = 360  # spring: no season upkeep change
+	var up := s.daily_upkeep()
+	s.facilities.append({"id": "mess_hall", "level": 3})
+	check(is_equal_approx(s.daily_upkeep(), up * 0.85), "mess hall Lv3: upkeep -15%")
+	s.facilities[-1].level = 1
+	check(is_equal_approx(s.daily_upkeep(), up * 0.95), "mess hall Lv1: upkeep -5% (no longer empty)")
+	# Masonry: less lasting damage from the same battle.
+	var scars := []
+	for lv in [0, 3]:
+		var b := RunState.new()
+		b.setup(data.balance, data.cards, data.enemies, 41)
+		b.troops = {"infantry": 30, "archer": 0, "cavalry": 0}
+		if lv > 0:
+			b.facilities.append({"id": "masonry", "level": lv})
+		var inv: Dictionary = b.invasions[0]
+		b.day = int(inv.day)
+		b.pending_battle = inv
+		b.fight()
+		scars.append(b.wall_scar)
+	# Infirmary: an injured advisor heals only there; the cathedral adds to it.
+	var c := RunState.new()
+	c.setup(data.balance, data.cards, data.enemies, 42)
+	var m: Dictionary = c.staff[0]
+	m.state = "injured"
+	m.timer = int(c.staff_rules().injury_days)
+	for i in 30:
+		c._progress_staff()
+	check(m.state == "injured", "no infirmary: an injured advisor does not recover")
+	c.facilities.append({"id": "infirmary", "level": 1})
+	for i in 9:
+		c._progress_staff()
+	check(m.state == "injured", "infirmary Lv1: still injured after 9 days")
+	c._progress_staff()
+	check(m.state == "ok", "infirmary Lv1: back after 10 days")
+	var lv1 := c.wounded_pct()
+	c.facilities.append({"id": "cathedral", "level": 1})
+	check(is_equal_approx(c.wounded_pct(), lv1 + 0.1) and c.wound_days() == 8 and c.staff_heal_days() == 8, "infirmary with the cathedral: more wounded saved, sooner back")
+	check(scars[0] > 0.0 and is_equal_approx(scars[1], scars[0] * 0.5), "masonry Lv3: lasting damage halved (%.1f → %.1f)" % [scars[0], scars[1]])
 
 
 func test_new_card_effects() -> void:
