@@ -1295,7 +1295,7 @@ func _apply_support(res: Dictionary, trip: Dictionary) -> void:
 				scouts = scouts.filter(func(x): return x.id != int(trip.scout))
 				scout_text = " 정찰병은 돌아오지 않았습니다."
 				var cap := staff_member("scout_captain")
-				if not cap.is_empty() and cap.state == "ok" and rng.randf() < float(staff_role("scout_captain").support_lost_missing):
+				if not cap.is_empty() and cap.state == "ok" and rng.randf() < float(staff_role("scout_captain").support_lost_missing) * staff_death_mult():
 					cap.state = "dead"
 					add_stat("staff_deaths")
 					scout_text += " [color=#e06c6c]함께 갔던 정찰대장도 실종되었습니다.[/color]"
@@ -1979,6 +1979,7 @@ func _staff_after_battle(share: float, outer_fell: bool) -> void:
 			break
 	if outer_fell:
 		chance = max(chance, float(r.outer_fall_chance))
+	chance *= staff_death_mult()
 	if chance > 0.0 and rng.randf() < chance:
 		_staff_casualty(outer_fell)
 	for m in staff:
@@ -1989,6 +1990,11 @@ func _staff_after_battle(share: float, outer_fell: bool) -> void:
 			m.level += 1
 			m.rookie = false
 			_log("%s의 경험이 쌓였습니다 (%d단계): 효과 %s배." % [staff_role(m.id).name, m.level, str(r.level_mult[m.level - 1])])
+
+
+## The royal guard card cuts the chance that an advisor dies (at most 90%).
+func staff_death_mult() -> float:
+	return 1.0 - min(0.9, mod("staff_death_cut"))
 
 
 func _staff_casualty(outer_fell: bool) -> void:

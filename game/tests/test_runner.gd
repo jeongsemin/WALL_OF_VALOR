@@ -49,6 +49,7 @@ func _init() -> void:
 	test_new_card_effects()
 	test_peace_events()
 	test_seasons()
+	test_royal_guard()
 	test_upkeep()
 	test_difficulty_presets()
 	test_full_run_simulation()
@@ -66,10 +67,10 @@ func check(cond: bool, what: String) -> void:
 func test_data_tables() -> void:
 	print("data tables")
 	var cards: Array = data.cards
-	check(cards.size() == 68, "68 cards (got %d)" % cards.size())
-	check(cards.filter(func(c): return c.facility == null).size() == 48, "48 cards that need no special facility")
+	check(cards.size() == 69, "69 cards (got %d)" % cards.size())
+	check(cards.filter(func(c): return c.facility == null).size() == 49, "49 cards that need no special facility")
 	check(cards.filter(func(c): return c.facility != null).size() == 20, "20 fantasy cards")
-	check(cards.filter(func(c): return c.unlock != null).size() == 43, "43 cards to unlock (all but the 25 starters)")
+	check(cards.filter(func(c): return c.unlock != null).size() == 44, "44 cards to unlock (all but the 25 starters)")
 	var ids := {}
 	for c in cards:
 		check(not ids.has(c.id), "unique card id " + c.id)
@@ -1689,6 +1690,34 @@ func test_seasons() -> void:
 		inv.day = d
 		powers[d] = float(Battle.resolve(s, inv, {}).enemy_power)
 	check(is_equal_approx(powers[summer], base * 1.1) and is_equal_approx(powers[spring], base) and is_equal_approx(powers[winter], base * 0.9), "invaders: summer +10%, winter -10%")
+
+
+func test_royal_guard() -> void:
+	print("royal guard: advisors die half as often")
+	var s := RunState.new()
+	s.setup(data.balance, data.cards, data.enemies, 21)
+	s.stats.staff_deaths = 1
+	check(not "staff_deaths_2" in Unlocks.achieved(s), "one advisor lost: not yet")
+	s.stats.staff_deaths = 2
+	check("staff_deaths_2" in Unlocks.achieved(s), "two advisors lost in a run unlock the royal guard")
+	check(is_equal_approx(s.staff_death_mult(), 1.0), "no card: full chance")
+	s.field = [{"id": "royal_guard", "enhanced": false}]
+	check(is_equal_approx(s.staff_death_mult(), 0.5), "royal guard: half the chance")
+	s.field = [{"id": "royal_guard", "enhanced": true}]
+	check(is_equal_approx(s.staff_death_mult(), 0.25), "enhanced: a quarter")
+	# Many battles at a 50% casualty chance: about half as many deaths with the card.
+	s.balance.staff.death_chance = [{"below_share": 99.0, "chance": 0.5}]
+	var deaths := {}
+	for guard in [false, true]:
+		s.field = [{"id": "royal_guard", "enhanced": false}] if guard else []
+		s.stats.staff_deaths = 0
+		for i in 2000:
+			for m in s.staff:
+				m.state = "ok"
+			s._staff_after_battle(0.1, false)
+		deaths[guard] = int(s.stats.get("staff_deaths", 0)) + int(s.stats.get("staff_injuries", 0))
+	var ratio: float = float(deaths[true]) / max(1.0, float(deaths[false]))
+	check(ratio > 0.4 and ratio < 0.6, "casualties with the guard: %d vs %d without (%.2f)" % [deaths[true], deaths[false], ratio])
 
 
 func test_new_card_effects() -> void:

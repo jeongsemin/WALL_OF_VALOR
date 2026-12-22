@@ -102,6 +102,16 @@
    ]
   },
   {
+   "id": "staff_deaths_2",
+   "text": "한 판에서 참모 2명 전사",
+   "requires": [
+    {
+     "stat": "staff_deaths",
+     "min": 2
+    }
+   ]
+  },
+  {
    "id": "near_death_win",
    "text": "성벽 HP 10% 이하로 버틴 전투에서 승리",
    "requires": [

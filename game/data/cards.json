@@ -62,6 +62,7 @@
     {"id": "dragon_breath", "name": "용의 숨결", "rarity": "legend", "kind": "active", "facility": "dragon", "unlock": "hard_clear_dragon_only", "text": "한 방향의 적 전멸 (보스는 최대 HP 30% 피해)", "effect": {"enemy_dmg": 0.7}},
     {"id": "elder_dragon_guard", "name": "성룡의 수호", "rarity": "legend", "kind": "passive", "facility": "dragon", "unlock": "hard_clear_dragon_decisive10", "text": "매 전투에 성룡이 참전 (아군 전력 +30%)", "effect": {"dragon_power_pct": 0.3}},
     {"id": "veterans_wisdom", "name": "노병의 지혜", "rarity": "rare", "kind": "passive", "facility": null, "unlock": "survive_10", "text": "훈련 기간 -1일, 훈련된 병력 공격력 +15%", "effect": {"troop_days_minus": 1, "atk_pct": 0.15}},
+    {"id": "royal_guard", "name": "근위대", "rarity": "rare", "kind": "passive", "facility": null, "unlock": "staff_deaths_2", "text": "참모가 전사할 확률 -50%", "effect": {"staff_death_cut": 0.5}},
     {"id": "human_pride", "name": "인간의 긍지", "rarity": "legend", "kind": "active", "facility": null, "unlock": "hard_clear_no_special", "text": "마법 없이 지켜 낸 성의 자부심: 이번 전투 동안 아군의 모든 능력치 2배", "effect": {"atk_buff": 1.0}},
     {"id": "iron_wall", "name": "철벽", "rarity": "hero", "kind": "passive", "facility": null, "unlock": "outer_wall_safe_10", "text": "외성 최대 HP +40%", "effect": {"outer_wall_max_pct": 0.4}},
     {"id": "impregnable", "name": "난공불락", "rarity": "legend", "kind": "passive", "facility": null, "unlock": "hard_clear_outer_safe", "text": "성벽이 받는 피해 -25%", "effect": {"wall_reduce": 0.25}},
