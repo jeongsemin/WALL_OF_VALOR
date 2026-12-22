@@ -4,7 +4,7 @@
 
 ## 실행
 
-Godot 없이 플레이하려면 [GitHub 릴리스](https://github.com/jeongsemin/WALL_OF_VALOR/releases)에서 Windows(`ThirtyWinters.exe`) 또는 Linux(`ThirtyWinters.x86_64`) 파일을 받아 실행합니다. 설치가 필요 없는 파일 하나이고, 기록은 `%APPDATA%\WALL_OF_VALOR`(Windows), `~/.local/share/WALL_OF_VALOR`(Linux)에 저장됩니다. 서명하지 않은 파일이라 Windows에서 "Windows의 PC 보호" 창이 뜨면 **추가 정보 → 실행**을 누릅니다.
+Godot 없이 플레이하려면 Windows(`ThirtyWinters.exe`) 또는 Linux(`ThirtyWinters.x86_64`) 실행 파일을 씁니다 (아래 "실행 파일 만들기"로 만들거나, 만들어 둔 압축 파일을 받습니다). 설치가 필요 없는 파일 하나이고, 기록은 `%APPDATA%\WALL_OF_VALOR`(Windows), `~/.local/share/WALL_OF_VALOR`(Linux)에 저장됩니다. 서명하지 않은 파일이라 Windows에서 "Windows의 PC 보호" 창이 뜨면 **추가 정보 → 실행**을 누릅니다.
 
 Godot 편집기로 실행하려면:
 
