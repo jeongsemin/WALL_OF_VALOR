@@ -168,6 +168,38 @@ static func third_expansion(order: Array) -> int:
 
 
 ## The default pool with the facility's usable cards in place of the weakest default cards of the same kind.
+## BOT_POOL=unlock: the default pool with every common/rare unlock card (no facility) in place of default cards of the same kind.
+## BOT_POOL=hero: the default pool with 5 hero and 2 legend unlock cards the bot can use well in place of default cards.
+const HERO_PICK := ["last_stand", "commander_snipe", "ambush", "war_hero_statue", "wall_extension", "gunpowder_blast", "royal_knights"]
+
+
+static func unlock_pool(balance: Dictionary, cards: Array, which: String) -> Array:
+	var pool: Array = balance.cards.default_pool.duplicate()
+	var by_id := {}
+	for c in cards:
+		by_id[c.id] = c
+	var adds: Array = []
+	if which == "hero":
+		adds = HERO_PICK.duplicate()
+	else:
+		for c in cards:
+			if c.rarity in ["common", "rare"] and c.get("facility") == null and c.effect != null and not c.id in pool:
+				adds.append(c.id)
+	# The weakest default cards go first (the same order as for the special-facility pools).
+	for id in adds:
+		var kind: String = by_id[id].kind
+		var order: Array = SPECIAL_POOL_DROP[kind].duplicate()
+		for out in pool:
+			if not out in order:
+				order.append(out)
+		for out in order:
+			if out in pool and not out in adds and by_id[out].kind == kind:
+				pool.erase(out)
+				break
+		pool.append(id)
+	return pool
+
+
 static func special_pool(balance: Dictionary, cards: Array, facility: String) -> Array:
 	var pool: Array = balance.cards.default_pool.duplicate()
 	var drops := {"active": SPECIAL_POOL_DROP.active.duplicate(), "passive": SPECIAL_POOL_DROP.passive.duplicate()}

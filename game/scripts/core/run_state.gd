@@ -79,6 +79,7 @@ var jobs := {"build": {}, "troop": {}}  # {kind, days_left, data}
 
 var pending_battle: Dictionary = {}  # the invasion arriving today
 var battle_mods: Dictionary = {}  # active-card effects waiting for the next battle
+var loot_mods: Dictionary = {}  # clash loot for the next battle (the captured catapult); not a card
 var pending_pack: Array = []  # card ids offered after a battle
 var last_report: Array = []  # the chief of staff's battle report, shown with the card pack
 var battles_won: int = 0
@@ -1935,7 +1936,7 @@ func _clash_loot(inv: Dictionary, mode: String) -> void:
 		hand.append(potion)
 		parts.append("몬스터 소재로 만든 [b]%s[/b] 카드" % cards_by_id[potion].name)
 	elif loser == "invader":
-		battle_mods["enemy_dmg"] = float(battle_mods.get("enemy_dmg", 0.0)) + float(de.catapult_enemy_dmg)
+		loot_mods["enemy_dmg"] = float(loot_mods.get("enemy_dmg", 0.0)) + float(de.catapult_enemy_dmg)
 		parts.append("노획한 투석기 (다음 전투 적 전력 -%d%%)" % int(float(de.catapult_enemy_dmg) * 100))
 	if rng.randf() < float(de.card_chance) * mult:
 		var rare: Array = pool.filter(func(id): return cards_by_id[id].rarity != "common")
@@ -2191,7 +2192,7 @@ func advice(inv: Dictionary, battle: bool) -> Array:
 	if "swarm" in traits and _speaks("scout_captain"):
 		lines.append(chief_line("swarm"))
 	if known >= 3 and _speaks("knight"):
-		var est := Battle.resolve(self, _battle_view(inv), battle_mods)
+		var est := Battle.resolve(self, _battle_view(inv), _next_battle_mods())
 		lines.append(chief_line("estimate", [float(est.ratio), int(round(float(est.wall_share) * 100))]))
 	if wall_hp < wall_max() * 0.5 and _speaks("engineer"):
 		lines.append(chief_line("wall_low"))
@@ -2537,15 +2538,24 @@ func _reveal_next(level: int) -> void:
 
 # ---------------------------------------------------------------- battle
 
+## This battle's card effects with the clash loot added (the loot is not a card, so the report does not credit cards for it).
+func _next_battle_mods() -> Dictionary:
+	var m := battle_mods.duplicate()
+	for k in loot_mods:
+		m[k] = float(m.get(k, 0.0)) + float(loot_mods[k])
+	return m
+
+
 func fight() -> Dictionary:
 	if pending_battle.is_empty():
 		return {}
 	var inv := pending_battle
 	var view := _battle_view(inv)
 	# The knight's estimate from the briefing: the same battle without this battle's cards.
-	var est: Dictionary = Battle.resolve(self, view, {}) if int(inv.get("known", 0)) >= 3 else {}
+	var est: Dictionary = Battle.resolve(self, view, loot_mods) if int(inv.get("known", 0)) >= 3 else {}
 	var used_cards := not battle_mods.is_empty()
-	var r := Battle.resolve(self, view, battle_mods)
+	var r := Battle.resolve(self, view, _next_battle_mods())
+	loot_mods = {}
 	var heal: float = min(1.0, mod("heal_losses_pct") + float(battle_mods.get("heal_now", 0.0)))
 	inv.fought = true
 	pending_battle = {}

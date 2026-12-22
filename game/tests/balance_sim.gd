@@ -8,6 +8,7 @@ extends SceneTree
 ## BOT_EXPANSIONS=<n> changes how many times it expands (3 by default; each one is a building slot).
 ## BOT_SPECIAL=<facility id> has it build that special facility, Lv1 right after the training ground
 ## (its usable cards replace the weakest default cards in the pool).
+## BOT_POOL=unlock|hero swaps unlock cards into the default pool (see Bot.unlock_pool).
 ## BOT_SWAP=armory:infirmary,market:plaza has it build the second facility wherever its build order names the first.
 ## BOT_COUNTER=1 has it hire to counter the scouted traits of the next attackers.
 
@@ -120,6 +121,10 @@ static func simulate(data: Dictionary, key: String, runs: int) -> Dictionary:
 	for seed_value in range(1, runs + 1):
 		var s := RunState.new()
 		var pool: Array = Bot.special_pool(data.balance, data.cards, Bot.build_special) if Bot.build_special != "" else []
+		if OS.get_environment("BOT_POOL") != "":
+			pool = Bot.unlock_pool(data.balance, data.cards, OS.get_environment("BOT_POOL"))
+			if seed_value == 1:
+				print("pool (%d): %s" % [pool.size(), ", ".join(pool)])
 		s.setup(data.balance, data.cards, data.enemies, seed_value, pool, key)
 		Bot.play_run(s)
 		var reached: int = 31 if s.victory else s.year()
