@@ -28,6 +28,8 @@ var rng := RandomNumberGenerator.new()
 var merchant_rng := RandomNumberGenerator.new()  # its own stream, so a merchant visit leaves the rest of the run alone
 var merchant: Array = []  # card ids the wandering merchant offers this season (market Lv3)
 var peace_rng := RandomNumberGenerator.new()  # its own stream for the peaceful-season events
+var talk_rng := RandomNumberGenerator.new()  # picks among lyric and advisor-line variants; never touches the game's outcome
+var sung_verses: Array = []  # first-song verses already sung this run (not repeated until all are used)
 var pending_peace: Dictionary = {}  # a peaceful-season event waiting for the player's pick
 var season_tax_pct := 0.0  # tax change from this season's event (famine, harvest, ...)
 var event_residents := 0  # residents who settled through events (migrants)
@@ -98,6 +100,7 @@ func setup(p_balance: Dictionary, cards: Array, enemies: Array, seed_value: int,
 	rng.seed = seed_value
 	merchant_rng.seed = seed_value * 7919 + 13
 	peace_rng.seed = seed_value * 104729 + 7
+	talk_rng.seed = seed_value * 7919 + 3
 
 	var start: Dictionary = balance.start
 	gold = float(start.gold)
@@ -1718,22 +1721,26 @@ func _bard_visit() -> void:
 	var y := year()
 	var lyr: Dictionary = bard_rules().lyrics
 	var said := _sing(1, _song_truth(1, y))
-	var verses: Array = lyr[said]
-	var text: String = verses[rng.randi_range(0, verses.size() - 1)]
+	var verses: Array = (lyr[said] as Array).filter(func(v): return not v in sung_verses)
+	if verses.is_empty():
+		verses = lyr[said]
+	rng.randi_range(0, 1)  # the draw the old two-verse pick made, so the game's random stream stays exactly the same
+	var text: String = verses[talk_rng.randi_range(0, verses.size() - 1)]
+	sung_verses.append(text)
 	var list := _year_invasions(y)
 	if said != "abundant" and not list.is_empty() and rng.randf() < float(bard_rules().hint_chance):
 		var dir: String = list[0].dir
 		if rng.randf() >= bard_accuracy():
 			var others: Array = DIRS.filter(func(d): return d != dir)
 			dir = others[rng.randi_range(0, others.size() - 1)]
-		text += ". " + String(lyr.hint) % DIR_NAMES[dir]
+		text += ". " + _pick(lyr.hint) % DIR_NAMES[dir]
 	bard = {"year": y, "type": said, "lines": [{"song": 1, "text": text, "meaning": YEAR_NAMES[said]}], "bought": []}
 	var tier := bard_tier()
 	_event("[color=#c9a0dc][b]%s의 노래[/b][/color] (%d년 차 봄, 정확도 %d%%): \"%s\" — %s" % [
 		tier.name, y, int(round(bard_accuracy() * 100)), text, YEAR_NAMES[said]])
 	for inv in list:
 		if inv.boss != "":
-			var line: String = lyr.boss.get(inv.boss, "")
+			var line: String = _pick(lyr.boss.get(inv.boss, ""))
 			bard.lines.append({"song": 0, "text": line, "meaning": "보스가 오는 해"})
 			_event("[color=#c9a0dc][b]음유시인의 특별한 노래:[/b][/color] \"%s\" — 올해는 보스가 옵니다." % line)
 
@@ -1766,7 +1773,7 @@ func buy_song(song: int) -> String:
 	bard.bought.append(song)
 	var said := _sing(song, _song_truth(song, year()))
 	var lyr: Dictionary = bard_rules().lyrics
-	var text: String = lyr["faction" if song == 2 else "timing"][said]
+	var text: String = _pick(lyr["faction" if song == 2 else "timing"][said])
 	var meaning: String = "침공하는 쪽: " + FACTION_SONG_NAMES[said] if song == 2 else "침공 시기: " + TIMING_NAMES[said]
 	bard.lines.append({"song": song, "text": text, "meaning": meaning})
 	add_stat("bard_songs")
@@ -2167,29 +2174,41 @@ func advice(inv: Dictionary, battle: bool) -> Array:
 			if not t in traits:
 				traits.append(t)
 	if known < 2 and battle and traits.is_empty():
-		lines.append("적의 정체를 모르니 무엇을 대비해야 할지 말씀드릴 수 없습니다.")
+		lines.append(chief_line("unknown"))
 	var total: int = max(1, troops.infantry + troops.archer + troops.cavalry)
 	if inv.get("event", "") == "pincer" and known >= 1 and int(inv.pincer.known) >= 1 and _speaks("scout_captain"):
-		lines.append("정찰대장의 말로는 %s과 %s에서 같은 날 쳐들어온답니다. 협공입니다." % [DIR_NAMES[inv.dir], DIR_NAMES[inv.pincer.dir]])
+		lines.append(chief_line("pincer", [DIR_NAMES[inv.dir], DIR_NAMES[inv.pincer.dir]]))
 	if inv.get("event", "") == "clash" and not inv.get("clash_done", false) and known >= 1 and _speaks("scout_captain"):
-		lines.append("정찰대장의 말로는 두 세력이 성 밖에서 맞붙는답니다. 기병을 보내면 전리품을 챙길 수 있습니다.")
+		lines.append(chief_line("clash"))
 	if "flying" in traits and troops.archer < total * 0.3 and _speaks("knight"):
-		lines.append("기사단장의 말로는 하늘을 나는 놈들이 섞여 있답니다. 보병은 닿지 않으니 궁수가 필요합니다.")
+		lines.append(chief_line("flying"))
 	if "siege" in traits and troops.cavalry == 0 and _speaks("engineer"):
-		lines.append("공병대장이 공성 병기를 걱정합니다. 기병이 있으면 성벽 피해가 줄어듭니다.")
+		lines.append(chief_line("siege"))
 	if "heavy" in traits and troops.archer > total * 0.5 and _speaks("knight"):
-		lines.append("기사단장의 말로는 중장갑이라 궁수가 잘 통하지 않는답니다.")
+		lines.append(chief_line("heavy"))
 	if "anti_cavalry" in traits and troops.cavalry > 0 and _speaks("knight"):
-		lines.append("기사단장의 말로는 창병이 있어 기병이 힘을 못 쓴답니다.")
+		lines.append(chief_line("anti_cavalry"))
 	if "swarm" in traits and _speaks("scout_captain"):
-		lines.append("정찰대장의 말로는 수가 많고 약한 무리랍니다. 투석기나 화염병이 잘 듭니다.")
+		lines.append(chief_line("swarm"))
 	if known >= 3 and _speaks("knight"):
 		var est := Battle.resolve(self, _battle_view(inv), battle_mods)
-		lines.append("기사단장의 판단으로는 우리 전력이 적의 %.1f배, 성벽 피해는 최대 HP의 약 %d%%입니다." % [
-			float(est.ratio), int(round(float(est.wall_share) * 100))])
+		lines.append(chief_line("estimate", [float(est.ratio), int(round(float(est.wall_share) * 100))]))
 	if wall_hp < wall_max() * 0.5 and _speaks("engineer"):
-		lines.append("공병대장의 말로는 성벽이 절반도 남지 않았답니다. 보수를 서두르셔야 합니다.")
+		lines.append(chief_line("wall_low"))
 	return lines.slice(0, 3)
+
+
+## One variant of a lyric or line: a String is used as it is, an Array gives one at random (talk_rng).
+func _pick(v) -> String:
+	if v is Array:
+		return String(v[talk_rng.randi_range(0, v.size() - 1)]) if not v.is_empty() else ""
+	return String(v)
+
+
+## An advisor line from balance.chief_lines, with its blanks filled in order.
+func chief_line(key: String, args: Array = []) -> String:
+	var text := _pick(balance.chief_lines[key])
+	return text % args if not args.is_empty() else text
 
 
 func _chief_says(lines: Array) -> void:
@@ -2235,9 +2254,9 @@ func battle_report(inv: Dictionary, r: Dictionary, est: Dictionary, used_cards: 
 	if not est.is_empty() and absf(float(est.wall_share) - share) >= 0.05 and _speaks("knight"):
 		var e := int(round(float(est.wall_share) * 100))
 		if share < float(est.wall_share):
-			more.append("기사단장은 성벽 피해를 약 %d%%로 봤는데, %s %d%%로 막았습니다." % [e, "쓰신 카드 덕분에" if used_cards else "예상보다 잘 싸워", pct])
+			more.append(chief_line("est_better_cards" if used_cards else "est_better", [e, pct]))
 		else:
-			more.append("기사단장은 성벽 피해를 약 %d%%로 봤는데, 실제로는 %d%%였습니다." % [e, pct])
+			more.append(chief_line("est_worse", [e, pct]))
 	var next := _report_next()
 	if next != "":
 		more.append(next)
@@ -2274,30 +2293,30 @@ func _report_cause(inv: Dictionary, r: Dictionary) -> String:
 	if worst != "" and worst_cost >= before * 0.1 and _speaks("knight"):
 		match worst:
 			"flying":
-				return "기사단장의 말로는 하늘을 나는 적에게 보병이 닿지 않아 힘을 잃었답니다. 궁수를 늘리십시오."
+				return chief_line("cause_flying")
 			"heavy":
-				return "기사단장의 말로는 중장갑에 궁수가 잘 통하지 않았답니다. 보병과 기병을 늘리십시오."
+				return chief_line("cause_heavy")
 			"anti_cavalry":
-				return "기사단장의 말로는 창병 때문에 기병이 힘을 못 썼답니다. 보병과 궁수로 맞서십시오."
+				return chief_line("cause_anti_cavalry")
 	if "siege" in traits and troops.cavalry == 0 and _speaks("engineer"):
-		return "공병대장의 말로는 공성 병기가 성벽을 크게 부쉈답니다. 기병이 있으면 피해가 줄어듭니다."
+		return chief_line("cause_siege")
 	if int(inv.get("known", 0)) < 2:
-		return "적의 정체를 모른 채 싸웠습니다. 정찰병을 보냈다면 대비할 수 있었을 겁니다."
+		return chief_line("cause_unscouted")
 	if float(r.ratio) < 1.0 and _speaks("knight"):
-		return "기사단장의 말로는 우리 전력이 적의 %.1f배뿐이었답니다. 병력을 늘리거나 카드를 쓰셔야 합니다." % float(r.ratio)
+		return chief_line("cause_outnumbered", [float(r.ratio)])
 	return ""
 
 
 ## What to prepare next: the wall if it is low, else the next known invasion.
 func _report_next() -> String:
 	if wall_hp < wall_max() * 0.5 and _speaks("engineer"):
-		return "공병대장의 말로는 성벽이 절반도 남지 않았답니다. 다음 적이 오기 전에 보수하십시오."
+		return chief_line("next_wall")
 	var next := {}
 	for inv in invasions:
 		if not inv.fought and inv.day > day and int(inv.get("known", 0)) >= 1 and (next.is_empty() or inv.day < next.day):
 			next = inv
 	if next.is_empty():
-		return "다음 적은 아직 모릅니다. 정찰병을 보내 두십시오."
+		return chief_line("next_unknown")
 	var text := "다음 적은 %d일 뒤 %s에서 옵니다" % [int(next.day) - day, DIR_NAMES[next.dir]]
 	var hints: Array = []
 	for t in seen_traits(next, int(next.known)):
@@ -2637,15 +2656,15 @@ func fight() -> Dictionary:
 
 func _defeat_line(inv: Dictionary = {}) -> String:
 	if inv.get("event", "") == "pincer":
-		return "양쪽에서 밀려드는 적을 막기에는 우리 힘이 부족했습니다."
+		return chief_line("defeat_pincer")
 	var lost: Array = staff.filter(func(m): return m.state == "dead").map(func(m): return staff_role(m.id).name)
 	if lost.size() >= 2:
-		return "%s도, %s도 없이 여기까지 온 것만으로도 기적이었습니다." % [lost[0], lost[1]]
+		return chief_line("defeat_staff", [lost[0], lost[1]])
 	if year() <= 10:
-		return "너무 이른 결말입니다. 후임 성주께서는 더 단단한 성을 쌓으시기를."
+		return chief_line("defeat_early")
 	if year() >= 21:
-		return "임기를 고작 몇 해 남기고… 그래도 이 성이 버틴 세월은 헛되지 않았습니다."
-	return "여기까지인가 봅니다."
+		return chief_line("defeat_late")
+	return chief_line("defeat")
 
 
 # ---------------------------------------------------------------- log

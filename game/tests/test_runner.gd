@@ -52,6 +52,7 @@ func _init() -> void:
 	test_royal_guard()
 	test_natural_unlock_cards()
 	test_support_facilities()
+	test_lines()
 	test_upkeep()
 	test_difficulty_presets()
 	test_full_run_simulation()
@@ -1830,6 +1831,52 @@ func test_natural_unlock_cards() -> void:
 	check(int(b.stats.get("monster_wins", 0)) + int(b.stats.get("invader_wins", 0)) == 1, "a win counts for its faction")
 	var season_key: String = "wins_" + ["spring", "summer", "autumn", "winter"][b.season_index_at(int(bi.day))]
 	check(int(b.stats.get(season_key, 0)) == 1, "a win counts for its season (%s)" % season_key)
+
+
+func test_lines() -> void:
+	print("lyrics and advisor lines: variants, blanks, no effect on the game")
+	var lines: Dictionary = data.balance.chief_lines
+	var args := {"pincer": ["동쪽", "서쪽"], "estimate": [1.5, 30], "cause_outnumbered": [0.7], "est_better_cards": [40, 20],
+		"est_better": [40, 20], "est_worse": [20, 40], "defeat_staff": ["기사단장", "공병대장"]}
+	for key in lines:
+		var vs: Array = lines[key]
+		check(vs.size() >= 2, "chief line %s has variants (%d)" % [key, vs.size()])
+		for v in vs:
+			var text: String = String(v) % args[key] if args.has(key) else String(v)
+			check(not (text.contains("%s") or text.contains("%d") or text.contains("%.1f")), "chief line %s fills every blank: %s" % [key, text])
+	var lyr: Dictionary = data.balance.bard.lyrics
+	for y in ["war", "normal", "abundant"]:
+		check((lyr[y] as Array).size() >= 8, "8 verses for a %s year" % y)
+	for v in lyr.hint:
+		check(String(v).count("%s") == 1, "a hint verse has one place for the direction")
+	for k in ["faction", "timing"]:
+		for s in lyr[k]:
+			check((lyr[k][s] as Array).size() >= 3, "%s song '%s' has 3 verses" % [k, s])
+	# No verse repeats until the year type's verses run out.
+	var s := RunState.new()
+	s.setup(data.balance, data.cards, data.enemies, 71)
+	for i in 30:
+		s.day = i * s.days_per_year()
+		s._bard_visit()
+	var by_type := {}
+	for v in s.sung_verses:
+		for y in ["war", "normal", "abundant"]:
+			if v in lyr[y]:
+				by_type[y] = by_type.get(y, []) + [v]
+	for y in by_type:
+		var first: Array = by_type[y].slice(0, min(8, by_type[y].size()))
+		var uniq := {}
+		for v in first:
+			uniq[v] = true
+		check(uniq.size() == first.size(), "%s verses: no repeat among the first %d" % [y, first.size()])
+	# Lines vary, and picking them never moves the game's random stream.
+	var b := RunState.new()
+	b.setup(data.balance, data.cards, data.enemies, 72)
+	var state := b.rng.state
+	var seen := {}
+	for i in 20:
+		seen[b.chief_line("defeat")] = true
+	check(seen.size() >= 2 and b.rng.state == state, "advisor lines vary without touching the game's dice (%d kinds)" % seen.size())
 
 
 func test_support_facilities() -> void:
