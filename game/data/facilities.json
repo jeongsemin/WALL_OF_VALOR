@@ -27,7 +27,7 @@
       "rebuild_days": 20, "rebuild_cost_tax_days": 180,
       "facility_repair_days": 3, "facility_repair_cost_tax_days": 10,
       "hold_hp_pct": 0.5,
-      "damage_mult": 1.2,
+      "damage_mult": 1.45,
       "fame_build": 50, "fame_rebuild": 100, "fame_safe": 100, "safe_years": 10
     },
     "base_special_cap": 1,
