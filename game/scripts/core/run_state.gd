@@ -27,6 +27,10 @@ var enemies_by_id: Dictionary = {}
 var rng := RandomNumberGenerator.new()
 var merchant_rng := RandomNumberGenerator.new()  # its own stream, so a merchant visit leaves the rest of the run alone
 var merchant: Array = []  # card ids the wandering merchant offers this season (market Lv3)
+var peace_rng := RandomNumberGenerator.new()  # its own stream for the peaceful-season events
+var pending_peace: Dictionary = {}  # a peaceful-season event waiting for the player's pick
+var season_tax_pct := 0.0  # tax change from this season's event (famine, harvest, ...)
+var event_residents := 0  # residents who settled through events (migrants)
 
 var day: int = 0  # days since the term began
 var gold: float = 0.0
@@ -92,6 +96,7 @@ func setup(p_balance: Dictionary, cards: Array, enemies: Array, seed_value: int,
 		enemies_by_id[e.id] = e
 	rng.seed = seed_value
 	merchant_rng.seed = seed_value * 7919 + 13
+	peace_rng.seed = seed_value * 104729 + 7
 
 	var start: Dictionary = balance.start
 	gold = float(start.gold)
@@ -178,7 +183,7 @@ func mod(key: String) -> float:
 
 
 func daily_tax() -> float:
-	return residents * float(balance.tax_per_resident_per_day) * (1.0 + mod("tax_pct") + year_tax_bonus())
+	return residents * float(balance.tax_per_resident_per_day) * (1.0 + mod("tax_pct") + year_tax_bonus() + season_tax_pct)
 
 
 ## An abundant year raises the tax.
@@ -303,7 +308,7 @@ func troop_total() -> int:
 
 ## True when the player must act (battle, card pack, full hand) before time can pass.
 func is_blocked() -> bool:
-	return game_over or victory or not pending_battle.is_empty() or not pending_pack.is_empty() \
+	return game_over or victory or not pending_battle.is_empty() or not pending_pack.is_empty() or not pending_peace.is_empty() \
 		or hand.size() > int(balance.cards.hand_max)
 
 
@@ -874,7 +879,7 @@ func max_expansions() -> int:
 
 func _refresh_residents() -> void:
 	var rules: Dictionary = balance.facilities.rules
-	var total := int(rules.base_residents) + int(facility_mod("residents")) + festival_residents
+	var total := int(rules.base_residents) + int(facility_mod("residents")) + festival_residents + event_residents
 	for i in expansions:
 		total += int(rules.expansions[i].residents)
 	residents = max(0, total - outer_refugees)
@@ -1329,6 +1334,7 @@ func hold_festival() -> String:
 
 
 func _season_start() -> void:
+	season_tax_pct = 0.0
 	if season_index() == 0:
 		_bard_visit()
 	_merchant_visit()
@@ -1359,6 +1365,143 @@ func _season_start() -> void:
 			special_unpaid[f.id] = true
 			add_stat("special_unpaid_seasons")
 			_event("[color=#e0b36c]%s 유지비 %d골드를 내지 못했습니다. 이번 계절에는 %s 카드를 쓸 수 없습니다.[/color]" % [d.name, cost, d.school])
+	_peace_event()
+
+
+# ---------------------------------------------------------------- peaceful-season events
+
+## True when no invasion is planned between today and the end of this season.
+func season_is_peaceful() -> bool:
+	var end := (day / int(balance.days_per_season) + 1) * int(balance.days_per_season)
+	for inv in invasions:
+		if not inv.fought and inv.day >= day and inv.day < end:
+			return false
+	return true
+
+
+## At the start of a season with no invasion: maybe one event (its own random stream).
+func _peace_event() -> void:
+	var rules: Dictionary = balance.peace_events
+	if year() < int(rules.from_year) or not season_is_peaceful():
+		return
+	if peace_rng.randf() >= float(rules.chance):
+		return
+	var year_w: Dictionary = rules.year_weight.get(year_types.get(year(), "normal"), {})
+	var picks: Array = []
+	var total := 0.0
+	for e in rules.events:
+		if troop_total() < int(e.get("min_troops", 0)):
+			continue
+		var w := float(e.weight) * float(year_w.get(e.kind, 1.0))
+		picks.append([e, w])
+		total += w
+	var roll := peace_rng.randf() * total
+	var ev: Dictionary = picks[-1][0]
+	for p in picks:
+		roll -= p[1]
+		if roll < 0.0:
+			ev = p[0]
+			break
+	add_stat("peace_events")
+	add_stat("peace_" + String(ev.id))
+	var color := "#8fd18f" if ev.kind == "good" else "#e0b36c"
+	if ev.has("options"):
+		pending_peace = ev
+		_event("[color=%s][b]%s[/b][/color] — %s 어떻게 할지 고르세요." % [color, ev.name, ev.text])
+		return
+	var said := _apply_peace(ev.effect)
+	_event("[color=%s][b]%s[/b][/color] — %s %s%s" % [color, ev.name, ev.text, ev.result, said])
+
+
+## Why an option of the waiting event cannot be picked ("" when it can).
+func peace_option_check(index: int) -> String:
+	if pending_peace.is_empty() or index < 0 or index >= pending_peace.options.size():
+		return "고를 사건이 없습니다."
+	var o: Dictionary = pending_peace.options[index]
+	var cost := peace_option_cost(index)
+	if cost > 0.0 and gold < cost:
+		return "골드가 부족합니다 (%d 필요)." % cost
+	if o.has("needs_cavalry") and troops.cavalry < int(o.needs_cavalry):
+		return "성에 기병이 %d명 이상 있어야 합니다." % int(o.needs_cavalry)
+	if o.has("hire") and troop_total() + int(o.hire.count) > troop_cap():
+		return "병력 상한(%d)을 넘습니다." % troop_cap()
+	return ""
+
+
+## Gold an option of the waiting event costs up front.
+func peace_option_cost(index: int) -> float:
+	var o: Dictionary = pending_peace.options[index]
+	var cost := tax_days(float(o.get("cost_tax_days", 0.0)))
+	if o.has("hire"):
+		cost += round(float(balance.prep.hire_cost_per_unit[o.hire.unit]) * int(o.hire.count) * float(o.hire.cost_mult))
+	return cost
+
+
+func choose_peace(index: int) -> String:
+	var why := peace_option_check(index)
+	if why != "":
+		return why
+	var ev := pending_peace
+	var o: Dictionary = ev.options[index]
+	gold -= peace_option_cost(index)
+	pending_peace = {}
+	add_stat("peace_%s_%d" % [ev.id, index])
+	var said := _apply_peace(o)
+	_log("%s: [b]%s[/b] — %s%s" % [ev.name, o.label, o.result, said])
+	return ""
+
+
+## Applies an event's effect or a picked option; returns extra detail for the log.
+func _apply_peace(e: Dictionary) -> String:
+	var said := ""
+	if e.has("gold_tax_days"):
+		var amount := tax_days(float(e.gold_tax_days))
+		if amount < 0.0:
+			amount = -min(gold, -amount)
+		gold += amount
+		said += " (골드 %+d)" % amount
+	if e.has("fame"):
+		add_fame("event", int(e.fame))
+		said += " (명성 +%d)" % int(e.fame)
+	if e.has("season_tax_pct"):
+		season_tax_pct += float(e.season_tax_pct)
+	if e.has("troop_loss_pct"):
+		var pct := float(e.troop_loss_pct)
+		if e.get("heal", false):
+			pct *= max(0.0, 1.0 - mod("heal_losses_pct"))
+		var n: int = max(1, int(round(troop_total() * pct))) if pct > 0.0 else 0
+		var lost := _lose_troops(n)
+		said += " (병사 -%d)" % lost
+	if e.has("cavalry_loss_pct"):
+		var n := int(round(troops.cavalry * float(e.cavalry_loss_pct)))
+		troops.cavalry -= n
+		said += " (기병 -%d)" % n
+	if e.has("wall_dmg_pct"):
+		var dmg := wall_max() * float(e.wall_dmg_pct)
+		wall_hp = max(1.0, wall_hp - dmg)
+		said += " (성벽 -%d)" % int(dmg)
+	if e.has("residents"):
+		event_residents += int(e.residents)
+		_refresh_residents()
+	if e.has("hire"):
+		troops[e.hire.unit] += int(e.hire.count)
+	elite = min(elite, troop_total())
+	return said
+
+
+## Takes n soldiers away, from the biggest unit first; returns how many left.
+func _lose_troops(n: int) -> int:
+	var lost := 0
+	for i in n:
+		var biggest := "infantry"
+		for k in troops:
+			if troops[k] > troops[biggest]:
+				biggest = k
+		if troops[biggest] == 0:
+			break
+		troops[biggest] -= 1
+		lost += 1
+	return lost
 
 
 # ---------------------------------------------------------------- wandering merchant

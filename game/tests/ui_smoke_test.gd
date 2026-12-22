@@ -43,9 +43,13 @@ func _init() -> void:
 
 	var presses := 0
 	var battles := 0
+	var peace_picks := 0
 	while presses < 4000 and not main.state.game_over and not main.state.victory and battles < 8:
 		var s = main.state
-		if not s.pending_pack.is_empty():
+		if not s.pending_peace.is_empty():
+			main.peace_box.get_child(main.peace_box.get_child_count() - 1).pressed.emit()
+			peace_picks += 1
+		elif not s.pending_pack.is_empty():
 			main.pack_box.get_child(0).pressed.emit()
 		elif s.hand.size() > int(s.balance.cards.hand_max):
 			main.hand_box.get_child(0).get_child(1).pressed.emit()
@@ -147,5 +151,5 @@ func _init() -> void:
 	if st.hand != ["shield_wall"] or st.gold - gold_before != round(st.sell_price("arrow_rain") * 3.0):
 		push_error("transmutation should sell the picked card (hand %s)" % str(st.hand))
 	print("transmutation pick: sold arrow_rain, kept %s" % str(st.hand))
-	print(summary)
+	print(summary + ", peaceful-season picks %d" % peace_picks)
 	quit(0 if battles > 0 else 1)

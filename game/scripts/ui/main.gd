@@ -26,6 +26,9 @@ var staff_label: RichTextLabel
 var bard_label: RichTextLabel
 var log_label: RichTextLabel
 var pack_box: HBoxContainer
+var peace_panel: VBoxContainer
+var peace_label: RichTextLabel
+var peace_box: HBoxContainer
 ## The transmutation card waiting for the player to pick the card to sell.
 var transmute_from := ""
 var pack_panel: VBoxContainer
@@ -133,6 +136,13 @@ func _build_ui() -> void:
 	_heading(mid, "기록")
 	log_label = _rich(mid, true)
 	log_label.scroll_following = true
+
+	peace_panel = VBoxContainer.new()
+	mid.add_child(peace_panel)
+	_heading(peace_panel, "평화로운 계절의 사건 · 하나를 고르세요")
+	peace_label = _rich(peace_panel, false)
+	peace_box = HBoxContainer.new()
+	peace_panel.add_child(peace_box)
 
 	pack_panel = VBoxContainer.new()
 	mid.add_child(pack_panel)
@@ -626,9 +636,24 @@ func _refresh_threats() -> void:
 
 func _refresh_cards() -> void:
 	var s = state
-	for box in [pack_box, merchant_box, hand_box, field_box]:
+	for box in [peace_box, pack_box, merchant_box, hand_box, field_box]:
 		for c in box.get_children():
 			c.queue_free()
+
+	peace_panel.visible = not s.pending_peace.is_empty()
+	if peace_panel.visible:
+		peace_label.text = "[b]%s[/b] — %s" % [s.pending_peace.name, s.pending_peace.text]
+		for i in s.pending_peace.options.size():
+			var o: Dictionary = s.pending_peace.options[i]
+			var b := Button.new()
+			var cost: float = s.peace_option_cost(i)
+			b.text = o.label + (" · %d골드" % cost if cost > 0.0 else "")
+			var why: String = s.peace_option_check(i)
+			b.disabled = why != ""
+			b.tooltip_text = why if why != "" else o.result
+			var index: int = i
+			b.pressed.connect(func(): _act(func(): return s.choose_peace(index)))
+			peace_box.add_child(b)
 
 	pack_panel.visible = not s.pending_pack.is_empty()
 	report_label.text = "\n".join(s.last_report.map(func(line): return "· " + str(line)))

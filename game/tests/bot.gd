@@ -61,6 +61,8 @@ static func play_run(s) -> void:
 static func turn(s) -> void:
 	if not s.pending_pack.is_empty():
 		s.choose_pack_card(s.pending_pack[0])
+	if not s.pending_peace.is_empty():
+		_choose_peace(s)
 	while s.hand.size() > int(s.balance.cards.hand_max):
 		s.sell_card(s.hand[0])
 	# Use every usable card: passives during preparation, actives right before a fight.
@@ -92,6 +94,16 @@ static func turn(s) -> void:
 	_hold_festival(s)
 	_appoint(s)
 	_hire_or_train(s)
+
+
+## Peaceful-season event: the first option it can pay for while a month's upkeep stays in hand, else the last.
+static func _choose_peace(s) -> void:
+	var options: Array = s.pending_peace.options
+	for i in options.size() - 1:
+		if s.peace_option_check(i) == "" and s.gold - s.peace_option_cost(i) >= s.daily_upkeep() * 30:
+			s.choose_peace(i)
+			return
+	s.choose_peace(options.size() - 1)
 
 
 ## Replaces a fallen advisor once a month's upkeep is still left afterwards.

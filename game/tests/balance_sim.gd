@@ -64,6 +64,17 @@ func _init() -> void:
 		if Bot.use_elite or Bot.use_cavalry:
 			print("  army at the end: cavalry %.1f of %.1f troops, elites %.1f · elite trainings %.1f a run · cavalry sent to clashes %.2f a run (intervene %.2f), loot %.2f a run" % [
 				r.end_cavalry, r.end_troops, r.end_elite, r.elite_trainings, r.cav_sent, r.cav_intervene, r.cav_loot])
+		var parts: Array = []
+		for e in data.balance.peace_events.events:
+			var n := int(r.peace.get("peace_" + e.id, 0))
+			var text := "%s %d" % [e.name, n]
+			if e.has("options"):
+				var picks: Array = []
+				for i in e.options.size():
+					picks.append(str(int(r.peace.get("peace_%s_%d" % [e.id, i], 0))))
+				text += " (%s)" % "/".join(picks)
+			parts.append(text)
+		print("  peaceful-season events: %.1f a run · %s" % [float(r.peace.get("peace_events", 0)) / runs, ", ".join(parts)])
 		if Bot.build_special != "":
 			print("  %s: built in %d runs (average year %.1f), level at the end %.1f, its cards used %.1f a run, seasons its upkeep went unpaid %.1f a run" % [
 				Bot.build_special, int(r.sp_built), r.sp_year / max(1.0, r.sp_built), r.sp_level, r.sp_cards, r.sp_unpaid])
@@ -92,6 +103,7 @@ static func simulate(data: Dictionary, key: String, runs: int) -> Dictionary:
 	var outer_fall_total := 0
 	var support_received := 0
 	var bosses := {"epic_battles": 0, "epic_lost": 0, "plain_lost": 0, "boss_mid": 0, "boss_mid_lost": 0, "boss_final": 0, "boss_final_lost": 0}
+	var peace := {}  # stats "peace_*" summed over the runs
 	var army := {"end_cavalry": 0.0, "end_troops": 0.0, "end_elite": 0.0, "elite_trainings": 0.0, "cav_sent": 0.0, "cav_intervene": 0.0, "cav_loot": 0.0, "counter_hires": 0.0, "counter_swaps": 0.0, "sp_built": 0.0, "sp_year": 0.0, "sp_level": 0.0, "sp_cards": 0.0, "sp_unpaid": 0.0}
 	var ev := {"staff_deaths": 0, "staff_injuries": 0, "successors": 0, "clashes": 0, "clash_draws": 0, "clash_wins": 0, "clash_defeats": 0, "pincers": 0, "pincer_wins": 0, "pincer_defeats": 0}
 	for seed_value in range(1, runs + 1):
@@ -152,6 +164,9 @@ static func simulate(data: Dictionary, key: String, runs: int) -> Dictionary:
 			army.sp_level += float(lv) / runs
 			army.sp_cards += float(s.stats.get("school_cards_" + Bot.build_special, 0)) / runs
 			army.sp_unpaid += float(s.stats.get("special_unpaid_seasons", 0)) / runs
+		for k in s.stats:
+			if String(k).begins_with("peace_"):
+				peace[k] = int(peace.get(k, 0)) + int(s.stats[k])
 		for k in ["clash_draws", "clash_wins", "pincer_wins", "staff_deaths", "staff_injuries"]:
 			ev[k] += int(s.stats.get(k, 0))
 		if int(s.stats.get("outer_built", 0)) > 0:
@@ -174,4 +189,5 @@ static func simulate(data: Dictionary, key: String, runs: int) -> Dictionary:
 		"outer_falls": float(outer_falls) / max(1, outer_built), "outer_safe": outer_safe,
 		"support_requests": support_requests, "support_received": support_received,
 		"outer_battles": outer_battles, "outer_fall_total": outer_fall_total,
+		"peace": peace,
 	}.merged(ev).merged(army).merged(bosses)

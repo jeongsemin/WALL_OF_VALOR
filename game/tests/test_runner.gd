@@ -47,6 +47,7 @@ func _init() -> void:
 	test_scout_tracking()
 	test_bot_special()
 	test_new_card_effects()
+	test_peace_events()
 	test_upkeep()
 	test_difficulty_presets()
 	test_full_run_simulation()
@@ -850,6 +851,7 @@ func _make_clash(s, monsters: int, invaders: int) -> Dictionary:
 func _clash_run(seed_value: int, monsters: int, invaders: int) -> Array:
 	var s := RunState.new()
 	s.setup(data.balance, data.cards, data.enemies, seed_value)
+	s.balance.peace_events.chance = 0.0  # no plague or revolt taking soldiers on the way
 	var inv := _make_clash(s, monsters, invaders)
 	# Skip the battles before it.
 	for i in s.invasions:
@@ -863,6 +865,8 @@ func _advance_to(s, d: int) -> void:
 	while s.day < d:
 		if not s.pending_pack.is_empty():
 			s.choose_pack_card(s.pending_pack[0])
+		if not s.pending_peace.is_empty():
+			s.choose_peace(s.pending_peace.options.size() - 1)
 		while s.hand.size() > int(s.balance.cards.hand_max):
 			s.sell_card(s.hand[0])
 		if not s.pending_battle.is_empty():
@@ -1527,6 +1531,121 @@ func test_bot_special() -> void:
 	Bot.play_run(r)
 	Bot.build_special = ""
 	check(r.special_built_year > 0 and r.facility_level("cathedral") >= 1, "the bot builds the cathedral in a run")
+
+
+func _peace(s: RunState, id: String) -> Dictionary:
+	for e in s.balance.peace_events.events:
+		if e.id == id:
+			return e
+	return {}
+
+
+func test_peace_events() -> void:
+	print("peaceful-season events: when they come, options, effects")
+	var s := RunState.new()
+	s.setup(data.balance, data.cards, data.enemies, 3)
+	s.troops = {"infantry": 30, "archer": 10, "cavalry": 10}
+	# Peaceful: no invasion between today and the end of the season.
+	var inv: Dictionary = s.invasions[0]
+	s.day = (inv.day / 90) * 90
+	check(not s.season_is_peaceful(), "a season with an invasion is not peaceful")
+	s.day = (inv.day / 90 + 1) * 90
+	var later := s.invasions.any(func(i): return i.day >= s.day and i.day < s.day + 90)
+	check(s.season_is_peaceful() == not later, "season_is_peaceful looks at this season only")
+	# Year 1 never rolls; later a peaceful season rolls about chance of the time.
+	s.day = 0
+	s.balance.peace_events.chance = 1.0
+	s._peace_event()
+	check(s.pending_peace.is_empty() and int(s.stats.get("peace_events", 0)) == 0, "no event in year 1")
+	var rolled := 0
+	var tries := 0
+	for d in range(360, 360 * 30, 90):
+		s.day = d
+		s.pending_peace = {}
+		s.season_tax_pct = 0.0
+		if not s.season_is_peaceful():
+			continue
+		tries += 1
+		var before := int(s.stats.get("peace_events", 0))
+		s._peace_event()
+		rolled += int(s.stats.get("peace_events", 0)) - before
+	check(tries > 0 and rolled == tries, "chance 1.0: every peaceful season has an event (%d/%d)" % [rolled, tries])
+	s.balance.peace_events.chance = 0.4
+	s.pending_peace = {}
+	s.season_tax_pct = 0.0
+	s.day = 360
+	# Famine: an event with options blocks time until a pick; the first option costs gold.
+	s.pending_peace = _peace(s, "famine")
+	check(s.is_blocked() and not s.advance_day(), "a waiting event stops time")
+	s.gold = 0.0
+	check(s.peace_option_check(0) != "", "relief needs gold")
+	check(s.peace_option_check(1) == "", "the last option is always possible")
+	var tax := s.daily_tax()
+	check(s.choose_peace(1) == "" and s.pending_peace.is_empty(), "famine: endure")
+	check(is_equal_approx(s.daily_tax(), tax * (1.0 + s.mod("tax_pct") - 0.25 + s.year_tax_bonus()) / (1.0 + s.mod("tax_pct") + s.year_tax_bonus())), "famine: tax -25% this season")
+	s.day = 449
+	s.advance_day()
+	check(is_equal_approx(s.season_tax_pct, 0.0) or not s.pending_peace.is_empty(), "the season change ends the tax change")
+	s.pending_peace = _peace(s, "famine")
+	s.gold = 10000.0
+	var fame := s.fame
+	var cost := s.peace_option_cost(0)
+	check(s.choose_peace(0) == "" and is_equal_approx(s.gold, 10000.0 - cost) and s.fame == fame + 10, "famine: relief costs 15 tax days, fame +10")
+	# Revolt: put down by force costs 5% of the troops.
+	s.pending_peace = _peace(s, "revolt")
+	var total := s.troop_total()
+	s.choose_peace(1)
+	check(s.troop_total() == total - int(round(total * 0.05)), "revolt: suppression loses 5% of the troops")
+	# Bandits: cavalry needed for the first option.
+	s.pending_peace = _peace(s, "bandits")
+	s.troops.cavalry = 0
+	check(s.peace_option_check(0) != "", "bandits: no cavalry, no chase")
+	s.troops.cavalry = 10
+	var gold := s.gold
+	check(s.choose_peace(0) == "" and s.troops.cavalry == 9 and is_equal_approx(s.gold, gold + s.tax_days(10)), "bandits: cavalry win back 10 tax days, lose 10%")
+	s.pending_peace = _peace(s, "bandits")
+	s.gold = 3.0
+	s.choose_peace(1)
+	check(is_equal_approx(s.gold, 0.0), "bandits: the loss never goes below 0 gold")
+	# Migrants: residents stay.
+	s.gold = 10000.0
+	var residents := s.residents
+	s.pending_peace = _peace(s, "migrants")
+	s.choose_peace(0)
+	check(s.residents == residents + 10, "migrants: residents +10")
+	s._refresh_residents()
+	check(s.residents == residents + 10, "migrants stay after a recount")
+	# Mercenaries: troops right away, within the troop cap.
+	s.pending_peace = _peace(s, "mercenaries")
+	var inf: int = s.troops.infantry
+	s.choose_peace(0)
+	check(s.troops.infantry == inf + 5, "mercenaries join at once")
+	s.pending_peace = _peace(s, "mercenaries")
+	s.troops.infantry += s.troop_cap()
+	check(s.peace_option_check(0) != "", "mercenaries respect the troop cap")
+	s.troops.infantry = 30
+	s.pending_peace = {}
+	# Plague: the infirmary cuts the loss.
+	total = s.troop_total()
+	s._apply_peace(_peace(s, "plague").effect)
+	var plain := total - s.troop_total()
+	s.troops = {"infantry": 30, "archer": 10, "cavalry": 10}
+	s.facilities.append({"id": "infirmary", "level": 3})
+	s._apply_peace(_peace(s, "plague").effect)
+	check(plain == int(round(total * 0.08)) and total - s.troop_total() < plain, "plague: 8%%, less with an infirmary (%d → %d)" % [plain, total - s.troop_total()])
+	# Storm and patron.
+	s.wall_hp = s.wall_max()
+	s._apply_peace(_peace(s, "storm").effect)
+	check(is_equal_approx(s.wall_hp, s.wall_max() * 0.9), "storm: wall -10%")
+	gold = s.gold
+	s._apply_peace(_peace(s, "patron").effect)
+	check(is_equal_approx(s.gold, gold + s.tax_days(10)), "patron: 10 tax days")
+	# The bot answers events and keeps playing.
+	var b := RunState.new()
+	b.setup(data.balance, data.cards, data.enemies, 11)
+	b.balance.peace_events.chance = 1.0
+	Bot.play_run(b)
+	check(int(b.stats.get("peace_events", 0)) > 0 and b.pending_peace.is_empty(), "the bot answers peaceful-season events (%d)" % int(b.stats.get("peace_events", 0)))
 
 
 func test_new_card_effects() -> void:
